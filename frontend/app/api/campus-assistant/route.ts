@@ -1,4 +1,5 @@
 import { trackApiRequest, log } from "@/modules/logging";
+import { withSentrySpan } from "@/modules/sentry";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/api";
@@ -136,4 +137,6 @@ async function trackedPOST(request: NextRequest): Promise<Response> {
   }
 }
 
-export const POST = trackApiRequest("/api/campus-assistant", "POST", trackedPOST);
+export const POST = trackApiRequest("/api/campus-assistant", "POST", (request: NextRequest) =>
+  withSentrySpan("campus-assistant.answer", "http.server", () => trackedPOST(request)),
+);

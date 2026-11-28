@@ -2,6 +2,7 @@ import { AppShell } from "@/components/AppShell";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/modules/auth";
+import { withSentrySpan } from "@/modules/sentry";
 import {
   beirutToday,
   checkPlanConflicts,
@@ -45,12 +46,14 @@ export default async function PlanPage({ params, searchParams }: PlanPageProps) 
   const pickerFor = single(search.sections);
   const donePlanCourse = single(search.done);
   const what = SECTION_NOTICES.find((notice) => notice === single(search.what));
-  const [events, results, sectionState, picker] = await Promise.all([
-    listSavedEventsNear(plan),
-    searchCoursesForPlan(parsePlannerSearch(search.q), plan.semester?.id),
-    getPlanSectionState(plan),
-    pickerFor ? getSectionPicker(plan, pickerFor) : Promise.resolve(null),
-  ]);
+  const [events, results, sectionState, picker] = await withSentrySpan("planner.plan_page", "function", () =>
+    Promise.all([
+      listSavedEventsNear(plan),
+      searchCoursesForPlan(parsePlannerSearch(search.q), plan.semester?.id),
+      getPlanSectionState(plan),
+      pickerFor ? getSectionPicker(plan, pickerFor) : Promise.resolve(null),
+    ]),
+  );
 
   // Checked on every render, so after every action, against the saved plan.
   const report = checkPlanConflicts(plan, events ?? []);
