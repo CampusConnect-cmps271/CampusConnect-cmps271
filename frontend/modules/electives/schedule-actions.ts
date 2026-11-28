@@ -1,9 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
-import { addCourse, type PlannerActionState } from "@/modules/planner/actions";
-import { getMyPlan } from "@/modules/planner/queries";
-import { plannerIdSchema } from "@/modules/planner/schema";
+import { addCourse, getMyPlan, plannerIdSchema, type PlannerActionState } from "@/modules/planner";
 import { getScheduleCourse } from "./schedule";
 
 /** The existing planner owns section selection, saved times and conflict checks. */
