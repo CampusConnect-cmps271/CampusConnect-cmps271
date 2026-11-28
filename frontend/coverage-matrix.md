@@ -34,4 +34,4 @@ The feature mapping above is a filename heuristic. Review ownership and module b
 
 - V8 coverage here covers Vitest-instrumented TypeScript/JavaScript, not SQL database policy execution or Node `--test` suites.
 - Browser E2E success is separate from line coverage; coordinate E2E evidence with SCRUM-308.
-- No coverage regression threshold is enabled until a real baseline is recorded and agreed with owners.
+- Automated coverage regression thresholds are enabled in GitHub Actions. The current CI thresholds preserve the measured baseline but do not establish compliance with the 80% critical-module coverage target.
