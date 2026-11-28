@@ -2,11 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/modules/auth";
-import { getScheduleCourse } from "@/modules/electives/schedule";
-import { ScheduleElectiveForm } from "@/modules/electives/ScheduleElectiveForm";
-import { listMyPlans } from "@/modules/planner/queries";
-import { NewPlanForm } from "@/modules/planner/components/NewPlanForm";
-import { OFFICIAL_TERMS, resisSemesterName } from "@/modules/planner/terms";
+import { getScheduleCourse, ScheduleElectiveForm } from "@/modules/electives";
+import { listMyPlans, NewPlanForm, OFFICIAL_TERMS, resisSemesterName } from "@/modules/planner";
 import styles from "@/modules/electives/electives.module.css";
 
 export const metadata = {title:"Add elective to schedule · CampusConnect"};

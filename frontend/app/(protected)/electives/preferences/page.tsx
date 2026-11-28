@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { BrowseElectives } from "@/modules/electives/BrowseElectives";
 import { AppShell } from "@/components/AppShell";
-import { getMyPreferences, PreferenceForm } from "@/modules/electives";
+import { BrowseElectives, getMyPreferences, PreferenceForm } from "@/modules/electives";
 import styles from "@/modules/electives/electives.module.css";
 import { getOfferingOptions } from "@/modules/electives/offering-options";
 export const metadata = { title: "Elective preferences · CampusConnect" };
