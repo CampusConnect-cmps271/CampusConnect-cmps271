@@ -4,9 +4,10 @@ import Link from "next/link";
 import { requireUser } from "@/modules/auth";
 import SaveButton from "../posts/[id]/save-button";
 import { createClient } from "@/lib/supabase/server";
+import { log } from "@/modules/logging";
 
 export const metadata: Metadata = {
-  title: "Saved posts Â· CampusConnect",
+  title: "Saved posts · CampusConnect",
 };
 
 type SavedPost = {
@@ -65,7 +66,7 @@ export default async function SavedPage() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("Failed to load saved posts:", error);
+    log.error("saved.posts.read_failure", { code: error.code ?? null }, { userId: user.id });
     throw new Error("Failed to load saved posts.");
   }
 
@@ -82,7 +83,7 @@ export default async function SavedPage() {
     .eq("student_id", user.id);
 
   if (eventError) {
-    console.error("Failed to load saved events:", eventError);
+    log.error("saved.events.read_failure", { code: eventError.code ?? null }, { userId: user.id });
     throw new Error("Failed to load saved events.");
   }
 
@@ -103,7 +104,7 @@ export default async function SavedPage() {
         href="/home"
         className="mb-8 inline-flex min-h-11 items-center text-sm text-[var(--maroon)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
       >
-        â† Back to home
+        ← Back to home
       </Link>
 
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">
