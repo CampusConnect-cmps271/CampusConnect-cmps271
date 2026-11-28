@@ -43,5 +43,9 @@ export default sentryBuild
       // onRequestError already reports every server error; Sentry's own
       // build-time wrappers would report them twice.
       buildTimeInstrumentation: false,
+      // No /sentry-tunnel route: v11 adds one on Vercel by default, a public
+      // forwarder we did not ask for. Browser errors go to Sentry directly;
+      // our own /api/log still records them when an ad-blocker stops Sentry.
+      tunnelRoute: false,
     })
   : nextConfig;
