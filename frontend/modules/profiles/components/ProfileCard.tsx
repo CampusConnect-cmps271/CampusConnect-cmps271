@@ -84,17 +84,16 @@ export function ProfileCard({ profile }: { profile: Profile }) {
             <DisplayField label="Graduation year">
               {profile.graduationYear ?? "Not added yet"}
             </DisplayField>
-            <div className="sm:col-span-2"><DisplayField label="Bio">
+            <DisplayField label="Bio" className="sm:col-span-2">
               <span className="whitespace-pre-wrap">{profile.bio || "Not added yet"}</span>
             </DisplayField>
-            </div>
-            <div className="sm:col-span-2"><DisplayField label="Interests">
+            <DisplayField label="Interests" className="sm:col-span-2">
               {profile.interests.length > 0 ? (
                 <InterestTags interests={profile.interests} />
               ) : (
                 "Not added yet"
               )}
-            </DisplayField></div>
+            </DisplayField>
           </dl>
 
           <p role="status" className="mt-4 text-sm text-[var(--success)] empty:hidden">
@@ -229,9 +228,10 @@ export function ProfileCard({ profile }: { profile: Profile }) {
   );
 }
 
-function DisplayField({ label, children }: { label: string; children: ReactNode }) {
+/** One label/value pair. The div must sit directly in the <dl>, so a column span goes on it via className. */
+function DisplayField({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div>
+    <div className={className}>
       <dt className={LABEL_CLASS}>{label}</dt>
       <dd className={VALUE_CLASS}>{children}</dd>
     </div>

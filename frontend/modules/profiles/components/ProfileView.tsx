@@ -21,13 +21,14 @@ export function ProfileView({ profile }: { profile: Profile }) {
       <dl className="grid min-w-0 gap-4 sm:grid-cols-2">
         <Field label="Major">{profile.major || "Not added yet"}</Field>
         <Field label="Graduation year">{profile.graduationYear ?? "Not added yet"}</Field>
-        <div className="sm:col-span-2"><Field label="Bio"><span className="whitespace-pre-wrap">{profile.bio || "Not added yet"}</span></Field></div>
-        <div className="sm:col-span-2"><Field label="Interests">{profile.interests.length ? <InterestTags interests={profile.interests} /> : "Not added yet"}</Field></div>
+        <Field label="Bio" className="sm:col-span-2"><span className="whitespace-pre-wrap">{profile.bio || "Not added yet"}</span></Field>
+        <Field label="Interests" className="sm:col-span-2">{profile.interests.length ? <InterestTags interests={profile.interests} /> : "Not added yet"}</Field>
       </dl>
     </section>
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="min-w-0"><dt className="mb-1 block text-sm font-semibold text-[var(--ink-soft)]">{label}</dt><dd className={VALUE_CLASS}>{children}</dd></div>;
+/** One label/value pair. The div must sit directly in the <dl>, so a column span goes on it via className. */
+function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return <div className={`min-w-0 ${className}`}><dt className="mb-1 block text-sm font-semibold text-[var(--ink-soft)]">{label}</dt><dd className={VALUE_CLASS}>{children}</dd></div>;
 }
