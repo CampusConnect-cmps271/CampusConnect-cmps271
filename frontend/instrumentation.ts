@@ -10,11 +10,6 @@
 
 import type { Instrumentation } from "next";
 import { ACCOUNT_ID_HEADER } from "@/lib/headers";
-import {
-  accountIdFromHeaders,
-  describeError,
-  pathnameOnly,
-} from "@/modules/logging";
 
 /**
  * Read with literal keys, not `process.env[name]`.
@@ -116,7 +111,9 @@ export const onRequestError: Instrumentation.onRequestError = async (
 ) => {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
-  const { buildEntry, persistEntry } = await import("@/modules/logging");
+  // Loaded here, after the runtime check, so the Edge instrumentation bundle
+  // does not pull in the logging barrel (and the Node-only modules behind it).
+  const { accountIdFromHeaders, buildEntry, describeError, pathnameOnly, persistEntry } = await import("@/modules/logging");
   const details = describeError(error);
   const userId = accountIdFromHeaders({
     [ACCOUNT_ID_HEADER]: request.headers[ACCOUNT_ID_HEADER],
