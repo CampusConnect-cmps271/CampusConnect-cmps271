@@ -1,6 +1,6 @@
 "use server";
 
-import { invalidateSharedCourseCatalogue } from "@/modules/courses/catalogue-cache";
+import { invalidateSharedCourseCatalogue } from "@/modules/courses";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";

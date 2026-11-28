@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { MAX_COMPARISON_COURSES } from "./codes";
 import { ActiveCourseFilters } from "./ActiveCourseFilters";
-import { traceCoursePhase } from "@/modules/performance/course-tracing";
+import { traceCoursePhase } from "@/modules/performance";
 import { CatalogueUnavailable, getCourseCatalogue, type Course } from "./catalogue";
 import { COURSES_PER_PAGE, COURSE_RANGE_FILTERS, coursesUrl, type CourseFilters } from "./search";
 import styles from "./courses.module.css";
 import { courseUrl } from "./references";
-import { getCourseRatings } from "@/modules/ratings/queries";
-import { RatingSummary } from "@/modules/ratings/RatingSummary";
+import { getCourseRatings, RatingSummary } from "@/modules/ratings";
 import { CourseFilterForm, ClearCourseFilters } from "./CourseFilterForm";
 import { ComparisonSelection, ComparisonToggle } from "./ComparisonSelection";
 

@@ -1,4 +1,4 @@
-import { trackApiRequest } from "@/modules/logging/api-metrics";
+import { trackApiRequest } from "@/modules/logging";
 import { NextResponse } from 'next/server'
 import { apiError, invalidJson, readJsonObject, validationError } from '@/lib/api'
 import { FORGOT_PASSWORD_MESSAGE, requestPasswordReset } from '@/lib/auth/password-reset'

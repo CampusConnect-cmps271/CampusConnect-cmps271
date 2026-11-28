@@ -1,5 +1,5 @@
 // Synthetic browser fixtures only. The actual PostgreSQL tokenization, rank,
-// access policies and GIN index are tested in tests/post-search.test.mjs.
+// access policies and GIN index are tested in tests/db/post-search.test.mjs.
 const author = "00000000-0000-4000-8000-000000000001";
 const record = (index, title, body, extra = {}) => ({
   id: `f1430000-0000-4000-8000-${String(index).padStart(12, "0")}`,

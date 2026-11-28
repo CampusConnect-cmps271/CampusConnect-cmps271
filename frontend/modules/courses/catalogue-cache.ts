@@ -2,7 +2,7 @@ import "server-only";
 import { unstable_cache, updateTag } from "next/cache";
 import { requireUser } from "@/modules/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { traceCoursePhase } from "@/modules/performance/course-tracing";
+import { traceCoursePhase } from "@/modules/performance";
 import { log } from "@/modules/logging";
 import { COURSE_CATALOGUE_TAG } from "./cache-tags";
 import { formatCatalogueBundle, readCatalogueBundle, type CatalogueBundle } from "./catalogue-bundle";

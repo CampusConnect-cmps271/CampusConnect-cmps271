@@ -20,10 +20,10 @@ const session = vi.hoisted(() => ({ user: null as { id: string } | null, client:
 // that writes its own log rows; this test is about what reaches the model, so the
 // wrapper passes requests straight to the handler.
 vi.mock("server-only", () => ({}));
-vi.mock("@/modules/logging/api-metrics", () => ({
+vi.mock("@/modules/logging", () => ({
+  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   trackApiRequest: <Args extends unknown[]>(_endpoint: string, _method: string, handler: (...args: Args) => Promise<Response>) => handler,
 }));
-vi.mock("@/modules/logging", () => ({ log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock("@/modules/auth", () => ({
   getCurrentUser: vi.fn(async () => (session.user ? { id: session.user.id, email: null, name: "Student" } : null)),
 }));

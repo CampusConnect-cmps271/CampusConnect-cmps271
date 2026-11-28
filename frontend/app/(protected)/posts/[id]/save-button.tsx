@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toggleSavedPost } from "@/modules/saved/actions";
+import { toggleSavedPost } from "@/modules/saved";
 
 type SaveButtonProps = {
   postId: string;

@@ -2,10 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  liftAccountSuspension,
-  suspendAccount,
-} from "@/modules/moderation/actions";
+import { liftAccountSuspension, suspendAccount } from "@/modules/moderation/client";
 import type { AppRole } from "@/lib/auth/roles";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";

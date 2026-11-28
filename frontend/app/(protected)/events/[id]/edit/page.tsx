@@ -2,8 +2,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import EventEditForm from "@/modules/events/EventEditForm";
-import { createEventServerClient } from "@/modules/events/server";
+import { EventEditForm, createEventServerClient } from "@/modules/events";
 
 type PageProps = {
   params: Promise<{

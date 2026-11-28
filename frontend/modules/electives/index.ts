@@ -7,3 +7,4 @@ export { analysisPOST } from "./analysis-http";
 export { BrowseElectives } from "./BrowseElectives";
 export { getScheduleCourse } from "./schedule";
 export { ScheduleElectiveForm } from "./ScheduleElectiveForm";
+export { getOfferingOptions } from "./offering-options";

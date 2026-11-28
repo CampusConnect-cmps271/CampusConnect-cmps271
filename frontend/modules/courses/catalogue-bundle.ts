@@ -1,9 +1,13 @@
 import "server-only";
 import { z } from "zod";
 import type { createClient } from "@/lib/supabase/server";
-import { traceCoursePhase } from "@/modules/performance/course-tracing";
+import { traceCoursePhase } from "@/modules/performance";
 import { log } from "@/modules/logging";
-import { ratingRowSchema, summarizeRating, type RatingSummary } from "@/modules/ratings/model";
+import {
+  ratingRowSchema,
+  summarizeRating,
+  type RatingSummaryData as RatingSummary,
+} from "@/modules/ratings";
 import type { CourseFilters } from "./search";
 
 const bundleSchema = z.object({

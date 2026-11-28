@@ -2,7 +2,7 @@
 import "server-only";
 
 import { log } from "./log";
-import { databaseTimings, emptyDatabaseTimings, threshold } from "@/modules/performance/tracking";
+import { databaseTimings, emptyDatabaseTimings, threshold } from "@/modules/performance";
 
 type ApiHandler<Args extends unknown[]> = (
   ...args: Args

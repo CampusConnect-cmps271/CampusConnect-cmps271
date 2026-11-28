@@ -1,4 +1,4 @@
-import type { CourseSection, SemesterOffering } from "@/modules/courses/semesters";
+import type { CourseSection, SemesterOffering } from "@/modules/courses";
 import type { OfferingPreferences } from "./schema";
 export type CandidateOffering = Pick<SemesterOffering, "semester_id" | "semester_name" | "synced_at" | "sections">;
 const normalize = (value: string) => value.replace(/\s*\(P\)\s*$/, "").trim().toLocaleLowerCase();

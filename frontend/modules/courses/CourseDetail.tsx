@@ -5,8 +5,8 @@ import { CourseUnavailable, getCourseDetail } from "./detail";
 import { courseUrl } from "./references";
 import { coursesUrl, type CourseFilters } from "./search";
 import styles from "./courses.module.css";
-import { ReviewSection } from "@/modules/reviews/ReviewSection";
-import { RatingSection } from "@/modules/ratings/RatingSection";
+import { ReviewSection } from "@/modules/reviews";
+import { RatingSection } from "@/modules/ratings";
 import { ComparisonSelection, ComparisonToggle } from "./ComparisonSelection";
 import { SemesterOfferings } from "./SemesterOfferings";
 

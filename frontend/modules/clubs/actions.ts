@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { requireRole } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
-import { checkContentRestrictions } from "@/modules/moderation/restrictions";
+import { checkContentRestrictions } from "@/modules/moderation";
 import { log } from "@/modules/logging";
 import { announcementSchema, readAnnouncementForm, readVerificationReview, verificationReviewSchema } from "./schema";
 

@@ -1,7 +1,7 @@
 import "server-only";
 import { requireUser } from "@/modules/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getImportedSemesters, type ImportedSemester } from "@/modules/courses/semesters";
+import { getImportedSemesters, type ImportedSemester } from "@/modules/courses";
 
 export type OfferingOptions = { semesters: ImportedSemester[]; instructors: Record<string, string[]>; attributes: Record<string, string[]>; departments?: Record<string, string[]>; unavailable?: boolean };
 export async function getOfferingOptions(): Promise<OfferingOptions> {

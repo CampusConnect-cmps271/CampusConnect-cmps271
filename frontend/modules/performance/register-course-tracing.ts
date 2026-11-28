@@ -1,5 +1,5 @@
 import "server-only";
-import { storeLogRow } from "@/modules/logging/log-store";
+import { storeLogRow } from "@/modules/logging";
 import { registerOTel } from "@vercel/otel";
 import { TraceIdRatioBasedSampler } from "@opentelemetry/sdk-trace-base";
 import { courseTracingEnabled } from "@/lib/course-trace-config";

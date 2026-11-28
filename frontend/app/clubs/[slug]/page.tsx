@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getClubAccess, getClubBySlug, listClubAnnouncements } from "@/modules/clubs";
-import { ClubProfileView } from "@/modules/clubs/components/ClubProfileView";
+import {
+  getClubAccess,
+  getClubBySlug,
+  listClubAnnouncements,
+  ClubProfileView,
+} from "@/modules/clubs";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params; const club = await getClubBySlug(slug);

@@ -3,8 +3,12 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
-import { LogoutButton } from '@/modules/auth/components/LogoutButton'
-import { DEFAULT_SIGNED_IN_PATH, LOGIN_PATH, REGISTER_PATH } from '@/modules/auth/navigation'
+import {
+  LogoutButton,
+  DEFAULT_SIGNED_IN_PATH,
+  LOGIN_PATH,
+  REGISTER_PATH,
+} from '@/modules/auth/client'
 
 const LINKS = [
   { href: '#how-it-works', label: 'How it works' },

@@ -5,7 +5,7 @@ import {
   FORGOT_PASSWORD_PATH,
   LOGIN_PATH,
   REGISTER_PATH,
-} from '@/modules/auth/navigation'
+} from '@/modules/auth/client'
 
 function Hero({ signedIn }: { signedIn: boolean }) {
   return (

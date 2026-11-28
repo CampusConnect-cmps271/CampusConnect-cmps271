@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getClubAccess, getClubAnnouncement, getClubBySlug } from "@/modules/clubs";
-import { AnnouncementForm } from "@/modules/clubs/components/AnnouncementForm";
+import {
+  getClubAccess,
+  getClubAnnouncement,
+  getClubBySlug,
+  AnnouncementForm,
+} from "@/modules/clubs";
 
 export default async function EditAnnouncementPage({ params }: { params: Promise<{ slug: string; announcementId: string }> }) {
   const { slug, announcementId } = await params; const club = await getClubBySlug(slug); if (!club) notFound();

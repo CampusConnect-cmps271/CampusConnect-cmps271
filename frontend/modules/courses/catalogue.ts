@@ -4,7 +4,7 @@ import { requireUser } from "@/modules/auth";
 import { log } from "@/modules/logging";
 import { COURSES_PER_PAGE, COURSE_RANGE_FILTERS, courseFilterError, courseSearchExpression, hasRatingFilters, type CourseFilters } from "./search";
 import { getImportedSemesters, type ImportedSemester } from "./semesters";
-import type { RatingSummary } from "@/modules/ratings/model";
+import type { RatingSummaryData as RatingSummary } from "@/modules/ratings";
 import { loadSharedCatalogueBundle } from "./catalogue-cache";
 import { CatalogueBundleError, loadCatalogueBundle } from "./catalogue-bundle";
 

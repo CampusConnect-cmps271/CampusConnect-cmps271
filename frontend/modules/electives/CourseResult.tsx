@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Recommendation } from "./types";
-import { SectionConnections, meetingDuration } from "@/modules/courses/SectionConnections";
+import { SectionConnections, meetingDuration } from "@/modules/courses/client";
 import { EvidenceView } from "./EvidenceView";
 import styles from "./electives.module.css";
 

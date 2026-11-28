@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { LOGIN_PATH, REGISTER_PATH } from '@/modules/auth/navigation'
+import { LOGIN_PATH, REGISTER_PATH } from '@/modules/auth/client'
 
 function Footer() {
   return (

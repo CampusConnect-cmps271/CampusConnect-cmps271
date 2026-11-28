@@ -1,4 +1,4 @@
-import { trackApiRequest } from "@/modules/logging/api-metrics";
+import { trackApiRequest, log } from "@/modules/logging";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/api";
@@ -20,7 +20,6 @@ import {
   searchTerms,
   type QueryEmbedder,
 } from "@/modules/campus-assistant";
-import { log } from "@/modules/logging";
 
 /**
  * Authenticated question answering for the campus assistant (SP3-41).

@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { resolveRoleLookup, type AppRole } from "./roles";
-import { verifyEmailPathFor } from "@/modules/auth/navigation";
+import { verifyEmailPathFor } from "@/modules/auth/client";
 
 export async function getCurrentUserAndRole() {
   const supabase = await createClient();

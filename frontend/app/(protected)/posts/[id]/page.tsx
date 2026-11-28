@@ -13,7 +13,7 @@ import DeletePostButton from "./delete-post-button";
 import UpvoteButton from "./upvote-button";
 import SaveButton from "./save-button";
 import CommentSection, { loadComments } from "./comment-section";
-import ReportDialog from "@/modules/moderation/report-dialog";
+import { ReportDialog } from "@/modules/moderation";
 
 type PostPageProps = {
   params: Promise<{

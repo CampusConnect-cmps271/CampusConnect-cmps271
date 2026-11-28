@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/server";
-import { summarizeApiAvailability } from "@/modules/logging/availability-dashboard";
-import { loadApiAvailability } from "@/modules/logging/dashboard-server";
+import { summarizeApiAvailability, loadApiAvailability } from "@/modules/logging";
 import { ADMIN_CARD, AdminEmptyState, AdminPageShell } from "@/components/AdminPageShell";
 
 export const metadata: Metadata = {

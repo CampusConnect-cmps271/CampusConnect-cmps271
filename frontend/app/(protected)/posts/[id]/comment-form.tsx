@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { addComment } from "@/modules/comments/actions";
+import { addComment } from "@/modules/comments";
 
 type CommentFormProps = {
   postId: string;

@@ -1,4 +1,4 @@
-import { trackApiRequest } from "@/modules/logging/api-metrics";
+import { trackApiRequest } from "@/modules/logging";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isAppRole } from "@/lib/auth/roles";

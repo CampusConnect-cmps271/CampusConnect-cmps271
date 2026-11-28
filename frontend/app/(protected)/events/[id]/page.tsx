@@ -3,11 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
-import {
-  getEventDetail,
-  type EventDetail,
-} from "@/modules/events/detail";
-import EventSaveControls from "@/modules/events/EventSaveControls";
+import { getEventDetail, type EventDetail, EventSaveControls } from "@/modules/events";
 import { EventGoingControl } from "@/modules/planner";
 
 type PageProps = {
