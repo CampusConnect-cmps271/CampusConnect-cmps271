@@ -1,7 +1,8 @@
+import { signedSession, handleLiveContext } from "./mock-live-context.mjs";
 import { createServer } from "node:http";
 import { handleCommunity, matchingPosts } from "./mock-community.mjs";
-import { handleMessaging } from "./mock-messaging.mjs";
-import { handleNotifications } from "./mock-notifications.mjs";
+import { handleMessaging, unreadConversationCount } from "./mock-messaging.mjs";
+import { handleNotifications, unreadNotificationCount } from "./mock-notifications.mjs";
 import { handleSkillSwap, matchingSkillSwapPosts } from "./mock-skillswap.mjs";
 import { handleCourses } from "./mock-courses.mjs";
 import { handleReviews } from "./mock-reviews.mjs";
@@ -23,6 +24,7 @@ const user = {
 // SP2-60: accounts of their own for the profile tests, so profile edits never
 // leak into the login and verification fixtures that share student@'s id.
 const profileAccounts = {
+  ...Object.fromEntries(Array.from({length:10},(_,i)=>[`auth-context-${i}@mail.aub.edu`, `00000000-0000-4000-8000-${String(800+i).padStart(12,"0")}`])),
   ...electiveAccounts,
   "profile-editor@mail.aub.edu": "00000000-0000-4000-8000-000000000003",
   "profile-viewer@mail.aub.edu": "00000000-0000-4000-8000-000000000005",
@@ -135,7 +137,7 @@ function sessionFor(email, confirmed) {
   const id = confirmed ? (profileAccounts[email] ?? user.id) : "00000000-0000-4000-8000-000000000002";
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const access_token = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: id, aud: "authenticated", role: "authenticated", email, exp: Math.floor(Date.now() / 1000) + 3600 })}.test-signature`;
-  return { access_token, refresh_token: "test-refresh-token", expires_in: 3600, token_type: "bearer", user: { ...user, id, email, email_confirmed_at: confirmed ? user.email_confirmed_at : null } };
+  return signedSession({ access_token, refresh_token: "test-refresh-token", expires_in: 3600, token_type: "bearer", user: { ...user, id, email, email_confirmed_at: confirmed ? user.email_confirmed_at : null } });
 }
 
 createServer(async (request, response) => {
@@ -143,6 +145,7 @@ createServer(async (request, response) => {
   const path = url.pathname;
   response.setHeader("Content-Type", "application/json");
   response.setHeader("x-supabase-api-version", "2024-01-01");
+  if (await handleLiveContext(request, response, url, profiles)) return;
   if (path === "/health") return response.end("{}");
   if (path === "/test/role-lookups") return response.end(JSON.stringify({ roleLookups }));
   if (path === "/test/resends") return response.end(JSON.stringify({ resends }));
@@ -271,10 +274,16 @@ createServer(async (request, response) => {
     ]));
   }
 
+  if (path === "/rest/v1/rpc/get_my_header_counts" && request.method === "POST") {
+    const caller = bearerClaims(request).sub;
+    if (!caller) { response.statusCode = 403; return response.end("{}"); }
+    return response.end(JSON.stringify({ messages: unreadConversationCount(caller), notifications: unreadNotificationCount(caller) }));
+  }
+
   // Sprint 2 tables: posts, comments, upvotes and saved posts.
   if (await handleElectivePreferences(request, response, url, bearerClaims(request))) return;
   if (await handleElectives(request, response, url, bearerClaims(request))) return;
-  if (handleCourses(request, response, url, bearerEmail(request))) return;
+  if (await handleCourses(request, response, url, bearerEmail(request))) return;
   if (handleRatings(request, response, url, bearerClaims(request))) return;
   if (await handleReviews(request, response, url, bearerClaims(request))) return;
   if (await handlePostSearch(request, response, url, bearerClaims(request), [pinnedPost, ...matchingPosts(new URLSearchParams())])) return;

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/modules/auth";
-import { createClient } from "@/lib/supabase/server";
 import { getFeedPosts, POSTS_PER_PAGE } from "@/modules/posts/feed";
 import { PostSearchForm } from "@/modules/posts/PostSearchForm";
 
@@ -23,14 +22,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const sort = params.sort === "top" ? "top" : "newest";
   const category = params.category ?? "";
 
-  const supabase = await createClient();
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("name")
-    .order("id", { ascending: true });
-  const validCategories = categories?.map((item) => item.name) ?? [];
-  const selectedCategory = validCategories.includes(category) ? category : "";
-  const { posts, hasMore } = await getFeedPosts(page, sort, selectedCategory || undefined);
+  // getFeedPosts reads the categories with the posts (one batched read) and
+  // returns only a category that exists, so an unknown ?category= is ignored.
+  const { posts, hasMore, categories: validCategories, selectedCategory } = await getFeedPosts(page, sort, category || undefined);
 
   function feedUrl(nextPage: number, nextSort = sort, nextCategory = selectedCategory) {
     const query = new URLSearchParams();
