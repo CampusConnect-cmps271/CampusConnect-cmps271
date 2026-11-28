@@ -11,8 +11,11 @@ const nextConfig: NextConfig = {
   // otherwise buttons that need JavaScript (Show password) do nothing there.
   allowedDevOrigins: ["127.0.0.1"],
   // Build-time values for Sentry in the browser (SCRUM-317), which cannot read
-  // server variables. Changing any of them needs a redeploy.
+  // server variables. Changing any of them needs a redeploy. The DSN is listed
+  // too so an unset DSN becomes the constant "" rather than a runtime lookup:
+  // that is what lets the bundler drop Sentry entirely from a build without it.
   env: {
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN ?? "",
     NEXT_PUBLIC_SENTRY_ENABLED: process.env.SENTRY_ENABLED ?? "",
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.VERCEL_ENV ?? "",
     NEXT_PUBLIC_SENTRY_RELEASE: release ?? "",
