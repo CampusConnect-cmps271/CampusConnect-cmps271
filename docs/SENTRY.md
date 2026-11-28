@@ -75,15 +75,15 @@ All alerts email the organization owner. Sentry's newer system splits them into 
 |---|---|---|---|
 | New production issue | A new issue whose event environment is `production` | 5 min | Created (id 6422217) |
 | Issue spike | One issue seen more than 10 times in 5 minutes, any environment | 30 min per issue | Created and tested (id 6422215) |
-| Error volume | More than 50 errors per hour in production, project-wide | 60 min | Needs a metric monitor, which the API token could not create. Create it in Sentry (below). |
+| Error volume | More than 50 errors in the past hour, project-wide | Once per breach: the issue stays open until the count is 50 or below | Created (metric monitor 11097739). It emails through the high-priority alert below. |
 | Send a notification for high priority issues | Sentry's default for new projects | Sentry default | Kept |
 
 "New production issue" filters on the event's environment because Sentry only accepts an environment in the alert itself once an event has arrived from it.
 
-To create the error-volume monitor: Sentry → Monitors → Create monitor → Metric.
-- Dataset: Errors, `count()`, environment `production`, interval 1 hour.
-- Threshold: above 50, high priority; resolve at 50 or below.
-- Then connect an alert that emails the owner, with a 60-minute repeat limit.
+The error-volume monitor (Sentry → Monitors) counts errors over 1 hour.
+- **Thresholds:** above 50 opens a high-priority issue; it resolves at 50 or below.
+- **Email:** alerts set for all issues in the project also apply to monitors, so Sentry's default high-priority alert sends the email. A dedicated alert would only duplicate it.
+- **Environment:** it counts all environments for now, because Sentry lists an environment only after an event has come from it. Once production has sent its first event, edit the monitor and set Environment to `production`.
 
 Give teammates access via Sentry → Settings → Members before adding them to alerts.
 
