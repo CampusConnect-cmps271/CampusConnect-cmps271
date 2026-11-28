@@ -282,6 +282,12 @@ hydration, while Next.js `onRequestError` records unexpected server failures.
 Administrators can triage grouped, redacted entries at `/admin/errors`; the page
 shows 24-hour, 7-day, and 14-day windows and never queries logs from the browser.
 
+Optional Sentry monitoring adds grouped errors with readable stack traces,
+sampled server spans and email alerts, alongside these logs rather than in
+place of them. It is off unless `NEXT_PUBLIC_SENTRY_DSN` is set. Variables,
+privacy controls, alerts, triage and how to turn it off are in
+[docs/SENTRY.md](docs/SENTRY.md).
+
 ### Supabase clients
 
 Pick by where the code runs:
