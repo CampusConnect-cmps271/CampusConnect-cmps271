@@ -104,3 +104,34 @@
 .sectionBody a { display: inline-block; margin-top: 12px; }
 @media (max-width: 1023px) { .sectionList { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .sectionList { grid-template-columns: minmax(0, 1fr); } .meetingTime { font-size: 20px; } }
+.moreFilters { flex-basis: 100%; min-width: 0; border-top: 1px solid var(--border); padding-top: 12px; }
+.moreFilters > summary { cursor: pointer; font-size: 14px; font-weight: 650; color: var(--maroon); width: fit-content; }
+.advancedFields { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+.activeFilters { margin: 18px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; }
+.activeFilters > span { color: var(--ink-soft); }
+.activeFilters ul { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.activeFilters a { display: inline-flex; gap: 8px; align-items: center; padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--white); overflow-wrap: anywhere; }
+.comparisonIntro { margin-top: 20px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; color: var(--ink-soft); }
+.comparisonIntro p:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.page .primaryAction, .page .coursePageLink { display: inline-block; background: var(--maroon); color: var(--white); padding: 10px 16px; border-radius: 10px; text-decoration: none; font-size: 14px; }
+.page .primaryAction:hover, .page .coursePageLink:hover { background: var(--maroon-dark); text-decoration: underline; }
+.detailNavigation { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 20px; font-size: 14px; }
+.secondaryAction { margin-bottom: 24px; }
+.courseFacts { grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr) minmax(0, 2fr); gap: 20px; }
+.detailPanel { scroll-margin-top: 90px; }
+.semesterOffering > .primaryAction { margin-bottom: 16px; }
+@media (max-width:640px) { .courseFacts { grid-template-columns: minmax(0,1fr); gap: 16px; } .activeFilters a { max-width: 100%; } .form > button { width: 100%; } }
+.loadingGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-top: 24px; }
+.loadingCard { padding: 24px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--white); }
+.loadingCard span { display: block; height: 16px; margin: 12px 0; border-radius: 5px; background: var(--maroon-50); }
+.loadingCard span:first-child { width: 30%; height: 24px; }
+.loadingCard span:last-child { width: 70%; }
+@media (max-width:640px) { .loadingGrid { grid-template-columns: minmax(0,1fr); } }
+@media (max-width:640px) {
+  .header { margin: 20px 0; }
+  .form > button { width: auto; flex: 1 1 160px; }
+  .clear { padding: 12px 8px; }
+  .comparisonIntro p:last-child { display: none; }
+  .comparisonIntro p:first-child { margin-bottom: 0; }
+  .summary { margin: 16px 0 20px; }
+}

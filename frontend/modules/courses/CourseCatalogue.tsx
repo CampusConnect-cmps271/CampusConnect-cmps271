@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { MAX_COMPARISON_COURSES } from "./codes";
+import { ActiveCourseFilters } from "./ActiveCourseFilters";
 import { traceCoursePhase } from "@/modules/performance/course-tracing";
 import { CatalogueUnavailable, getCourseCatalogue, type Course } from "./catalogue";
 import { COURSES_PER_PAGE, COURSE_RANGE_FILTERS, coursesUrl, type CourseFilters } from "./search";
@@ -37,10 +39,17 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
     groups.set(course.department, group);
   }
 
+  const rangeCount = COURSE_RANGE_FILTERS.reduce((count, range) => count + Number(filters[range.minimum] !== undefined) + Number(filters[range.maximum] !== undefined), 0);
+  const advancedCount = rangeCount + Number(Boolean(filters.department));
+  const hasFilters = Boolean(filters.query || filters.semester || advancedCount);
   return <>
-    <ComparisonSelection filters={{ ...filters, page }} />
     <CourseFilterForm key={coursesUrl(filters)}>
       {filters.compare?.map((code) => <input key={code} type="hidden" name="compare" value={code} />)}
+      <div className={styles.searchField}>
+        <label htmlFor="course-search">Course name or code</label>
+        <input id="course-search" name="q" type="search" maxLength={120}
+          defaultValue={filters.query} placeholder="e.g. CMPS 240 or mathematics" />
+      </div>
       <div className={styles.departmentField}>
         <label htmlFor="course-semester">Semester</label>
         <select id="course-semester" name="semester" defaultValue={filters.semester ?? ""}>
@@ -50,11 +59,9 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
           {semesters.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </div>
-      <div className={styles.searchField}>
-        <label htmlFor="course-search">Course name or code</label>
-        <input id="course-search" name="q" type="search" maxLength={120}
-          defaultValue={filters.query} placeholder="e.g. CMPS 240 or mathematics" />
-      </div>
+      <details className={styles.moreFilters} open={advancedCount > 0 || Boolean(filterError)}>
+        <summary>More filters{advancedCount > 0 ? ` · ${advancedCount} applied` : ""}</summary>
+        <div className={styles.advancedFields}>
       <div className={styles.departmentField}>
         <label htmlFor="course-department">Department</label>
         <select id="course-department" name="department" defaultValue={filters.department}>
@@ -78,26 +85,33 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
         </fieldset>)}
         <p className={styles.filterHint}>Leave bounds empty for any value. Difficulty and workload use displayed averages out of 5 and require at least 3 reviews.</p>
       </div>
+        </div>
+      </details>
       <button type="submit">Search courses</button>
       <ClearCourseFilters href={coursesUrl({ query: "", department: "", page: 1, compare: filters.compare })} />
     </CourseFilterForm>
 
+    <ActiveCourseFilters filters={filters} semesterName={semesters.find(value => value.id === filters.semester)?.name} />
+    {(filters.compare?.length ?? 0) > 0 ? <ComparisonSelection filters={{...filters,page}} /> :
+      <section aria-label="Course comparison selection" className={styles.comparisonIntro}>
+        <p><strong>Compare courses</strong> <span aria-label="Comparison count">0 of {MAX_COMPARISON_COURSES} selected</span></p>
+        <p>Select courses below to compare requirements and ratings.</p>
+      </section>}
     {!filterError && <p className={styles.summary} role="status">
       {total.toLocaleString("en-US")} {total === 1 ? "course" : "courses"} found
       {filters.query && <> for “{filters.query}”</>}
       {total > 0 && <> · Showing {(page - 1) * COURSES_PER_PAGE + 1}–{Math.min(page * COURSES_PER_PAGE, total)}</>}
     </p>}
-    <p className={styles.filterHint}>Semester offerings, instructors and attributes are provided by <a href="https://resis.org/" target="_blank" rel="noreferrer">Resis</a>.
-      {filters.semester ? " Choose View course for section details and semester-specific registration rules. Saved offerings may change; verify registration details in AUB SIS." : " Select a semester to see courses offered that term."}</p>
+
 
     {filterError ? <section className={`${styles.notice} ${styles.filterError}`} role="alert" aria-labelledby="filter-error-title">
       <h2 id="filter-error-title">Check your filter ranges</h2>
       <p>{filterError}</p>
       <p>Adjust the bounds above and search again.</p>
     </section> : total === 0 ? <section className={styles.notice}>
-      <h2>No courses found</h2>
-      <p>Try another name or code, adjust the ranges, or choose a different department.</p>
-      <Link href={coursesUrl({ query: "", department: "", page: 1, compare: filters.compare })}>Browse all courses</Link>
+      <h2>{hasFilters ? "No courses found" : "No courses available yet"}</h2>
+      <p>{hasFilters ? "Try another name or code, remove a filter above, or choose a different semester or department." : "The course catalogue has no imported courses to browse yet. Please check back later."}</p>
+      {hasFilters ? <Link href={coursesUrl({ query: "", department: "", page: 1, compare: filters.compare })}>Browse all courses</Link> : <Link href="/home">Back to campus home</Link>}
     </section> : [...groups].map(([department, rows]) => (
       <section key={department} className={styles.department} aria-label={department}>
         <h2>{department}</h2>
@@ -110,13 +124,13 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
                   <span className={styles.credits}>{Number(course.credits)} {Number(course.credits) === 1 ? "credit" : "credits"}</span>
                 </div>
                 <h3>{course.name}</h3>
-                <p className={styles.description}>{course.description}</p>
+                <p className={styles.description}>{course.description || "No course description supplied yet."}</p>
                 <span className={styles.descriptionToggle}>
                   <span className={styles.collapsedLabel}>Read full description ↓</span>
                   <span className={styles.expandedLabel}>Hide description ↑</span>
                 </span>
               </summary>
-              <p className={styles.fullDescription}>{course.description}</p>
+              <p className={styles.fullDescription}>{course.description || "No course description supplied yet."}</p>
             </details>
             <RatingSummary courseCode={course.code} summary={ratings.get(course.id)} compact />
             {filters.semester && <div className={styles.offeringMetadata}>
@@ -138,5 +152,7 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
       <span>Page {page} of {pages}</span>
       <span>{page < pages && <Link href={coursesUrl(filters, page + 1)}>Next →</Link>}</span>
     </nav>}
+    <p className={styles.filterHint}>Semester offerings, instructors and attributes are provided by <a href="https://resis.org/" target="_blank" rel="noreferrer">Resis</a>.
+      {filters.semester ? " Choose View course for section details and semester-specific registration rules. Saved offerings may change; verify registration details in AUB SIS." : " Select a semester to see courses offered that term."}</p>
   </>;
 }

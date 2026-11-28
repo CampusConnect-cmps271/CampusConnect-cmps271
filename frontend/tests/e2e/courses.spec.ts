@@ -21,6 +21,7 @@ test("browse by department, paginate and reset the page when searching", async (
   await expect(page.getByRole("heading", { name: "Course catalogue", exact: true })).toBeVisible();
   await expect(page.getByRole("status")).toContainText("32 courses found");
   await expect(page.locator("article")).toHaveCount(24);
+  await openMoreFilters(page);
   await page.getByLabel("Department", { exact: true }).selectOption("Computer Science");
   await page.getByRole("button", { name: "Search courses" }).click();
   await expect(page.getByRole("status")).toContainText("30 courses found");
@@ -104,3 +105,8 @@ test("database failures show a retry state without exposing internal error text"
   await reload;
   await expect(page.getByRole("alert", { name: "Courses couldn’t be loaded" })).toBeVisible();
 });
+
+async function openMoreFilters(page: Page) {
+  const details = page.locator("details").filter({has:page.locator("summary",{hasText:/^More filters/})});
+  if (await details.getAttribute("open") === null) await details.locator("summary").click();
+}

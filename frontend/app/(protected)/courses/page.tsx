@@ -15,7 +15,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
   if (courseTracingEnabled()) attachCourseRequestId((await headers()).get(COURSE_REQUEST_ID_HEADER));
   await traceCoursePhase("page_auth", requireUser);
   const filters = parseCourseFilters(await searchParams);
-  return <AppShell><main className={styles.page}>
+  return <AppShell><main id="main-content" className={styles.page}>
     <Link href="/home">← Campus home</Link>
     <header className={styles.header}>
       <p className={styles.eyebrow}>Explore your academics</p>

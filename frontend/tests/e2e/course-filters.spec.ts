@@ -14,6 +14,7 @@ test("all filters apply before pagination and survive refresh and course navigat
   await login(page);
   await page.goto("/courses");
   await page.getByLabel("Course name or code").fill("CMPS");
+  await openMoreFilters(page);
   await page.getByLabel("Department", { exact: true }).selectOption("Computer Science");
   for (const [label, value] of bounds.map((label, index) => [label, ["3", "3", "3", "3", "2", "2"][index]])) {
     await page.getByLabel(label, { exact: true }).fill(value);
@@ -71,6 +72,7 @@ test("pagination retains range filters and changing a filter resets the page", a
   await expect(page.locator("article")).toHaveCount(4);
   expect(new URL(page.url()).searchParams.get("creditsMin")).toBe("3");
   expect(new URL(page.url()).searchParams.get("creditsMax")).toBe("3");
+  await openMoreFilters(page);
   await page.getByLabel("Maximum credits", { exact: true }).fill("4");
   await search(page);
   await expect(page.getByRole("navigation", { name: "Course pages" })).toContainText("Page 1 of 2");
@@ -103,6 +105,7 @@ test("inverted ranges show a correction and Clear removes every applied bound", 
   await expect(page.getByRole("status")).toContainText("32 courses found");
   for (const label of bounds) await expect(page.getByLabel(label, { exact: true })).toHaveValue("");
   expect(new URL(page.url()).search).toBe("");
+  await openMoreFilters(page);
   await page.getByLabel("Maximum credits", { exact: true }).fill("4");
   await page.getByRole("link", { name: "Clear", exact: true }).click();
   await expect(page.getByLabel("Maximum credits", { exact: true })).toHaveValue("");
@@ -129,3 +132,8 @@ test("mobile filter controls and filtered results remain within the viewport", a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: "/tmp/campusconnect-course-filters-mobile.png", fullPage: true });
 });
+
+async function openMoreFilters(page: Page) {
+  const details = page.locator("details").filter({has:page.locator("summary",{hasText:/^More filters/})});
+  if (await details.getAttribute("open") === null) await details.locator("summary").click();
+}
