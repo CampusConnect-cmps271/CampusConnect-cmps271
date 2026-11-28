@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -40,32 +41,53 @@ const DRAWER_ID = "main-menu";
  */
 export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps) {
   const pathname = usePathname();
-  // The side bar counts as open only on the page it was opened on, so
-  // navigating closes it without an effect.
+
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
+
   const button = useRef<HTMLButtonElement>(null);
   const firstLink = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     if (!open) return;
+
     firstLink.current?.focus();
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+
       setOpenOn(null);
       button.current?.focus();
     };
+
     window.addEventListener("keydown", onKeyDown);
+
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  const inCourses = pathname === "/courses" || pathname.startsWith("/courses/");
-  const inPlanner = pathname === "/planner" || pathname.startsWith("/planner/");
-  const inCommunities = pathname === "/communities" || pathname.startsWith("/communities/");
-  const inElectives = pathname === "/electives" || pathname.startsWith("/electives/");
-  const inSkillSwap = pathname === "/skillswap" || pathname.startsWith("/skillswap/");
+  const inCourses =
+    pathname === "/courses" || pathname.startsWith("/courses/");
+
+  const inPlanner =
+    pathname === "/planner" || pathname.startsWith("/planner/");
+
+  const inEvents =
+    pathname === "/events" || pathname.startsWith("/events/");
+
+  const inCommunities =
+    pathname === "/communities" || pathname.startsWith("/communities/");
+
+  const inElectives =
+    pathname === "/electives" || pathname.startsWith("/electives/");
+
+  const inSkillSwap =
+    pathname === "/skillswap" || pathname.startsWith("/skillswap/");
+
   const inAssistant = pathname === "/assistant";
-  const inMessages = pathname === "/messages" || pathname.startsWith("/messages/");
+
+  const inMessages =
+    pathname === "/messages" || pathname.startsWith("/messages/");
+
   const inProfile = pathname === "/profile";
 
   const item = (
@@ -81,7 +103,11 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
         href={href}
         aria-current={current ? "page" : undefined}
         onClick={() => setOpenOn(null)}
-        className={`${LINK_CLASS} ${current ? "bg-[var(--maroon-50)] font-semibold text-[var(--maroon)]" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"}`}
+        className={`${LINK_CLASS} ${
+          current
+            ? "bg-[var(--maroon-50)] font-semibold text-[var(--maroon)]"
+            : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
+        }`}
       >
         {current ? (
           <span
@@ -89,12 +115,18 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
             className="absolute inset-y-2 left-0 w-1 rounded-full bg-[var(--maroon)]"
           />
         ) : null}
+
         <span
           aria-hidden="true"
-          className={`grid size-8 shrink-0 place-items-center rounded-lg transition-colors duration-150 ${current ? "bg-[var(--maroon)] text-white" : "bg-[var(--maroon-50)] text-[var(--maroon)] group-hover:bg-[var(--maroon-100)]"}`}
+          className={`grid size-8 shrink-0 place-items-center rounded-lg transition-colors duration-150 ${
+            current
+              ? "bg-[var(--maroon)] text-white"
+              : "bg-[var(--maroon-50)] text-[var(--maroon)] group-hover:bg-[var(--maroon-100)]"
+          }`}
         >
           <Icon size={16} strokeWidth={2} />
         </span>
+
         <span className="flex items-center gap-2">{label}</span>
       </Link>
     </li>
@@ -103,6 +135,7 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
   return (
     <div className="flex items-center gap-1.5">
       {notifications}
+
       <button
         ref={button}
         type="button"
@@ -112,8 +145,16 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
         onClick={() => setOpenOn(open ? null : pathname)}
         className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--ink)] shadow-sm transition-colors duration-150 hover:border-[var(--maroon-200)] hover:bg-[var(--maroon-50)] hover:text-[var(--maroon)] ${FOCUS}`}
       >
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor"
-          strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
           <path d="M3 5h14M3 10h14M3 15h14" />
         </svg>
       </button>
@@ -121,18 +162,24 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
       <div
         aria-hidden="true"
         onClick={() => setOpenOn(null)}
-        className={`fixed inset-0 z-40 bg-[var(--maroon-deep)]/40 backdrop-blur-[2px] transition-opacity duration-200 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`fixed inset-0 z-40 bg-[var(--maroon-deep)]/40 backdrop-blur-[2px] transition-opacity duration-200 ${
+          open ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
       />
+
       <aside
         id={DRAWER_ID}
         aria-label="Menu"
         inert={!open}
-        className={`fixed inset-y-0 right-0 z-50 flex w-80 max-w-[88vw] flex-col gap-3 rounded-l-3xl border-l border-[var(--border)] bg-white p-4 shadow-[var(--shadow-md)] transition-transform duration-300 ease-out ${open ? "translate-x-0" : "invisible translate-x-full"}`}
+        className={`fixed inset-y-0 right-0 z-50 flex w-80 max-w-[88vw] flex-col gap-3 rounded-l-3xl border-l border-[var(--border)] bg-white p-4 shadow-[var(--shadow-md)] transition-transform duration-300 ease-out ${
+          open ? "translate-x-0" : "invisible translate-x-full"
+        }`}
       >
         <div className="flex items-center justify-between rounded-2xl bg-gradient-to-br from-[var(--maroon)] to-[var(--maroon-dark)] px-4 py-3 text-white">
           <span className="font-[family-name:var(--font-heading)] text-sm font-semibold tracking-wide">
             Menu
           </span>
+
           <button
             type="button"
             aria-label="Close menu"
@@ -145,9 +192,11 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
             <X size={16} strokeWidth={2.25} aria-hidden="true" />
           </button>
         </div>
+
         <ul className="flex flex-col gap-1">
           {item("/courses", inCourses, BookOpen, "Browse courses", firstLink)}
           {item("/planner", inPlanner, CalendarDays, "Plan your semester")}
+          {item("/events", inEvents, CalendarDays, "Events")}
           {item("/communities", inCommunities, UsersRound, "Communities")}
           {item("/electives/preferences", inElectives, Target, "Elective preferences")}
           {item("/skillswap", inSkillSwap, Repeat2, "SkillSwap")}
@@ -155,7 +204,10 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
           {item("/messages", inMessages, MessageCircle, <>Messages{messagesBadge}</>)}
           {item("/profile", inProfile, UserRound, "Profile")}
         </ul>
-        <div className="mt-auto border-t border-[var(--border)] pt-3">{logout}</div>
+
+        <div className="mt-auto border-t border-[var(--border)] pt-3">
+          {logout}
+        </div>
       </aside>
     </div>
   );
