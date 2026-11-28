@@ -154,7 +154,7 @@ export const onRequestError: Instrumentation.onRequestError = async (
 
   // The same error goes to Sentry (SCRUM-317). Its event id is stored on our
   // log entry so /admin/errors and Sentry can be matched; undefined when off.
-  const { captureServerError } = await import("@/modules/sentry");
+  const { captureServerError, flushSentry } = await import("@/modules/sentry");
   const sentryEventId = captureServerError(error, {
     method: request.method,
     path: pathnameOnly(request.path),
@@ -184,5 +184,7 @@ export const onRequestError: Instrumentation.onRequestError = async (
   );
 
   console.error(JSON.stringify({ ts: new Date().toISOString(), ...entry }));
-  await persistEntry(entry);
+  // Send the Sentry event before Vercel freezes the function; in parallel
+  // with our own log write, so the two together wait no longer than the slower.
+  await Promise.all([persistEntry(entry), flushSentry(2000)]);
 };

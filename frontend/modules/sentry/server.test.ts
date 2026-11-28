@@ -7,19 +7,23 @@ const mocks = vi.hoisted(() => {
     getCurrentUserAndRole: vi.fn(),
     getClient: vi.fn(),
     captureException: vi.fn(() => "sentry-event-1"),
+    flush: vi.fn(async () => true),
+    after: vi.fn(),
   };
 });
 
 vi.mock("@/lib/auth/server", () => ({ getCurrentUserAndRole: mocks.getCurrentUserAndRole }));
+vi.mock("next/server", () => ({ after: mocks.after }));
 vi.mock("@sentry/nextjs", () => ({
   getClient: mocks.getClient,
   getIsolationScope: () => mocks.scope,
   withScope: (callback: (scope: typeof mocks.scope) => unknown) => callback(mocks.scope),
   captureException: mocks.captureException,
+  flush: mocks.flush,
   startSpan: (_options: unknown, run: () => unknown) => run(),
 }));
 
-import { captureServerError, handleSentryTestRequest, SentryTestError, withSentrySpan } from "./server";
+import { captureServerError, flushSentry, handleSentryTestRequest, SentryTestError, withSentrySpan } from "./server";
 
 const DSN = "https://publickey@o0.ingest.sentry.io/0";
 const admin = { user: { id: "admin-1" }, role: "administrator" };
@@ -116,5 +120,45 @@ describe("captureServerError", () => {
 describe("withSentrySpan", () => {
   it("returns the operation's result", async () => {
     await expect(withSentrySpan("planner.plan_page", "function", async () => 42)).resolves.toBe(42);
+  });
+
+  it("sends the span after the response when Sentry is on, so a frozen Vercel function cannot lose it", async () => {
+    mocks.getClient.mockReturnValue({});
+    await withSentrySpan("courses.catalogue", "db.query", async () => "ok");
+    expect(mocks.after).toHaveBeenCalledTimes(1);
+    await (mocks.after.mock.calls[0][0] as () => Promise<void>)();
+    expect(mocks.flush).toHaveBeenCalledWith(2000);
+  });
+
+  it("schedules nothing when Sentry is off", async () => {
+    mocks.getClient.mockReturnValue(undefined);
+    await withSentrySpan("courses.catalogue", "db.query", async () => "ok");
+    expect(mocks.after).not.toHaveBeenCalled();
+  });
+
+  it("still runs the operation outside a request, where after() throws", async () => {
+    mocks.getClient.mockReturnValue({});
+    mocks.after.mockImplementationOnce(() => {
+      throw new Error("after() called outside a request scope");
+    });
+    await expect(withSentrySpan("planner.plan_page", "function", async () => 7)).resolves.toBe(7);
+  });
+});
+
+describe("flushSentry", () => {
+  it("waits for queued events when Sentry is on, and does nothing when it is off", async () => {
+    mocks.getClient.mockReturnValue({});
+    await flushSentry(1500);
+    expect(mocks.flush).toHaveBeenCalledWith(1500);
+    mocks.flush.mockClear();
+    mocks.getClient.mockReturnValue(undefined);
+    await flushSentry();
+    expect(mocks.flush).not.toHaveBeenCalled();
+  });
+
+  it("never throws, even if sending fails", async () => {
+    mocks.getClient.mockReturnValue({});
+    mocks.flush.mockRejectedValueOnce(new Error("network down"));
+    await expect(flushSentry()).resolves.toBeUndefined();
   });
 });

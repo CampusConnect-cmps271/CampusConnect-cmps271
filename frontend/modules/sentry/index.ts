@@ -8,6 +8,7 @@
  */
 export {
   captureServerError,
+  flushSentry,
   handleSentryTestRequest,
   SentryTestError,
   sentryTestTriggersAvailable,

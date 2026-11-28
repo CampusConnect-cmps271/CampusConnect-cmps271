@@ -1,5 +1,6 @@
 import "server-only";
 import * as Sentry from "@sentry/nextjs";
+import { after } from "next/server";
 import { getCurrentUserAndRole } from "@/lib/auth/server";
 import { sentryEnabled, sentryEnvironment, sentryTestTriggersEnabled } from "./config";
 
@@ -42,10 +43,28 @@ export function captureServerError(error: unknown, context: ServerErrorContext):
 }
 
 /**
+ * Sends queued Sentry events now. On Vercel a function is frozen once its
+ * response is done, so anything still queued would be lost; Sentry's own
+ * helpers flush the same way. Waits at most `timeoutMs`, never throws.
+ */
+export async function flushSentry(timeoutMs = 2000): Promise<void> {
+  if (!Sentry.getClient()) return;
+  await Sentry.flush(timeoutMs).catch(() => false);
+}
+
+/**
  * Runs a slow operation inside a Sentry span, so it shows up as a
  * transaction at the configured sample rate. Without Sentry it just runs.
+ * The span is sent after the response, so it never delays the page.
  */
 export function withSentrySpan<T>(name: string, op: string, run: () => T): T {
+  if (Sentry.getClient()) {
+    try {
+      after(() => flushSentry());
+    } catch {
+      // Outside a request (tests, build) there is nothing to keep alive.
+    }
+  }
   return Sentry.startSpan({ name, op }, run);
 }
 
