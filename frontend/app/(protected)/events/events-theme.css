@@ -1,0 +1,64 @@
+
+/* CampusConnect light theme for Events pages only */
+
+.events-light {
+  min-height: 100vh;
+  background-color: #fdf6f8;
+  color: #2b1a20;
+  color-scheme: light;
+}
+
+/* Keep event cards light even when the system uses dark mode */
+.events-light [class~="dark:bg-gray-900"],
+.events-light [class~="dark:bg-gray-800"] {
+  background-color: #ffffff !important;
+  color: #2b1a20;
+}
+
+/* Consistent card borders */
+.events-light [class~="dark:border-gray-700"],
+.events-light [class~="border-gray-200"] {
+  border-color: #ead9de !important;
+}
+
+/* Headings and normal text */
+.events-light h1,
+.events-light h2,
+.events-light h3 {
+  color: #2b1a20;
+}
+
+/* Descriptive text */
+.events-light [class~="dark:text-gray-300"],
+.events-light [class~="dark:text-gray-400"],
+.events-light [class~="text-gray-500"],
+.events-light [class~="text-gray-600"],
+.events-light [class~="text-gray-700"] {
+  color: #5e4c53 !important;
+}
+
+/* Replace generic blue buttons with CampusConnect maroon */
+.events-light [class~="bg-blue-600"],
+.events-light [class~="hover:bg-blue-700"]:hover {
+  background-color: #7a1e36 !important;
+  color: #ffffff !important;
+}
+
+/* Replace blue links */
+.events-light [class~="text-blue-600"],
+.events-light [class~="dark:text-blue-400"] {
+  color: #7a1e36 !important;
+}
+
+/* Form fields */
+.events-light input,
+.events-light select,
+.events-light textarea {
+  color: #2b1a20;
+  color-scheme: light;
+}
+
+/* Accessible keyboard focus */
+.events-light :focus-visible {
+  outline-color: #7a1e36;
+}
