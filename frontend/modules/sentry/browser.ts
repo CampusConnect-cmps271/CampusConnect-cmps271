@@ -1,7 +1,7 @@
 /**
  * Sentry in the browser, loaded after the page starts (SCRUM-317).
  *
- * The SDK (about 67 KB gzipped) is never in the JavaScript a page needs to
+ * The SDK (about 69 KB gzipped) is never in the JavaScript a page needs to
  * appear: it is fetched once, on demand, after hydration has begun, so pages
  * load as fast as without Sentry. The trade-off: an error in the first moment
  * of a page load, before the SDK arrives, reaches only our own logs
@@ -12,7 +12,7 @@
  */
 import { sentryOptions } from "./options";
 
-type SentryModule = typeof import("@sentry/nextjs");
+type SentryModule = typeof import("./browser-sdk");
 
 let started: Promise<SentryModule | null> | undefined;
 
@@ -24,7 +24,7 @@ export function startBrowserSentry(): Promise<SentryModule | null> {
   // Written out, not via a helper: the bundler can then see the constants and
   // leave the SDK chunk out of a build without a DSN.
   if (!process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_ENABLED === "false") return Promise.resolve(null);
-  started ??= import("@sentry/nextjs")
+  started ??= import("./browser-sdk")
     .then((Sentry) => {
       const options = sentryOptions("client", {
         dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
