@@ -11,6 +11,8 @@ export {
   DEFAULT_TRACES_SAMPLE_RATE,
   sentryEnabled,
   sentryEnvironment,
+  sentryEventUrl,
+  sentryProjectUrl,
   sentryRelease,
   sentryTestTriggersEnabled,
   tracesSampleRate,
@@ -18,4 +20,4 @@ export {
 } from "./config";
 export { DATA_COLLECTION, DENY_URLS, IGNORE_ERRORS, sentryOptions, type SentryEnvValues, type SentryRuntime } from "./options";
 export { scrubBreadcrumb, scrubEvent, scrubSpan, scrubText, scrubUrl, scrubValue } from "./scrub";
-export { captureClientError, SENTRY_TEST_VALUES, sendClientTestError } from "./browser";
+export { captureClientError, SENTRY_TEST_VALUES, sendClientTestError, startBrowserSentry } from "./browser";

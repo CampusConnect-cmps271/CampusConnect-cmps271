@@ -13,10 +13,12 @@ export default function AppError({
 }) {
   useEffect(() => {
     // Sentry too (SCRUM-317); its event id links our log entry to the event.
-    const sentryEventId = captureClientError(error, error.digest);
-    reportClientError("frontend.error.boundary", error, {
-      digest: error.digest,
-      ...(sentryEventId ? { sentry_event_id: sentryEventId } : {}),
+    // The log is written either way, within a few seconds at most.
+    void captureClientError(error, error.digest).then((sentryEventId) => {
+      reportClientError("frontend.error.boundary", error, {
+        digest: error.digest,
+        ...(sentryEventId ? { sentry_event_id: sentryEventId } : {}),
+      });
     });
   }, [error]);
 

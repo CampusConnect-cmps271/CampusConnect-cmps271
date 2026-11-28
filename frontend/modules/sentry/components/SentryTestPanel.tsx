@@ -13,8 +13,9 @@ export function SentryTestPanel() {
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
 
-  function sendClient() {
-    const eventId = sendClientTestError();
+  async function sendClient() {
+    setStatus("Sending the browser test error…");
+    const eventId = await sendClientTestError();
     setStatus(eventId ? `Browser test error sent. Sentry event ${eventId}.` : "Sentry is not active in this browser build.");
   }
 

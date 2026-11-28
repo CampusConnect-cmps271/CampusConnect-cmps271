@@ -1,15 +1,57 @@
-import * as Sentry from "@sentry/nextjs";
+/**
+ * Sentry in the browser, loaded after the page starts (SCRUM-317).
+ *
+ * The SDK (about 67 KB gzipped) is never in the JavaScript a page needs to
+ * appear: it is fetched once, on demand, after hydration has begun, so pages
+ * load as fast as without Sentry. The trade-off: an error in the first moment
+ * of a page load, before the SDK arrives, reaches only our own logs
+ * (instrumentation-client.ts and /admin/errors still catch it).
+ *
+ * The DSN checks are build-time constants (next.config.ts env), so a build
+ * without a DSN ships none of this.
+ */
+import { sentryOptions } from "./options";
+
+type SentryModule = typeof import("@sentry/nextjs");
+
+let started: Promise<SentryModule | null> | undefined;
+
+/**
+ * Loads and starts the SDK once, and resolves to it; null when Sentry is off
+ * or the SDK could not be loaded. Every caller shares the same start.
+ */
+export function startBrowserSentry(): Promise<SentryModule | null> {
+  // Written out, not via a helper: the bundler can then see the constants and
+  // leave the SDK chunk out of a build without a DSN.
+  if (!process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_ENABLED === "false") return Promise.resolve(null);
+  started ??= import("@sentry/nextjs")
+    .then((Sentry) => {
+      const options = sentryOptions("client", {
+        dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+        enabled: process.env.NEXT_PUBLIC_SENTRY_ENABLED,
+        vercelEnv: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
+        release: process.env.NEXT_PUBLIC_SENTRY_RELEASE || undefined,
+      });
+      if (!options) return null;
+      if (!Sentry.getClient()) Sentry.init(options);
+      return Sentry;
+    })
+    .catch(() => null);
+  return started;
+}
+
+/** How long an error boundary waits for Sentry before logging without its event id. */
+const WAIT_MS = 3000;
 
 /**
  * Reports an error a React error boundary caught (app/error.tsx,
- * global-error.tsx) and returns the Sentry event id for our own log entry.
- *
- * The DSN check is a build-time constant: with no DSN, the bundler drops this
- * call and the SDK with it, so a build without Sentry ships no Sentry code.
+ * global-error.tsx) and resolves to the Sentry event id for our own log
+ * entry, or undefined if Sentry is off or not ready within a few seconds.
  */
-export function captureClientError(error: unknown, digest?: string): string | undefined {
+export async function captureClientError(error: unknown, digest?: string): Promise<string | undefined> {
   if (!process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_ENABLED === "false") return undefined;
-  if (!Sentry.getClient()) return undefined;
+  const Sentry = await Promise.race([startBrowserSentry(), new Promise<null>((resolve) => setTimeout(() => resolve(null), WAIT_MS))]);
+  if (!Sentry) return undefined;
   return Sentry.withScope((scope) => {
     // The digest is the code the error page shows; it also appears in our logs.
     if (digest) scope.setTag("digest", digest);
@@ -30,10 +72,10 @@ export const SENTRY_TEST_VALUES = {
   query: "?q=FAKE+SEARCH+TEXT&email=sentry.fake.student%40mail.aub.edu",
 } as const;
 
-/** Sends the browser test error with the fake values, and returns its event id. */
-export function sendClientTestError(): string | undefined {
-  if (!process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_ENABLED === "false") return undefined;
-  if (!Sentry.getClient()) return undefined;
+/** Sends the browser test error with the fake values, and resolves to its event id. */
+export async function sendClientTestError(): Promise<string | undefined> {
+  const Sentry = await startBrowserSentry();
+  if (!Sentry) return undefined;
   const values = SENTRY_TEST_VALUES;
   Sentry.addBreadcrumb({
     category: "navigation",
