@@ -23,15 +23,20 @@ const SUPABASE_COOKIE = /\bsb-[a-z0-9]+-auth-token(?:\.\d+)?=[^;\s]*/gi;
 const BASE64_SESSION = /\bbase64-[A-Za-z0-9+/=_-]{16,}/g;
 const BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const SECRET_PAIR = /\b(password|passwd|pwd|token|secret|api[_-]?key|access_token|refresh_token)\s*[:=]\s*[^\s&,;"')]+/gi;
-// A query string after any path or URL inside text: keep the path, drop the rest.
-const QUERY = /([^\s?#"'`])\?[^\s#"'`]+/g;
+// A query string inside text, after a path or URL or at the very start: drop it.
+const QUERY = /(^|[^\s?#"'`])\?[^\s#"'`]+/g;
 // A value that is itself a URL or path: everything after "?" or "#" goes,
 // even unencoded text with spaces in it.
 const WHOLE_URL = /^(?:https?:\/\/|\/)[^\s?#]*[?#]/i;
+// A value that is only a query string, with or without its "?": "?q=a&b=c", "q=a&b=c".
+const BARE_QUERY = /^\s*(?:\?\S*|[\w.%+-]+=[^\s&]*(?:&[\w.%+-]+=[^\s&]*)+)\s*$/;
+// An email written URL-encoded (name%40domain), as it appears in query strings.
+const ENCODED_EMAIL = /([A-Za-z0-9._+-])[A-Za-z0-9._%+-]*%40([A-Za-z0-9.-]+\.[A-Za-z]{2,})/gi;
 
 /** Text with tokens, auth cookies, secrets, emails and query strings removed, then truncated. */
 export function scrubText(value: string): string {
   if (WHOLE_URL.test(value)) return scrubUrl(value);
+  if (BARE_QUERY.test(value)) return REDACTED;
   const cleaned = maskEmails(
     value
       .replace(SUPABASE_COOKIE, `sb-auth-token=${REDACTED}`)
@@ -39,7 +44,8 @@ export function scrubText(value: string): string {
       .replace(JWT, REDACTED)
       .replace(BEARER, `Bearer ${REDACTED}`)
       .replace(SECRET_PAIR, (_match, key: string) => `${key}=${REDACTED}`)
-      .replace(QUERY, "$1"),
+      .replace(QUERY, "$1")
+      .replace(ENCODED_EMAIL, "$1***%40$2"),
   );
   return cleaned.length > MAX_TEXT ? `${cleaned.slice(0, MAX_TEXT)}…[truncated]` : cleaned;
 }

@@ -30,6 +30,20 @@ describe("scrubText", () => {
     expect(scrubText("/search?q=can you lend me your notes")).toBe("/search");
   });
 
+  it("removes a value that is only a query string, with or without its ?", () => {
+    expect(scrubText("?q=FAKE+SEARCH+TEXT&email=sentry.fake.student%40mail.aub.edu")).toBe("[redacted]");
+    expect(scrubText("q=FAKE+SEARCH+TEXT&email=sentry.fake.student%40mail.aub.edu")).toBe("[redacted]");
+    expect(scrubText("?draft=hi")).toBe("[redacted]");
+  });
+
+  it("masks emails written URL-encoded, as they appear in query strings", () => {
+    expect(scrubText("sent to lina.haddad%40mail.aub.edu")).toBe("sent to l***%40mail.aub.edu");
+  });
+
+  it("leaves ordinary text with = or ? alone", () => {
+    expect(scrubText("Why did the plan fail? status=500")).toBe("Why did the plan fail? status=500");
+  });
+
   it("truncates very long text", () => {
     expect(scrubText("x".repeat(1000)).length).toBeLessThan(320);
   });
@@ -110,6 +124,27 @@ describe("scrubEvent", () => {
 
   it("drops a user without an id", () => {
     expect(scrubEvent({ user: { email: EMAIL } }).user).toBeUndefined();
+  });
+});
+
+describe("the admin test payload, as it reached Sentry on the Preview", () => {
+  it("keeps nothing the test planted", () => {
+    const payload = {
+      email: "sentry.fake.student@mail.aub.edu",
+      password: "FakePassw0rd!SCRUM317",
+      body: "FAKE PRIVATE MESSAGE: meet me at Jafet at 5",
+      token: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlLXNjcnVtMzE3In0.ZmFrZXNpZ25hdHVyZTMxNw",
+      note: "copied header Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJmYWtlIjoxfQ.c2lnbmF0dXJl",
+      query: "?q=FAKE+SEARCH+TEXT&email=sentry.fake.student%40mail.aub.edu",
+    };
+    const scrubbed = scrubEvent({ extra: { test_payload: payload } });
+    const all = JSON.stringify(scrubbed);
+    for (const planted of ["sentry.fake.student", "FakePassw0rd", "FAKE PRIVATE MESSAGE", "FAKE SEARCH TEXT", "FAKE+SEARCH+TEXT", "eyJ", "Bearer eyJ"]) {
+      expect(all).not.toContain(planted);
+    }
+    expect(scrubbed.extra).toEqual({
+      test_payload: { email: "s***@mail.aub.edu", note: "copied header Authorization: Bearer [redacted]", query: "[redacted]" },
+    });
   });
 });
 
