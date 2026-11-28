@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/modules/auth";
 import { createClient } from "@/lib/supabase/server";
 import { log } from "@/modules/logging";
-import { getCourseRatings } from "@/modules/ratings/queries";
+import { getCourseRatings } from "@/modules/ratings";
 import { parseComparisonSelection } from "./codes";
 
 const courseSchema = z.object({

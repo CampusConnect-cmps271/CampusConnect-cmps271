@@ -1,4 +1,4 @@
-import { trackApiRequest } from "@/modules/logging/api-metrics";
+import { trackApiRequest } from "@/modules/logging";
 import { NextResponse } from "next/server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 

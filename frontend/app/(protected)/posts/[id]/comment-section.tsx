@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import CommentForm from "./comment-form";
 import ReplyButton from "./reply-button";
-import ReportDialog from "@/modules/moderation/report-dialog";
+import { ReportDialog } from "@/modules/moderation";
 
 type CommentRow = {
   id: string;

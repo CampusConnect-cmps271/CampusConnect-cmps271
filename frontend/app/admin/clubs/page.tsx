@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/server";
-import { listPendingClubs } from "@/modules/clubs";
-import { VerificationQueue } from "@/modules/clubs/components/VerificationQueue";
+import { listPendingClubs, VerificationQueue } from "@/modules/clubs";
 import { AdminPageShell } from "@/components/AdminPageShell";
 
 export const metadata: Metadata = { title: "Club verification · CampusConnect" };

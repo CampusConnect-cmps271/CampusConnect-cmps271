@@ -4,7 +4,7 @@ import { requireUser } from "@/modules/auth";
 import { AppShell } from "@/components/AppShell";
 import { createClient } from "@/lib/supabase/server";
 import PostForm from "./post-form";
-import { readQuestionTitle, type PostSearchParams } from "@/modules/posts/search-navigation";
+import { readQuestionTitle, type PostSearchParams } from "@/modules/posts";
 
 export default async function NewPostPage({ searchParams }: { searchParams: Promise<PostSearchParams> }) {
   await requireUser();

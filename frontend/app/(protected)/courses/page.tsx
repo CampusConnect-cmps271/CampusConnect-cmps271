@@ -1,12 +1,11 @@
 import { headers } from "next/headers";
 import { COURSE_REQUEST_ID_HEADER, courseTracingEnabled } from "@/lib/course-trace-config";
-import { attachCourseRequestId, traceCoursePhase } from "@/modules/performance/course-tracing";
+import { attachCourseRequestId, traceCoursePhase } from "@/modules/performance";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
 import Link from "next/link";
 import { requireUser } from "@/modules/auth";
-import { CourseCatalogue } from "@/modules/courses/CourseCatalogue";
-import { parseCourseFilters, type CourseSearchParams } from "@/modules/courses/search";
+import { CourseCatalogue, parseCourseFilters, type CourseSearchParams } from "@/modules/courses";
 import styles from "@/modules/courses/courses.module.css";
 
 export const metadata: Metadata = { title: "Courses · CampusConnect" };

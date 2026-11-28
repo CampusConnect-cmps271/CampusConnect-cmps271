@@ -6,7 +6,7 @@ import {
   listPublishedEvents,
   listPublishedEventCategories,
   type EventSummary,
-} from "@/modules/events/discovery";
+} from "@/modules/events";
 
 type SearchParams = {
   category?: string | string[];

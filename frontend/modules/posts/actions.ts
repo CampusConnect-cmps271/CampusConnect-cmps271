@@ -3,7 +3,7 @@
 
 import { requireUser } from "@/modules/auth";
 import { createClient } from "@/lib/supabase/server";
-import { checkContentRestrictions } from "@/modules/moderation/restrictions";
+import { checkContentRestrictions } from "@/modules/moderation";
 import { postSchema } from "./schema";
 
 export type CreatePostResult = {

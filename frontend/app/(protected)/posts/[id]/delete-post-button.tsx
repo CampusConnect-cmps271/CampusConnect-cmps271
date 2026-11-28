@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { deletePost } from "@/modules/posts/delete-actions";
+import { deletePost } from "@/modules/posts/client";
 
 type DeletePostButtonProps = {
   postId: string;

@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
 import { AdminPageShell } from "@/components/AdminPageShell";
-import ModerationQueue, {
-  type ModerationQueueItem,
-} from "@/modules/moderation/moderation-queue";
+import { ModerationQueue, type ModerationQueueItem } from "@/modules/moderation";
 
 export const metadata: Metadata = { title: "Moderation queue · CampusConnect" };
 

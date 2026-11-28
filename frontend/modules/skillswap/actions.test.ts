@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/modules/auth", () => ({ requireUser: mocks.requireUser }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: mocks.rpc }) }));
-vi.mock("@/modules/moderation/restrictions", () => ({ checkContentRestrictions: mocks.restrictions }));
+vi.mock("@/modules/moderation", () => ({ checkContentRestrictions: mocks.restrictions }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/modules/logging", () => ({

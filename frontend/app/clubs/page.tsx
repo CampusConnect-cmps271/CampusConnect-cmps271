@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClubDirectory } from "@/modules/clubs/components/ClubDirectory";
-import { listClubCategories, listClubs, readClubSearch } from "@/modules/clubs";
+import { ClubDirectory, listClubCategories, listClubs, readClubSearch } from "@/modules/clubs";
 
 export const metadata: Metadata = { title: "Club directory · CampusConnect" };
 

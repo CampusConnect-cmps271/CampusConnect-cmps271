@@ -3,7 +3,7 @@ import { z } from "zod";
 import { cache } from "react";
 import { headerCountsSchema } from "@/lib/header-counts";
 import { createClient } from "@/lib/supabase/server";
-import { traceCoursePhase } from "@/modules/performance/course-tracing";
+import { traceCoursePhase } from "@/modules/performance";
 import { log } from "@/modules/logging";
 
 const claimsSchema = z.object({

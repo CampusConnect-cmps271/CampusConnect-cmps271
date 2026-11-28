@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/server";
-import { loadPerformance } from "@/modules/performance/server";
+import { loadPerformance } from "@/modules/performance";
 import { ADMIN_CARD, AdminEmptyState, AdminPageShell } from "@/components/AdminPageShell";
 
 const ranges = { "1h": 1, "24h": 24, "7d": 168 } as const;

@@ -2,10 +2,14 @@ import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
 import Link from "next/link";
 import { requireUser } from "@/modules/auth";
-import { parseComparisonSelection } from "@/modules/courses/codes";
-import { ComparisonSelection } from "@/modules/courses/ComparisonSelection";
-import { CourseComparison } from "@/modules/courses/CourseComparison";
-import { coursesUrl, parseCourseFilters, type CourseSearchParams } from "@/modules/courses/search";
+import {
+  parseComparisonSelection,
+  ComparisonSelection,
+  CourseComparison,
+  coursesUrl,
+  parseCourseFilters,
+  type CourseSearchParams,
+} from "@/modules/courses";
 import styles from "@/modules/courses/courses.module.css";
 
 export const metadata: Metadata = { title: "Compare courses · CampusConnect" };

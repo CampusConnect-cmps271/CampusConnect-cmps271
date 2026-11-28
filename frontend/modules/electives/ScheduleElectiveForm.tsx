@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { addElectiveToSchedule } from "./schedule-actions";
-import type { PlanSummary } from "@/modules/planner/types";
+import type { PlanSummary } from "@/modules/planner";
 import styles from "./electives.module.css";
 
 export function ScheduleElectiveForm({ courseId, semesterId, plans }: {courseId:string; semesterId:string; plans:PlanSummary[]}) {

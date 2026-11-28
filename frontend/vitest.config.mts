@@ -20,6 +20,10 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./", import.meta.url)),
+      // Tests load module barrels, which re-export files marked server-only.
+      // Outside Next's server bundle that import throws, so tests get the
+      // package's own empty build instead (SCRUM-238).
+      "server-only": fileURLToPath(new URL("./node_modules/server-only/empty.js", import.meta.url)),
     },
   },
 });

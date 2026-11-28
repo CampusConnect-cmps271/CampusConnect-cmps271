@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { log } from "@/modules/logging";
-import { checkContentRestrictions } from "@/modules/moderation/restrictions";
+import { checkContentRestrictions } from "@/modules/moderation";
 import { createClient } from "@/lib/supabase/server";
 import { communityErrorMessage, NOT_FOUND_MESSAGE, type CommunityOperation } from "./errors";
 import { listCourseCommunities, searchCourses } from "./queries";

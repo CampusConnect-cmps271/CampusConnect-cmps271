@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { togglePostUpvote } from "@/modules/posts/upvote-actions";
+import { togglePostUpvote } from "@/modules/posts/client";
 
 type UpvoteButtonProps = {
   postId: string;

@@ -1,6 +1,6 @@
 
 import Link from "next/link";
-import { createEventServerClient } from "@/modules/events/server";
+import { createEventServerClient } from "@/modules/events";
 
 type ManagedEvent = {
   id: string;

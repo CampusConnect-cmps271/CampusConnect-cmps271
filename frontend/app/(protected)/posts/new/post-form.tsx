@@ -3,7 +3,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { createPost } from "@/modules/posts/actions";
+import { createPost } from "@/modules/posts/client";
 
 type Category = {
   id: number;

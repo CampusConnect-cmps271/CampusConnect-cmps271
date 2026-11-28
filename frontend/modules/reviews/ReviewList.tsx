@@ -1,4 +1,4 @@
-import ReportDialog from "@/modules/moderation/report-dialog";
+import { ReportDialog } from "@/modules/moderation";
 import { RATING_LABELS } from "./schema";
 import type { CourseReview } from "./types";
 import styles from "./reviews.module.css";

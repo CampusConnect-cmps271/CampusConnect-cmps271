@@ -1,6 +1,6 @@
 
 import Link from "next/link";
-import EventCreateForm from "@/modules/events/EventCreateForm";
+import { EventCreateForm } from "@/modules/events";
 
 export default function NewEventPage() {
   return (

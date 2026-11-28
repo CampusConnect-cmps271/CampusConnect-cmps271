@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { editPost } from "@/modules/posts/edit-actions";
+import { editPost } from "@/modules/posts/client";
 
 type Category = {
   id: number;

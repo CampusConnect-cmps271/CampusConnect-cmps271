@@ -5,7 +5,7 @@
 // single source of truth that mirrors Supabase Auth. It is reused here, not
 // copied, so registration, login and password reset can never drift apart.
 
-import { passwordProblems } from '@/modules/auth/password'
+import { passwordProblems } from '@/modules/auth/client'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

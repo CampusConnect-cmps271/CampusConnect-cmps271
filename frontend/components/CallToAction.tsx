@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
-import { DEFAULT_SIGNED_IN_PATH, REGISTER_PATH } from '@/modules/auth/navigation'
+import { DEFAULT_SIGNED_IN_PATH, REGISTER_PATH } from '@/modules/auth/client'
 
 function CallToAction({ signedIn }: { signedIn: boolean }) {
   return (

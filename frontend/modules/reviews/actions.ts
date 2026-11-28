@@ -1,12 +1,11 @@
 "use server";
 
-import { invalidateSharedCourseCatalogue } from "@/modules/courses/catalogue-cache";
+import { invalidateSharedCourseCatalogue, courseUrl } from "@/modules/courses";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/modules/auth";
 import { createClient } from "@/lib/supabase/server";
 import { log } from "@/modules/logging";
-import { checkContentRestrictions } from "@/modules/moderation/restrictions";
-import { courseUrl } from "@/modules/courses/references";
+import { checkContentRestrictions } from "@/modules/moderation";
 import { deleteReviewSchema, formText, readReviewForm, reviewSchema } from "./schema";
 import type { ReviewState } from "./types";
 

@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/modules/auth";
-import { getFeedPosts, POSTS_PER_PAGE } from "@/modules/posts/feed";
-import { PostSearchForm } from "@/modules/posts/PostSearchForm";
+import { getFeedPosts, POSTS_PER_PAGE, PostSearchForm } from "@/modules/posts";
 
 export const metadata: Metadata = { title: "Home · CampusConnect" };
 

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/modules/auth";
 import { createClient } from "@/lib/supabase/server";
-import { checkContentRestrictions } from "@/modules/moderation/restrictions";
+import { checkContentRestrictions } from "@/modules/moderation";
 import { commentSchema } from "./schema";
 
 export type AddCommentResult = {

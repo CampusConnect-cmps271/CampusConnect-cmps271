@@ -7,7 +7,10 @@ import { REGISTRAR_CHUNK, reply } from '@/modules/campus-assistant/fixtures'
 import { postRequest } from '../helpers'
 
 vi.mock('server-only', () => ({}))
-vi.mock('@/modules/logging', () => ({ log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
+vi.mock('@/modules/logging', async () => ({
+  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  trackApiRequest: (await vi.importActual<typeof import("@/modules/logging/api-metrics")>("@/modules/logging/api-metrics")).trackApiRequest,
+}))
 vi.mock('@/modules/auth', () => ({ getCurrentUser: vi.fn() }))
 
 const { rpc, from } = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }))
