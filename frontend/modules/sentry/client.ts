@@ -12,6 +12,7 @@ export {
   sentryEnabled,
   sentryEnvironment,
   sentryEventUrl,
+  sentryProjectId,
   sentryProjectUrl,
   sentryRelease,
   sentryTestTriggersEnabled,

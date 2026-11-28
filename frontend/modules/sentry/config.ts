@@ -43,16 +43,30 @@ export function tracesSampleRate(environment: SentryEnvironment, override: strin
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const EVENT_ID = /^[0-9a-f]{32}$/;
 
-/** Our Sentry project's page, for the admin navigation; null unless the slugs are set and valid. */
-export function sentryProjectUrl(org: string | undefined, project: string | undefined): string | null {
-  const o = org?.trim(), p = project?.trim();
-  return o && p && SLUG.test(o) && SLUG.test(p) ? `https://${o}.sentry.io/projects/${p}/` : null;
+/** The numeric project id at the end of a DSN (https://key@o1.ingest.sentry.io/<id>), else null. */
+export function sentryProjectId(dsn: string | undefined): string | null {
+  try {
+    const id = new URL(dsn?.trim() ?? "").pathname.replace(/^\/+|\/+$/g, "");
+    return /^\d{1,20}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
 }
 
-/** One Sentry event, for an /admin/errors entry that stored its event id; null for anything that is not one. */
-export function sentryEventUrl(org: string | undefined, project: string | undefined, eventId: unknown): string | null {
-  const base = sentryProjectUrl(org, project);
-  return base && typeof eventId === "string" && EVENT_ID.test(eventId) ? `${base}events/${eventId}/` : null;
+/** Our project's issue list in Sentry, for the admin navigation; null unless the org slug and DSN are valid. */
+export function sentryProjectUrl(org: string | undefined, dsn: string | undefined): string | null {
+  const slug = org?.trim(), id = sentryProjectId(dsn);
+  return slug && id && SLUG.test(slug) ? `https://${slug}.sentry.io/issues/?project=${id}` : null;
+}
+
+/**
+ * One Sentry event, for an /admin/errors entry that stored its event id: the
+ * issue search with the event id, which Sentry opens as that event. Null for
+ * anything that is not a 32-character hex id.
+ */
+export function sentryEventUrl(org: string | undefined, dsn: string | undefined, eventId: unknown): string | null {
+  const base = sentryProjectUrl(org, dsn);
+  return base && typeof eventId === "string" && EVENT_ID.test(eventId) ? `${base}&query=${eventId}` : null;
 }
 
 /** The admin test triggers work on preview and development, and on production only with SENTRY_TEST_ENABLED=true. */

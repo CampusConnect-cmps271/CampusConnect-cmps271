@@ -3,6 +3,7 @@ import {
   sentryEnabled,
   sentryEnvironment,
   sentryEventUrl,
+  sentryProjectId,
   sentryProjectUrl,
   sentryRelease,
   sentryTestTriggersEnabled,
@@ -64,18 +65,29 @@ describe("tracesSampleRate", () => {
 describe("Sentry links for the admin pages", () => {
   const id = "0123456789abcdef0123456789abcdef";
 
-  it("builds the project and event URLs from valid slugs and a 32-character hex event id", () => {
-    expect(sentryProjectUrl("campusconnect", "web")).toBe("https://campusconnect.sentry.io/projects/web/");
-    expect(sentryEventUrl("campusconnect", "web", id)).toBe(`https://campusconnect.sentry.io/projects/web/events/${id}/`);
+  const dsn = "https://publickey@o4512511308857344.ingest.us.sentry.io/4512511317639168";
+
+  it("reads the numeric project id from the DSN", () => {
+    expect(sentryProjectId(dsn)).toBe("4512511317639168");
+    expect(sentryProjectId("not a url")).toBeNull();
+    expect(sentryProjectId("https://key@o1.ingest.sentry.io/abc")).toBeNull();
+    expect(sentryProjectId(undefined)).toBeNull();
+  });
+
+  it("builds the issue list and event search URLs from a valid org slug, the DSN and a 32-character hex event id", () => {
+    expect(sentryProjectUrl("campusconnect-jn", dsn)).toBe("https://campusconnect-jn.sentry.io/issues/?project=4512511317639168");
+    expect(sentryEventUrl("campusconnect-jn", dsn, id)).toBe(
+      `https://campusconnect-jn.sentry.io/issues/?project=4512511317639168&query=${id}`,
+    );
   });
 
   it("refuses missing or unsafe slugs and anything that is not an event id", () => {
-    expect(sentryProjectUrl(undefined, "web")).toBeNull();
-    expect(sentryProjectUrl("evil.com/x", "web")).toBeNull();
-    expect(sentryProjectUrl("campusconnect", "web?x=1")).toBeNull();
-    expect(sentryEventUrl("campusconnect", "web", "javascript:alert(1)")).toBeNull();
-    expect(sentryEventUrl("campusconnect", "web", `${id}/../../x`)).toBeNull();
-    expect(sentryEventUrl("campusconnect", "web", 42)).toBeNull();
+    expect(sentryProjectUrl(undefined, dsn)).toBeNull();
+    expect(sentryProjectUrl("evil.com/x", dsn)).toBeNull();
+    expect(sentryProjectUrl("campusconnect-jn", undefined)).toBeNull();
+    expect(sentryEventUrl("campusconnect-jn", dsn, "javascript:alert(1)")).toBeNull();
+    expect(sentryEventUrl("campusconnect-jn", dsn, `${id}&x=1`)).toBeNull();
+    expect(sentryEventUrl("campusconnect-jn", dsn, 42)).toBeNull();
   });
 });
 

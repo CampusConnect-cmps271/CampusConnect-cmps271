@@ -38,7 +38,7 @@ export function AdminPageShell({
   children: ReactNode;
 }) {
   const sentryHref = sentryEnabled(process.env.NEXT_PUBLIC_SENTRY_DSN, process.env.SENTRY_ENABLED)
-    ? sentryProjectUrl(process.env.SENTRY_ORG, process.env.SENTRY_PROJECT)
+    ? sentryProjectUrl(process.env.SENTRY_ORG, process.env.NEXT_PUBLIC_SENTRY_DSN)
     : null;
 
   return (

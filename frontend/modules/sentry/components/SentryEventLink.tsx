@@ -7,7 +7,7 @@ import { sentryEnabled, sentryEventUrl } from "../config";
  */
 export function SentryEventLink({ eventId }: { eventId: unknown }) {
   const href = sentryEnabled(process.env.NEXT_PUBLIC_SENTRY_DSN, process.env.SENTRY_ENABLED)
-    ? sentryEventUrl(process.env.SENTRY_ORG, process.env.SENTRY_PROJECT, eventId)
+    ? sentryEventUrl(process.env.SENTRY_ORG, process.env.NEXT_PUBLIC_SENTRY_DSN, eventId)
     : null;
   if (!href) return null;
 
