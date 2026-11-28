@@ -140,12 +140,12 @@ student enters their email, receives a code, and sets a new password on
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Development server |
-| `npm run lint` | ESLint |
+| `npm run lint` | ESLint (including the import rules), then the structure check |
 | `npm run typecheck` | `next typegen` then `tsc --noEmit` |
 | `npm test` | Everything: unit tests then database tests |
 | `npm run test:unit` | Unit tests only (Vitest), including the password-reset API tests in `tests/api/` |
 | `npm run test:watch` | Unit tests in watch mode |
-| `npm run test:db` | SQL/migration tests (pglite, no Docker needed) |
+| `npm run test:db` | SQL/migration tests in `tests/db/` (pglite, no Docker needed) |
 | `npm run test:e2e` | Browser tests (Playwright); not part of `npm test` |
 | `npm run test:smoke` | Smoke test of the live site; see [Deploying](#deploying) |
 | `npm run build` | Production build |
@@ -186,18 +186,30 @@ See [TESTING.md](TESTING.md) for coverage and remaining work.
 ```
 frontend/
   app/                routes only; pages stay thin
-    (protected)/      route group gated by requireUser()
-    login/
-  modules/<name>/     feature modules; index.ts is the public API
-    auth/
-      components/
+    (protected)/      route group gated by requireUser(), with the student header
+    admin/, moderation/, clubs/   pages that check roles or access themselves
+    api/              route handlers
+  modules/<name>/     feature modules
+    index.ts          the public API: import "@/modules/<name>"
+    client.ts         client-safe second entry, where a module has one
+    components/       the module's components (some older modules keep them at the root)
+    *.test.ts         unit tests (Vitest), next to the code they test
   lib/
     headers.ts        request headers the proxy adds
     supabase/         client.ts, server.ts, proxy.ts, config.ts
-  scripts/            one-off maintenance scripts
-  components/         landing-page sections (Navbar, Hero, FAQ, …)
-  lib/auth/           password-reset logic behind /api/auth/*
-  tests/              database tests (pglite) and API route tests (tests/api/)
+    auth/             password-reset logic behind /api/auth/*
+  components/         landing-page sections and shared shells (AppShell, AdminPageShell, SkipLink)
+  scripts/            maintenance scripts, and check-structure.mjs (run by npm run lint)
+  tests/
+    db/               database and Node tests (node:test on PGlite with the real migrations): npm run test:db
+    api/              API route tests (Vitest)
+    e2e/              Playwright journeys and the mocked Supabase they run against
+    a11y/             axe and keyboard scans: npm run test:a11y
+    smoke/            live-site smoke test: npm run test:smoke
+    performance/      benchmarks and live cache checks
+    support/          shared test helpers
+    regression/, security/   test plans and recorded results
+  instrumentation.ts  server start-up and error capture (onRequestError)
   proxy.ts            app proxy; refreshes the session per request
 supabase/
   config.toml         local stack and auth settings
@@ -218,9 +230,34 @@ supabase/
 - A Client Component must not import a module barrel that re-exports
   server-only code. Inside a module, client files import their siblings
   directly.
-- One exception, for `logging`: its barrel is server-only, so a Client
-  Component imports **`@/modules/logging/client`** instead. That is a second
-  public entry, not a reach into private files.
+- **Second entries.** Where a Client Component needs part of a module whose
+  barrel is server-only, that part is exported from **`@/modules/<name>/client`**
+  too: `auth/client`, `courses/client`, `logging/client`, `moderation/client` and
+  `posts/client`. They are public entries, not reaches into private files, and
+  server code may use them as well. `comments` and `saved` export only server
+  actions, so their main barrels are client-safe.
+- CSS modules (`@/modules/<name>/<file>.module.css`) may be imported directly.
+- Tests may import a module's internals to test them.
+- One exception in app code: `instrumentation.ts` imports
+  `@/modules/performance/register-course-tracing` dynamically, so start-up and
+  the Edge bundle load only the tracing setup.
+- **Enforced.** `npm run lint` fails on any other `@/modules/<name>/<file>`
+  import, and on a `*.test.mjs` left at the `tests/` root, where
+  `npm run test:db` would silently skip it.
+
+#### Updating a branch across the SCRUM-238 move
+
+Older branches still import module files directly and may add database tests
+under `tests/`. To bring one up to date:
+
+1. `git fetch origin && git merge origin/main`. If an import line conflicts,
+   keep your code and main's import path.
+2. From `frontend/`, run **`npm run lint`**. It lists every deep import left
+   in your files, with the entry to use instead, and any test at the
+   `tests/` root.
+3. Move a database test you added with `git mv tests/<name>.test.mjs tests/db/`
+   and add one `../` to its relative paths (`../../supabase/migrations/`
+   becomes `../../../supabase/migrations/`).
 
 ### Logging
 
