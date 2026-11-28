@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/server";
 import { runHealthChecks, type ComponentHealth } from "@/modules/monitoring";
+import { SentryTestPanel, sentryTestTriggersAvailable } from "@/modules/sentry";
 import { ADMIN_CARD, AdminPageShell } from "@/components/AdminPageShell";
 
 export const metadata: Metadata = { title: "System health · CampusConnect" };
@@ -48,6 +49,9 @@ export default async function AdminHealthPage() {
             </article>
           ))}
       </section>
+
+      {/* SCRUM-317: shown only when Sentry is on and test triggers are allowed (Preview). */}
+      {sentryTestTriggersAvailable() ? <SentryTestPanel /> : null}
 
       <aside className={`${ADMIN_CARD} text-sm leading-6 text-[var(--ink-soft)]`} aria-label="Health monitoring explanation">
         Scheduled probes are separate from request-based availability. A degraded optional AI service does not automatically mean the website is unavailable; database or website outages require operator attention.
