@@ -1,7 +1,7 @@
 import "server-only";
 import { requireUser } from "@/modules/auth";
 import { createClient } from "@/lib/supabase/server";
-import { plannerIdSchema } from "@/modules/planner/schema";
+import { plannerIdSchema } from "@/modules/planner";
 
 export type ScheduleCourse = { id: string; code: string; name: string; semester_id: string; semester_name: string };
 /** Read the authoritative imported offering, never course facts supplied by a browser. */

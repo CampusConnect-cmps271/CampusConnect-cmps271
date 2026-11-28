@@ -3,6 +3,7 @@ const m=vi.hoisted(()=>({user:vi.fn(),client:vi.fn(),from:vi.fn(),select:vi.fn()
 vi.mock("server-only",()=>({}));
 vi.mock("@/modules/auth",()=>({requireUser:m.user}));
 vi.mock("@/lib/supabase/server",()=>({createClient:m.client}));
+vi.mock("@/modules/planner",async()=>({plannerIdSchema:(await vi.importActual<typeof import("@/modules/planner/schema")>("@/modules/planner/schema")).plannerIdSchema}));
 import {getScheduleCourse} from "./schedule";
 const id="20000000-0000-4000-8000-000000000001";
 beforeEach(()=>{vi.clearAllMocks();m.user.mockResolvedValue({id:"owner"});const chain={select:m.select,eq:m.eq,limit:m.limit};m.from.mockReturnValue(chain);m.select.mockReturnValue(chain);m.eq.mockReturnValue(chain);m.client.mockResolvedValue({from:m.from});m.limit.mockResolvedValue({data:[],error:null});});
