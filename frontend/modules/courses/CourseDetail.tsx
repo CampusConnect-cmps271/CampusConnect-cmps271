@@ -16,7 +16,7 @@ export async function CourseDetail({ code, filters }: { code: string; filters: C
     detail = await getCourseDetail(code);
   } catch (error) {
     if (!(error instanceof CourseUnavailable)) throw error;
-    return <AppShell><main className={styles.page}>
+    return <AppShell><main id="main-content" className={styles.page}>
       <Link href={coursesUrl(filters)}>← Back to courses</Link>
       <section className={`${styles.notice} ${styles.detailNotice}`} role="alert" aria-labelledby="course-error-title">
         <h1 id="course-error-title">Course couldn’t be loaded</h1>
@@ -28,30 +28,36 @@ export async function CourseDetail({ code, filters }: { code: string; filters: C
   if (!detail) notFound();
   const { course, prerequisiteParts, references, linksUnavailable, hasUnresolvedReferences } = detail;
 
-  return <AppShell><main className={styles.page}>
+  return <AppShell><main id="main-content" className={styles.page}>
     <Link href={coursesUrl(filters)}>← Back to courses</Link>
     <header className={styles.header}>
       <p className={styles.eyebrow}>{course.code}</p>
       <h1>{course.name}</h1>
     </header>
 
-    <ComparisonSelection filters={filters} />
-    <ComparisonToggle code={course.code} filters={filters} />
+    <nav className={styles.detailNavigation} aria-label="Course sections">
+      <a className={styles.primaryAction} href="#course-offerings">View sections and times</a>
+      <a href="#course-prerequisites">Prerequisites</a>
+      <a href="#course-reviews">Ratings and reviews</a>
+    </nav>
 
     <dl className={styles.courseFacts} aria-label="Course facts">
       <div><dt>Credits</dt><dd>{Number(course.credits)} {Number(course.credits) === 1 ? "credit" : "credits"}</dd></div>
       <div><dt>Department</dt><dd>
-        <Link href={coursesUrl({ query: "", department: course.department, page: 1, compare: filters.compare })}>{course.department}</Link>
+        <Link href={coursesUrl({ query: "", department: course.department, page: 1, compare: filters.compare, semester: filters.semester })}>{course.department}</Link>
       </dd></div>
+      <div><dt>Prerequisites</dt><dd><a href="#course-prerequisites">{course.prerequisites.trim() ? "See listed requirements" : course.data_source === "resis" ? "Not verified" : "None listed"}</a></dd></div>
     </dl>
+    {(filters.compare?.length ?? 0) > 0 && <ComparisonSelection filters={filters} />}
+    <div className={styles.secondaryAction}><ComparisonToggle code={course.code} filters={filters} /></div>
 
     <div className={styles.detailSections}>
-      <section className={styles.detailPanel} aria-labelledby="course-description-title">
+      <section id="course-description" className={styles.detailPanel} aria-labelledby="course-description-title">
         <h2 id="course-description-title">Course description</h2>
-        <p className={styles.detailProse}>{course.description}</p>
+        <p className={styles.detailProse}>{course.description || "No course description has been supplied yet."}</p>
       </section>
 
-      <section className={styles.detailPanel} aria-labelledby="course-prerequisites-title">
+      <section id="course-prerequisites" className={styles.detailPanel} aria-labelledby="course-prerequisites-title">
         <h2 id="course-prerequisites-title">Prerequisites</h2>
         {course.prerequisites.trim() ? <p className={styles.detailProse}>
           {prerequisiteParts.map((part, index) => {
@@ -70,7 +76,7 @@ export async function CourseDetail({ code, filters }: { code: string; filters: C
 
       <SemesterOfferings courseId={course.id} semester={filters.semester} />
 
-      <section className={styles.detailPanel} aria-labelledby="course-reviews-title">
+      <section id="course-reviews" className={styles.detailPanel} aria-labelledby="course-reviews-title">
         <h2 id="course-reviews-title">Ratings and reviews</h2>
         <RatingSection courseId={course.id} courseCode={course.code} />
         <ReviewSection courseId={course.id} />

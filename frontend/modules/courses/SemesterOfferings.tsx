@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SectionConnections, meetingDuration } from "./SectionConnections";
 import { getSemesterOfferings } from "./semesters";
 import styles from "./courses.module.css";
@@ -12,7 +13,7 @@ function meetingDays(value: string) {
 }
 export async function SemesterOfferings({ courseId, semester }: { courseId: string; semester?: string }) {
   const offerings = await getSemesterOfferings(courseId, semester);
-  return <section className={styles.detailPanel} aria-labelledby="semester-offerings-title">
+  return <section id="course-offerings" className={styles.detailPanel} aria-labelledby="semester-offerings-title">
     <h2 id="semester-offerings-title">Semester offerings</h2>
     <p>Course and section data provided by <a href="https://resis.org/" target="_blank" rel="noreferrer">Resis</a>. Registration rules below belong to each section; catalogue requirements may include additional grade conditions.</p>
     {offerings === null ? <p role="status">Semester details are temporarily unavailable.</p>
@@ -22,6 +23,7 @@ export async function SemesterOfferings({ courseId, semester }: { courseId: stri
           <h3>{offering.semester_name}</h3>
           <span className={styles.sectionCount}>{offering.sections.length} {offering.sections.length === 1 ? "section" : "sections"}</span>
         </div>
+        <Link prefetch={false} className={styles.primaryAction} href={`/electives/schedule?course=${encodeURIComponent(courseId)}&semester=${encodeURIComponent(offering.semester_id)}`} aria-label={`Add course to schedule for ${offering.semester_name}`}>Add to schedule</Link>
         <p className={styles.offeringAttributes}><strong>Attributes:</strong> {offering.attributes.join(", ") || "Not listed"}</p>
         <p className={styles.detailHint}>Imported {date(offering.synced_at)} (Beirut time). Individual sections may have older source updates.</p>
         <div className={styles.sectionList}>

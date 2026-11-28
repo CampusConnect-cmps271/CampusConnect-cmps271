@@ -56,6 +56,10 @@ export async function handleCourses(request, response, url, email) {
     response.end(JSON.stringify({ code: "42501", message: "Synthetic database failure details must never reach the page" }));
     return true;
   }
+  if (email === "courses-empty@mail.aub.edu" && !semesterList) {
+    response.end(JSON.stringify(bundle ? {courses:[],total:0,pages:1,page:1,ratings:[],departments:[],semesters:[]} : []));
+    return true;
+  }
   if (bundle) {
     let raw = ""; for await (const chunk of request) raw += chunk;
     const p = JSON.parse(raw || "{}");

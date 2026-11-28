@@ -15,7 +15,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   const params = await searchParams;
   const filters = parseCourseFilters(params);
   const selection = parseComparisonSelection(params.compare);
-  return <AppShell><main className={styles.page}>
+  return <AppShell><main id="main-content" className={styles.page}>
     <Link href={coursesUrl(filters)}>← Back to courses</Link>
     <header className={styles.header}><p className={styles.eyebrow}>Plan your courses</p>
       <h1>Compare courses</h1><p>See requirements and student ratings side by side.</p></header>
