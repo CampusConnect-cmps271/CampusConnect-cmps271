@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { reportClientError } from "@/modules/logging/client";
+import { captureClientError } from "@/modules/sentry/client";
 
 export default function GlobalError({
   error,
@@ -11,8 +12,11 @@ export default function GlobalError({
   retry: () => void;
 }) {
   useEffect(() => {
+    // Sentry too (SCRUM-317); its event id links our log entry to the event.
+    const sentryEventId = captureClientError(error, error.digest);
     reportClientError("frontend.error.global_boundary", error, {
       digest: error.digest,
+      ...(sentryEventId ? { sentry_event_id: sentryEventId } : {}),
     });
   }, [error]);
 
