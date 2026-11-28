@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-structure.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "npm run test:unit && npm run test:db",
     "test:unit": "vitest run",
