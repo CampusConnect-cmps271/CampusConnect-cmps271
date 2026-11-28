@@ -2,6 +2,10 @@ import { redact } from "./redact";
 import type { LogLevel } from "./schema";
 import { clientErrorContext, describeError } from "./error-details";
 
+// The scrubbing rules, client-safe, so Sentry's browser set-up redacts exactly
+// as our logs do (SCRUM-317).
+export { isSensitiveKey, maskEmails, REDACTED, redact, redactMessage } from "./redact";
+
 /**
  * Browser-side logging. Posts to /api/log, which validates, redacts again and
  * stores the entry with source = 'client'.

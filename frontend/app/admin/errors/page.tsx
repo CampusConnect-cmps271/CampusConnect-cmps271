@@ -5,6 +5,7 @@ import {
   loadRecentErrors,
 } from "@/modules/logging";
 import { ADMIN_CARD, AdminEmptyState, AdminPageShell } from "@/components/AdminPageShell";
+import { SentryEventLink } from "@/modules/sentry";
 
 const RANGE_HOURS = { "24h": 24, "7d": 24 * 7, "14d": 24 * 14 } as const;
 type Range = keyof typeof RANGE_HOURS;
@@ -129,6 +130,7 @@ export default async function ErrorDashboardPage({
                     <dt className="font-semibold text-[var(--ink-soft)]">Message</dt>
                     <dd>{row.message ?? "None"}</dd>
                   </div>
+                  <SentryEventLink eventId={row.context?.sentry_event_id} />
                 </dl>
                 <pre className="mt-3 overflow-x-auto rounded bg-gray-950 p-3 text-xs text-gray-100">
                   {JSON.stringify(row.context ?? {}, null, 2)}

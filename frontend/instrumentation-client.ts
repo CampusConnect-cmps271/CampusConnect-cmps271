@@ -1,4 +1,17 @@
 import { reportClientError } from "@/modules/logging/client";
+import { startBrowserSentry } from "@/modules/sentry/client";
+
+try {
+  // Sentry in the browser (SCRUM-317): errors only, scrubbed, no tracing,
+  // Session Replay or profiling. The SDK loads after the page starts, so it
+  // never slows the first load. The values are build-time constants: with no
+  // DSN this whole block is left out of the bundle.
+  if (process.env.NEXT_PUBLIC_SENTRY_DSN && process.env.NEXT_PUBLIC_SENTRY_ENABLED !== "false") {
+    void startBrowserSentry();
+  }
+} catch {
+  // Monitoring setup must never prevent the application from hydrating.
+}
 
 try {
   window.addEventListener("error", (event) => {

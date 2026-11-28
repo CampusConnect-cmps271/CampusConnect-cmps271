@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MAX_COMPARISON_COURSES } from "./codes";
 import { ActiveCourseFilters } from "./ActiveCourseFilters";
 import { traceCoursePhase } from "@/modules/performance";
+import { withSentrySpan } from "@/modules/sentry";
 import { CatalogueUnavailable, getCourseCatalogue, type Course } from "./catalogue";
 import { COURSES_PER_PAGE, COURSE_RANGE_FILTERS, coursesUrl, type CourseFilters } from "./search";
 import styles from "./courses.module.css";
@@ -13,7 +14,7 @@ import { ComparisonSelection, ComparisonToggle } from "./ComparisonSelection";
 export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
   // Authentication redirects must escape this catch, rather than becoming
   // a misleading database error (the page calls requireUser before rendering).
-  const result = await traceCoursePhase("catalogue_load", () => getCourseCatalogue(filters)).then(
+  const result = await traceCoursePhase("catalogue_load", () => withSentrySpan("courses.catalogue", "db.query", () => getCourseCatalogue(filters))).then(
     (data) => ({ data, failed: false as const }),
     (error: unknown) => {
       if (error instanceof CatalogueUnavailable) {

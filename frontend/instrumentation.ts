@@ -33,6 +33,15 @@ const REQUIRED_ENV_VARS: ReadonlyArray<readonly [string, string | undefined]> = 
 ];
 
 /**
+ * Optional: without these a feature is simply off. Reported by name on
+ * app.start, never as an error. Sentry's build-only variables (SENTRY_ORG,
+ * SENTRY_PROJECT, SENTRY_AUTH_TOKEN) are not read at runtime, so not listed.
+ */
+const OPTIONAL_ENV_VARS: ReadonlyArray<readonly [string, string | undefined]> = [
+  ["NEXT_PUBLIC_SENTRY_DSN", process.env.NEXT_PUBLIC_SENTRY_DSN],
+];
+
+/**
  * Next waits for register() before the server accepts requests, so nothing in
  * here may block indefinitely. A failed write is already swallowed and printed,
  * but an unreachable database hangs rather than failing, which would hold up
@@ -63,12 +72,20 @@ function commitSha(): string | null {
 }
 
 export async function register(): Promise<void> {
+  // Sentry first, so the rest of start-up is covered too. Each config does
+  // nothing unless NEXT_PUBLIC_SENTRY_DSN is set (SCRUM-317, docs/SENTRY.md).
+  if (process.env.NEXT_RUNTIME === "edge") await import("./sentry.edge.config");
+
   // Edge and browser instrumentation share this file; the logger needs Node.
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
   // Keep this explicit runtime branch so the Edge instrumentation bundle
   // never includes Node process/crypto or the Node OpenTelemetry processor.
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    // Sentry leaves OpenTelemetry alone (enableOpenTelemetrySetup: false), so
+    // the course tracing below stays the only tracer provider.
+    await import("./sentry.server.config");
+
     if (process.env.COURSE_TRACING_ENABLED !== "false" &&
         (process.env.VERCEL === "1" || process.env.COURSE_TRACING_ENABLED === "true")) {
       try {
@@ -83,12 +100,22 @@ export async function register(): Promise<void> {
   const missing = REQUIRED_ENV_VARS.filter(([, value]) => !value?.trim()).map(
     ([name]) => name,
   );
+  const optionalMissing = OPTIONAL_ENV_VARS.filter(([, value]) => !value?.trim()).map(
+    ([name]) => name,
+  );
 
   await withTimeout(
     log.info("app.start", {
       environment: process.env.NODE_ENV,
       commit: commitSha(),
       runtime: process.env.NEXT_RUNTIME,
+      sentry: !process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()
+        ? "off"
+        : process.env.SENTRY_ENABLED?.trim().toLowerCase() === "false"
+          ? "disabled"
+          : "on",
+      // Names only. Optional, so never an error.
+      ...(optionalMissing.length > 0 ? { optional_missing: optionalMissing } : {}),
     }),
   );
 
@@ -109,6 +136,12 @@ export const onRequestError: Instrumentation.onRequestError = async (
   request,
   context,
 ) => {
+  // Nothing runs on Edge today; if something does, Sentry still sees its errors.
+  if (process.env.NEXT_RUNTIME === "edge") {
+    const Sentry = await import("@sentry/nextjs");
+    Sentry.captureRequestError(error, request, context);
+    return;
+  }
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
   // Loaded here, after the runtime check, so the Edge instrumentation bundle
@@ -117,6 +150,20 @@ export const onRequestError: Instrumentation.onRequestError = async (
   const details = describeError(error);
   const userId = accountIdFromHeaders({
     [ACCOUNT_ID_HEADER]: request.headers[ACCOUNT_ID_HEADER],
+  });
+
+  // The same error goes to Sentry (SCRUM-317). Its event id is stored on our
+  // log entry so /admin/errors and Sentry can be matched; undefined when off.
+  const { captureServerError, flushSentry } = await import("@/modules/sentry");
+  const sentryEventId = captureServerError(error, {
+    method: request.method,
+    path: pathnameOnly(request.path),
+    route: context.routePath,
+    routeType: context.routeType,
+    router: context.routerKind,
+    renderSource: context.renderSource,
+    digest: details.digest,
+    userId,
   });
   const entry = buildEntry(
     "error",
@@ -131,10 +178,13 @@ export const onRequestError: Instrumentation.onRequestError = async (
       error_name: details.name,
       stack: details.stack,
       ...(details.digest ? { digest: details.digest } : {}),
+      ...(sentryEventId ? { sentry_event_id: sentryEventId } : {}),
     },
     { message: details.message, userId, source: "server" },
   );
 
   console.error(JSON.stringify({ ts: new Date().toISOString(), ...entry }));
-  await persistEntry(entry);
+  // Send the Sentry event before Vercel freezes the function; in parallel
+  // with our own log write, so the two together wait no longer than the slower.
+  await Promise.all([persistEntry(entry), flushSentry(2000)]);
 };
