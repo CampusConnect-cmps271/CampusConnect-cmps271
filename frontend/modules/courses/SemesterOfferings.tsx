@@ -23,7 +23,7 @@ export async function SemesterOfferings({ courseId, semester }: { courseId: stri
           <h3>{offering.semester_name}</h3>
           <span className={styles.sectionCount}>{offering.sections.length} {offering.sections.length === 1 ? "section" : "sections"}</span>
         </div>
-        <Link prefetch={false} className={styles.primaryAction} href={`/electives/schedule?course=${encodeURIComponent(courseId)}&semester=${encodeURIComponent(offering.semester_id)}`} aria-label={`Add course to schedule for ${offering.semester_name}`}>Add to schedule</Link>
+        <Link prefetch={false} className={styles.primaryAction} href={`/electives/schedule?course=${encodeURIComponent(courseId)}&semester=${encodeURIComponent(offering.semester_id)}`} aria-label={`Add to schedule for ${offering.semester_name}`}>Add to schedule</Link>
         <p className={styles.offeringAttributes}><strong>Attributes:</strong> {offering.attributes.join(", ") || "Not listed"}</p>
         <p className={styles.detailHint}>Imported {date(offering.synced_at)} (Beirut time). Individual sections may have older source updates.</p>
         <div className={styles.sectionList}>

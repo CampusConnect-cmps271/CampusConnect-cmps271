@@ -38,7 +38,7 @@ test("course details offer clear sections, prerequisites and schedule actions at
  await page.getByRole("navigation",{name:"Course sections",exact:true}).getByRole("link",{name:"Prerequisites",exact:true}).click();await expect(page).toHaveURL(/#course-prerequisites$/);
  await expect(page.getByRole("region",{name:"Prerequisites",exact:true})).toContainText("Instructor consent may also be required");
  await page.getByRole("link",{name:"View sections and times",exact:true}).click();await expect(page).toHaveURL(/#course-offerings$/);
- const schedule=page.getByRole("link",{name:"Add course to schedule for Spring 2026-2027",exact:true});await expect(schedule).toHaveAttribute("href",/\/electives\/schedule\?course=.*&semester=202720/);
+ const schedule=page.getByRole("link",{name:"Add to schedule for Spring 2026-2027",exact:true});await expect(schedule).toHaveAttribute("href",/\/electives\/schedule\?course=.*&semester=202720/);
  for(const width of [360,768,1440]){
   await page.setViewportSize({width,height:1000});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:`/tmp/scrum-299-detail-${width}.png`,fullPage:true,caret:"initial"});
