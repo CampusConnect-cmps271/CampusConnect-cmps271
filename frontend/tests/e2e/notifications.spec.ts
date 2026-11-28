@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // SP2-40..42 against the mocked Supabase. The mock creates message
 // notifications like the database trigger does; Realtime is not mocked, so
 // these tests reload where a live update would arrive. Comment and removal
-// notifications are covered by tests/notifications.test.mjs and the manual
+// notifications are covered by tests/db/notifications.test.mjs and the manual
 // test in the PR.
 const lina = { email: "notify-lina@mail.aub.edu", id: "00000000-0000-4000-8000-000000000009", name: "Lina Haddad" };
 const karim = { email: "notify-karim@mail.aub.edu", id: "00000000-0000-4000-8000-00000000000a", name: "Karim Aoun" };

@@ -14,7 +14,7 @@ describe("official AUB terms", () => {
   });
 
   it("map to the imported Resis semester names, as planner_resis_semester_name does", () => {
-    // The same cases as tests/planner-sections.test.mjs gives the SQL function.
+    // The same cases as tests/db/planner-sections.test.mjs gives the SQL function.
     const cases: [string, string | null][] = [
       ["Fall 2026", "Fall 2026-2027"],
       ["Spring 2027", "Spring 2026-2027"],

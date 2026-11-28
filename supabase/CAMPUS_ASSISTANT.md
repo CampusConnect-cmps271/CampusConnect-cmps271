@@ -140,7 +140,7 @@ see [COURSES.md](COURSES.md)), or they fail during setup.
 |---|---|
 | `tests/api/campus-assistant-privacy.test.ts` | The real route, real database and real row-level security, with two signed-in students. Only the model call is stubbed, and the stub *cites everything it is sent*, so anything that reached the model also shows in the response. For a personal question each student's request holds their own plan, timetable and saved events and none of the other's, and the response to the browser is the same. A question that is not personal carries no private data. A **draft event never reaches the model, not even for its own organizer**, and a **pending club never does**, though every student can read both. Text one student typed into their plan cannot reach or steer the other. A signed-out visitor is refused, and the logs never hold private text. |
 | `tests/campus-assistant-student-context.test.ts` | The loader on its own, including a caller who names another student's id: row-level security is the lock, the explicit filter the second. |
-| `tests/campus-assistant-clubs-events.test.mjs` | The four club and event search functions (see above). |
+| `tests/db/campus-assistant-clubs-events.test.mjs` | The four club and event search functions (see above). |
 | `modules/campus-assistant/*.test.ts` | Unit tests: which questions count as personal, the shape and caps of the private context, that typed text cannot pose as an instruction, that every kind of evidence is cited with its own label, and that an answer can only cite what was retrieved for that question. |
 
 These tests were checked by breaking things on purpose: removing the
@@ -161,7 +161,7 @@ questions to `eval/questions.json` once real clubs and events exist locally.
   `updated_at` alone, so the backfill can run while an organizer has the edit
   form open. Apply it to hosted before relying on this.
 - **The club/event migration and tests were written without a running local
-  stack.** `tests/campus-assistant-clubs-events.test.mjs` skips itself unless
+  stack.** `tests/db/campus-assistant-clubs-events.test.mjs` skips itself unless
   `npx supabase start` is up; run `npm run test:db` once with it running before
   merging, to apply `20261116113715` and exercise the four new functions.
 

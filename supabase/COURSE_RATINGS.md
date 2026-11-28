@@ -58,7 +58,7 @@ access to the underlying reviews under SCRUM-169.
 From `frontend/`, run:
 
 ```bash
-node --test tests/course-rating-averages.test.mjs
+node --test tests/db/course-rating-averages.test.mjs
 ```
 
 Tests exercise empty courses, independent dimensions/courses, decimal

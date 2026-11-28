@@ -214,7 +214,7 @@ configuration and live integration verification remain separate release work.
 
 From `frontend/`: `npm run lint`, `npm run typecheck`, `npm test`,
 `npm run build`, and `npm run test:e2e`. Elective unit/API tests live in this
-module; the PGlite migration/RLS test is `tests/elective-preferences.test.mjs`.
+module; the PGlite migration/RLS test is `tests/db/elective-preferences.test.mjs`.
 Browser fixtures and accounts are isolated in `tests/e2e/mock-electives.mjs`.
 Use `PLAYWRIGHT_CHANNEL=chrome` for an installed Chrome browser.
 
