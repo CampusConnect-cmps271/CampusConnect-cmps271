@@ -27,10 +27,12 @@ export default defineConfig({
       reportsDirectory: "./coverage/unit",
     },
   },
-  // Same "@" alias as vitest.config.mts, so tests that import "@/..." load here too.
+  // Same aliases as vitest.config.mts, so tests that import "@/..." and load
+  // module barrels (which re-export server-only files) run here too.
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./", import.meta.url)),
+      "server-only": fileURLToPath(new URL("./node_modules/server-only/empty.js", import.meta.url)),
     },
   },
 });
