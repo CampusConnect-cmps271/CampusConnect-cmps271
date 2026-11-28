@@ -1,0 +1,146 @@
+
+name: SP5 Code Coverage
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  coverage:
+    name: Unit Tests and Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3101
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_test_only
+      NEXT_PUBLIC_ALLOWED_EMAIL_DOMAINS: mail.aub.edu
+      SUPABASE_SECRET_KEY: sb_secret_test_only
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests with coverage
+        run: npm run test:coverage
+
+      - name: Enforce coverage thresholds
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const path = "coverage/unit/coverage-summary.json";
+
+          if (!fs.existsSync(path)) {
+            console.error("Coverage summary was not generated.");
+            process.exit(1);
+          }
+
+          const coverage = JSON.parse(
+            fs.readFileSync(path, "utf8")
+          );
+
+          let failed = false;
+
+          function check(name, actual, minimum) {
+            const passed = actual >= minimum;
+
+            console.log(
+              `${passed ? "PASS" : "FAIL"} ${name}: ` +
+              `${actual}% (minimum ${minimum}%)`
+            );
+
+            if (!passed) {
+              failed = true;
+            }
+          }
+
+          check(
+            "Overall line coverage",
+            coverage.total.lines.pct,
+            39
+          );
+
+          check(
+            "Overall branch coverage",
+            coverage.total.branches.pct,
+            34
+          );
+
+          function findFile(suffix) {
+            return Object.entries(coverage).find(
+              ([name]) =>
+                name.replaceAll("\\", "/").endsWith(suffix)
+            )?.[1];
+          }
+
+          const validation = findFile(
+            "/modules/events/validation.ts"
+          );
+
+          const saveActions = findFile(
+            "/modules/events/save-actions.ts"
+          );
+
+          if (!validation || !saveActions) {
+            console.error(
+              "Required critical event modules missing from report."
+            );
+            process.exit(1);
+          }
+
+          check(
+            "Event validation lines",
+            validation.lines.pct,
+            80
+          );
+
+          check(
+            "Event save actions lines",
+            saveActions.lines.pct,
+            90
+          );
+
+          if (failed) {
+            console.error("Coverage requirements not met.");
+            process.exit(1);
+          }
+
+          console.log("All enforced coverage thresholds passed.");
+          NODE
+
+      - name: Generate coverage matrix
+        if: ${{ !cancelled() }}
+        run: node scripts/coverage-matrix.mjs
+
+      - name: Upload coverage artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: sp5-316-unit-coverage
+          path: |
+            frontend/coverage/unit/
+            frontend/coverage-matrix.md
+          if-no-files-found: warn
+          retention-days: 14
