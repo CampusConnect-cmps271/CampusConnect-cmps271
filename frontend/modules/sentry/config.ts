@@ -40,6 +40,21 @@ export function tracesSampleRate(environment: SentryEnvironment, override: strin
   return Number.isFinite(parsed) && parsed >= 0 && parsed <= 1 ? parsed : DEFAULT_TRACES_SAMPLE_RATE[environment];
 }
 
+const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const EVENT_ID = /^[0-9a-f]{32}$/;
+
+/** Our Sentry project's page, for the admin navigation; null unless the slugs are set and valid. */
+export function sentryProjectUrl(org: string | undefined, project: string | undefined): string | null {
+  const o = org?.trim(), p = project?.trim();
+  return o && p && SLUG.test(o) && SLUG.test(p) ? `https://${o}.sentry.io/projects/${p}/` : null;
+}
+
+/** One Sentry event, for an /admin/errors entry that stored its event id; null for anything that is not one. */
+export function sentryEventUrl(org: string | undefined, project: string | undefined, eventId: unknown): string | null {
+  const base = sentryProjectUrl(org, project);
+  return base && typeof eventId === "string" && EVENT_ID.test(eventId) ? `${base}events/${eventId}/` : null;
+}
+
 /** The admin test triggers work on preview and development, and on production only with SENTRY_TEST_ENABLED=true. */
 export function sentryTestTriggersEnabled(environment: SentryEnvironment, testFlag: string | undefined): boolean {
   return environment !== "production" || testFlag?.trim().toLowerCase() === "true";

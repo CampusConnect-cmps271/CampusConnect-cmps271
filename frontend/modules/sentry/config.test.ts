@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   sentryEnabled,
   sentryEnvironment,
+  sentryEventUrl,
+  sentryProjectUrl,
   sentryRelease,
   sentryTestTriggersEnabled,
   tracesSampleRate,
@@ -56,6 +58,24 @@ describe("tracesSampleRate", () => {
     expect(tracesSampleRate("production", "2")).toBe(0.02);
     expect(tracesSampleRate("production", "-1")).toBe(0.02);
     expect(tracesSampleRate("preview", "lots")).toBe(0.1);
+  });
+});
+
+describe("Sentry links for the admin pages", () => {
+  const id = "0123456789abcdef0123456789abcdef";
+
+  it("builds the project and event URLs from valid slugs and a 32-character hex event id", () => {
+    expect(sentryProjectUrl("campusconnect", "web")).toBe("https://campusconnect.sentry.io/projects/web/");
+    expect(sentryEventUrl("campusconnect", "web", id)).toBe(`https://campusconnect.sentry.io/projects/web/events/${id}/`);
+  });
+
+  it("refuses missing or unsafe slugs and anything that is not an event id", () => {
+    expect(sentryProjectUrl(undefined, "web")).toBeNull();
+    expect(sentryProjectUrl("evil.com/x", "web")).toBeNull();
+    expect(sentryProjectUrl("campusconnect", "web?x=1")).toBeNull();
+    expect(sentryEventUrl("campusconnect", "web", "javascript:alert(1)")).toBeNull();
+    expect(sentryEventUrl("campusconnect", "web", `${id}/../../x`)).toBeNull();
+    expect(sentryEventUrl("campusconnect", "web", 42)).toBeNull();
   });
 });
 

@@ -14,6 +14,7 @@ export {
   withSentrySpan,
   type ServerErrorContext,
 } from "./server";
+export { SentryEventLink } from "./components/SentryEventLink";
 export { SentryTestPanel } from "./components/SentryTestPanel";
 export {
   DEFAULT_TRACES_SAMPLE_RATE,
