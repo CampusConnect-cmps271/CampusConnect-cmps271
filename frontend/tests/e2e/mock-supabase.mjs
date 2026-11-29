@@ -94,6 +94,13 @@ for (const [id, fullName] of [
 ]) {
   profiles.set(id, { id, full_name: fullName, major: null, graduation_year: null, bio: null, interests: [], pinned_post_id: null });
 }
+// SCRUM-305: the SkillSwap students' public profiles, for the card preview.
+Object.assign(profiles.get("00000000-0000-4000-8000-00000000000c"), {
+  major: "Computer Science", graduation_year: 2027, interests: ["Python", "Chess", "Oud", "Hiking"],
+});
+Object.assign(profiles.get("00000000-0000-4000-8000-00000000000d"), {
+  major: "Biology", graduation_year: 2028, interests: ["French"],
+});
 let roleLookups = 0;
 let resends = 0;
 // Test-only state, isolated by email so parallel recovery cases cannot affect
@@ -254,7 +261,7 @@ createServer(async (request, response) => {
     // never alter the existing feed/profile test datasets.
     const candidates = url.searchParams.get("id")?.startsWith("eq.f143") ? postSearchFixtures : [pinnedPost];
     const found = candidates.filter((post) => ["id", "author_id", "status"].every((key) => matches(key, post[key])));
-    return response.end(JSON.stringify([...found, ...matchingPosts(url.searchParams), ...matchingSkillSwapPosts(url.searchParams)]));
+    return response.end(JSON.stringify([...found, ...matchingPosts(url.searchParams), ...matchingSkillSwapPosts(url.searchParams, bearerClaims(request).sub)]));
   }
   if (path === "/rest/v1/app_logs" && request.method === "POST") {
     response.statusCode = 201;

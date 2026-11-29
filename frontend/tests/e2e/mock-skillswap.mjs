@@ -2,9 +2,12 @@ import { randomUUID } from "node:crypto";
 
 // Test-only, in-memory stand-in for SP2-53's SkillSwap posts: the posts the
 // template creates and their post_skillswap rows. It mimics just enough of
-// PostgREST and RLS for the journey in skillswap.spec.ts.
+// PostgREST and RLS for the journeys in skillswap.spec.ts and the a11y scans:
+// create, edit and delete by the author only, and a one-shot failure switch.
 const posts = [];
 const swaps = [];
+// Students whose next create_skillswap_post fails (SCRUM-305).
+const failNextCreate = new Set();
 
 async function readBody(request) {
   let raw = "";
@@ -40,9 +43,13 @@ function postText(input) {
   };
 }
 
-/** SkillSwap posts matching `column=eq.value` filters, for the shared posts mock. */
-export function matchingSkillSwapPosts(params) {
+/**
+ * SkillSwap posts matching `column=eq.value` filters, for the shared posts
+ * mock. RLS: a deleted post is the author's alone.
+ */
+export function matchingSkillSwapPosts(params, userId) {
   return posts.filter((post) =>
+    (post.status === "published" || post.author_id === userId) &&
     ["id", "author_id", "status"].every(
       (key) => !params.has(key) || params.get(key) === `eq.${post[key]}`,
     ),
@@ -57,6 +64,13 @@ export async function handleSkillSwap(request, response, url, { userId }) {
   if (path === "/test/skillswap/reset") {
     posts.length = 0;
     swaps.length = 0;
+    failNextCreate.clear();
+    return send(response, 200, {}), true;
+  }
+
+  // The next post this student creates fails, once.
+  if (path === "/test/skillswap/fail-next" && request.method === "POST") {
+    failNextCreate.add(params.get("user"));
     return send(response, 200, {}), true;
   }
 
@@ -67,6 +81,7 @@ export async function handleSkillSwap(request, response, url, { userId }) {
 
   if (path === "/rest/v1/rpc/create_skillswap_post" && request.method === "POST") {
     const input = await readBody(request);
+    if (failNextCreate.delete(userId)) return send(response, 500, { code: "XX000", message: "Test-only failure" }), true;
     const post = {
       id: randomUUID(),
       author_id: userId,
@@ -87,6 +102,35 @@ export async function handleSkillSwap(request, response, url, { userId }) {
       created_at: post.created_at,
     });
     return send(response, 200, post.id), true;
+  }
+
+  // update_skillswap_post: the author's published post only, else P0002.
+  if (path === "/rest/v1/rpc/update_skillswap_post" && request.method === "POST") {
+    const input = await readBody(request);
+    const post = posts.find((candidate) => candidate.id === input.post_id);
+    const swap = swaps.find((candidate) => candidate.post_id === input.post_id);
+    if (!post || !swap || post.author_id !== userId || post.status !== "published") {
+      return send(response, 400, { code: "P0002", message: "SkillSwap post not found" }), true;
+    }
+    Object.assign(post, postText(input), { edited_at: new Date().toISOString() });
+    Object.assign(swap, {
+      can_teach: input.can_teach,
+      wants_to_learn: input.wants_to_learn,
+      meeting_method: input.meeting_method,
+      availability: input.availability,
+      details: input.details,
+    });
+    return send(response, 204), true;
+  }
+
+  // deletePost soft-deletes: PATCH status=deleted, the author's published post only.
+  if (path === "/rest/v1/posts" && request.method === "PATCH") {
+    const id = params.get("id")?.replace(/^eq\./, "");
+    const post = posts.find((candidate) => candidate.id === id);
+    if (!post) return false;
+    const body = await readBody(request);
+    if (post.author_id === userId && post.status === "published") Object.assign(post, body);
+    return send(response, 204), true;
   }
 
   if (path === "/rest/v1/post_skillswap" && request.method === "GET") {
