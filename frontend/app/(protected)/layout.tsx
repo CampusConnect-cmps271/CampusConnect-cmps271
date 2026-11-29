@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { requireUser } from "@/modules/auth";
-import { AppHeader } from "@/modules/navigation";
+import { AppHeader, BackToTop } from "@/modules/navigation";
 import { fraunces, jakarta, plexArabic } from "./fonts";
 
 /**
@@ -21,6 +21,7 @@ export default async function ProtectedLayout({
     <div className={`${fraunces.variable} ${jakarta.variable} ${plexArabic.variable} flex flex-1 flex-col`}>
       <AppHeader />
       {children}
+      <BackToTop />
     </div>
   );
 }
