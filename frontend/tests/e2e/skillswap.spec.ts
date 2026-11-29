@@ -133,6 +133,8 @@ test("a student offers a skill swap; another finds it by the match reason, opens
     // The poster's public profile in brief: major, class year, three interests.
     await expect(swap).toContainText("Computer Science · Class of 2027");
     await expect(swap.getByRole("list", { name: `${sami.name}'s interests` }).getByRole("listitem")).toHaveText(["Python", "Chess", "Oud"]);
+    // Message straight from the card, without opening the post.
+    await expect(swap.getByRole("button", { name: `Message ${sami.name}`, exact: true })).toBeVisible();
     await atEveryWidth(reader, testInfo, "board-results");
   });
 
@@ -176,6 +178,13 @@ test("a student offers a skill swap; another finds it by the match reason, opens
     await expect(reader.getByRole("button", { name: /^Message / })).toHaveCount(1);
     await expect(reader.getByRole("link", { name: "Edit post" })).toHaveCount(0);
     await atEveryWidth(reader, testInfo, "details");
+  });
+
+  await test.step("Message on the card goes straight to the conversation", async () => {
+    await reader.goto("/skillswap?q=python");
+    await card(reader, "Python for CMPS 200").getByRole("button", { name: `Message ${sami.name}`, exact: true }).click();
+    await expect(reader).toHaveURL(/\/messages\/[0-9a-f-]{36}$/, { timeout: 20_000 });
+    await expect(reader.getByRole("heading", { level: 1, name: sami.name })).toBeVisible();
   });
 
   await test.step("the poster's profile, then Message shows that it is opening and lands in the conversation", async () => {
@@ -260,6 +269,7 @@ test("only the author edits or deletes a skill swap, and each is confirmed", asy
     await page.goto("/skillswap");
     const mine = card(page, "Python for CMPS 200");
     await expect(mine.getByRole("link", { name: `${sami.name} (you)` })).toBeVisible();
+    await expect(mine.getByRole("button", { name: /^Message/ })).toHaveCount(0);
     await mine.getByRole("link", { name: "Edit your skill swap" }).click();
     await expect(page).toHaveURL(new RegExp(`/skillswap/${id}/edit$`), { timeout: 20_000 });
     await expect(page.getByLabel("I can teach")).toHaveValue("Python for CMPS 200");
@@ -288,7 +298,24 @@ test("only the author edits or deletes a skill swap, and each is confirmed", asy
     await expect(page).toHaveURL(/\/skillswap$/);
     await expect(page.getByRole("heading", { level: 2, name: "No skill swaps yet" })).toBeVisible();
     await attach(testInfo, page, "board-after-delete-desktop-1280");
+
+    // Gone for its author too, not shown as if it were live.
+    expect((await page.goto(postPath))?.status()).toBe(404);
   });
+});
+
+test("no Message button for a suspended student, and a missing post is a real 404", async ({ page }) => {
+  await logIn(page, dana.email);
+
+  await page.goto("/profile/00000000-0000-4000-8000-0000000000f9");
+  await expect(page.getByRole("heading", { level: 1, name: "Rana Saab" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Message/ })).toHaveCount(0);
+
+  await page.goto(`/profile/${sami.id}`);
+  await expect(page.getByRole("button", { name: `Message ${sami.name}`, exact: true })).toBeVisible();
+
+  // The post page's loading screen doesn't turn a missing post into a 200.
+  expect((await page.goto("/posts/00000000-0000-4000-8000-00000000dead"))?.status()).toBe(404);
 });
 
 test("the form keeps what was typed when a save is refused, fails or can't be sent", async ({ page, request }, testInfo) => {

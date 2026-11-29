@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/modules/auth";
+import { MessageButton } from "@/modules/messaging";
+import { getDisplayNames } from "@/modules/profiles";
 import { getFeedPosts, POSTS_PER_PAGE, PostSearchForm } from "@/modules/posts";
 
 export const metadata: Metadata = { title: "Home · CampusConnect" };
@@ -24,6 +26,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   // getFeedPosts reads the categories with the posts (one batched read) and
   // returns only a category that exists, so an unknown ?category= is ignored.
   const { posts, hasMore, categories: validCategories, selectedCategory } = await getFeedPosts(page, sort, category || undefined);
+  // SCRUM-305: who wrote each post, for its Message button.
+  const authorNames = await getDisplayNames(posts.map((post) => post.author_id));
 
   function feedUrl(nextPage: number, nextSort = sort, nextCategory = selectedCategory) {
     const query = new URLSearchParams();
@@ -144,6 +148,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     <span aria-label={`${post.upvote_count} upvotes`}>{post.upvote_count} {post.upvote_count === 1 ? "upvote" : "upvotes"}</span>
                     <span aria-label={`${post.comment_count} comments`}>{post.comment_count} {post.comment_count === 1 ? "comment" : "comments"}</span>
                     {post.edited_at && <span>Edited</span>}
+                    <div className="ml-auto">
+                      <MessageButton studentId={post.author_id} studentName={authorNames[post.author_id] ?? "CampusConnect student"} compact />
+                    </div>
                   </div>
                 </article>
               ))}

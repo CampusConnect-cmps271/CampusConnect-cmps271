@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MessageButton } from "@/modules/messaging";
 import { formatPostDate } from "@/modules/profiles";
 import { matchReason, skillSwapText } from "../format";
 import { meetingMethodLabel } from "../schema";
@@ -12,14 +13,14 @@ type SkillSwapCardViewProps = {
   card: SkillSwapCard;
   /** The board's search, so the card can mark what matched. */
   search: Pick<BoardSearch, "q" | "field">;
-  /** The signed-in student's own post: Edit instead of contact. */
+  /** The signed-in student's own post: Edit instead of Message. */
   mine: boolean;
 };
 
 /**
  * One SkillSwap post on the board: who posted it (their public profile in
  * brief), why it fits in plain words ("Offers … · Wants …") with the search
- * marked, and how they'd like to meet. Contact happens on the post itself.
+ * marked, and how they'd like to meet. Message reaches them from here.
  */
 export function SkillSwapCardView({ card, search, mine }: SkillSwapCardViewProps) {
   const { author } = card;
@@ -77,7 +78,11 @@ export function SkillSwapCardView({ card, search, mine }: SkillSwapCardViewProps
           <Link href={`/skillswap/${card.postId}/edit`} className={TEXT_LINK}>
             Edit<span className="sr-only"> your skill swap</span>
           </Link>
-        ) : null}
+        ) : (
+          <div className="ml-auto">
+            <MessageButton studentId={author.id} studentName={author.fullName} compact />
+          </div>
+        )}
       </div>
     </article>
   );

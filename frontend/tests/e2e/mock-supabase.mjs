@@ -91,6 +91,8 @@ for (const [id, fullName] of [
   ["00000000-0000-4000-8000-0000000000e1", "Hala Mansour"],
   ["00000000-0000-4000-8000-0000000000e2", "Yara Khoury"],
   ["00000000-0000-4000-8000-0000000000e3", "Ziad Tamer"],
+  // SCRUM-305: a suspended student, whose profile shows no Message button.
+  ["00000000-0000-4000-8000-0000000000f9", "Rana Saab"],
 ]) {
   profiles.set(id, { id, full_name: fullName, major: null, graduation_year: null, bio: null, interests: [], pinned_post_id: null });
 }
@@ -273,6 +275,13 @@ createServer(async (request, response) => {
       { event: "api.request.completed", context: { endpoint: "/api/electives/recommendations", method: "POST", status: 200, duration_ms: 1200, slow: true, database: { calls: 2, duration_ms: 400, slow_queries: [{ operation: "rpc/elective_candidate_page", method: "POST", status: 200, duration_ms: 350 }] } } },
       { event: "api.request.completed", context: { endpoint: "/api/electives/recommendations", method: "POST", status: 503, duration_ms: 2000, slow: true } },
     ]));
+  }
+  // SCRUM-305: is_user_suspended(target), true only for the suspended fixture.
+  if (path === "/rest/v1/rpc/is_user_suspended" && request.method === "POST") {
+    let raw = "";
+    for await (const chunk of request) raw += chunk;
+    const { target } = raw ? JSON.parse(raw) : {};
+    return response.end(JSON.stringify(target === "00000000-0000-4000-8000-0000000000f9"));
   }
   if (path === "/rest/v1/rpc/current_suspension" && request.method === "POST") {
     // Verified browser-test users are active. Keep this explicit because the

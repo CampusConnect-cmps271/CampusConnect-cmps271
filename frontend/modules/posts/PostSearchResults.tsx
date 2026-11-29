@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { MessageButton } from "@/modules/messaging";
+import { getDisplayNames } from "@/modules/profiles";
 import { getPostSearchResults, PostSearchUnavailable } from "./search";
 import { newQuestionUrl, postSearchUrl } from "./search-navigation";
 import styles from "./post-search.module.css";
@@ -29,6 +31,8 @@ export async function PostSearchResults({ query, page }: { query: string; page: 
       <p>No published posts matched <bdi>“{query}”</bdi>. Try fewer keywords, or ask the campus community.</p>
       <Link className={styles.primary} href={newQuestionUrl(query)}>Ask this question</Link>
     </section>;
+  // SCRUM-305: who wrote each result, for its Message button.
+  const authorNames = await getDisplayNames(result.posts.map((post) => post.author_id));
   return <>
     <p role="status" className={styles.summary}>{result.posts.length} {result.posts.length === 1 ? "result" : "results"} on this page for <bdi>“{query}”</bdi> · Sorted by relevance</p>
     <section className={styles.results} aria-label="Post search results">
@@ -37,6 +41,7 @@ export async function PostSearchResults({ query, page }: { query: string; page: 
         <h2><Link href={`/posts/${post.id}`} dir="auto">{post.title}</Link></h2>
         <p dir="auto" className={styles.excerpt}>{post.body}</p>
         {post.edited_at && <p className={styles.hint}>Edited</p>}
+        <MessageButton studentId={post.author_id} studentName={authorNames[post.author_id] ?? "CampusConnect student"} compact />
       </article>)}
     </section>
     <nav className={styles.pagination} aria-label="Post search pages">
