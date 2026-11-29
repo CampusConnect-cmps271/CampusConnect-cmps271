@@ -106,21 +106,6 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
   return (
     <div className="flex items-center gap-1.5">
       {notifications}
-      <button
-        ref={button}
-        type="button"
-        aria-label="Menu"
-        aria-expanded={open}
-        aria-controls={DRAWER_ID}
-        onClick={() => setOpenOn(open ? null : pathname)}
-        className={`${PILL_FOCUS} flex h-11 w-11 items-center justify-center rounded-full text-[#2B1720] transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none`}
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 9h16M4 15h10" />
-        </svg>
-      </button>
-
       <Link
         href="/posts/new"
         className={`${PILL_FOCUS} flex h-11 items-center gap-2 rounded-full bg-[#7A1E36] pl-4 pr-5 text-sm font-semibold text-white transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none`}
@@ -131,6 +116,21 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
         </svg>
         New post
       </Link>
+
+      <button
+        ref={button}
+        type="button"
+        aria-label="Menu"
+        aria-expanded={open}
+        aria-controls={DRAWER_ID}
+        onClick={() => setOpenOn(open ? null : pathname)}
+        className={`${PILL_FOCUS} fixed right-5 top-5 z-30 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-white text-[#2B1720] shadow-[0_10px_30px_-18px_rgba(74,20,38,.35)] transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none`}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 9h16M4 15h10" />
+        </svg>
+      </button>
 
       <div
         aria-hidden="true"

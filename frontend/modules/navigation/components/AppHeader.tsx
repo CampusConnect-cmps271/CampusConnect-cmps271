@@ -14,7 +14,7 @@ export async function AppHeader() {
   const { messages: unread, notifications: unreadNotifications } = await getHeaderCounts();
 
   return (
-    <div className="mx-auto w-full max-w-[1040px] px-5 pt-5 font-[family-name:var(--font-jakarta),var(--font-plex-arabic),sans-serif] text-[15px] text-[#2B1720]">
+    <div className="mx-auto w-full max-w-[1040px] px-5 pt-5 max-[1184px]:pr-[92px] font-[family-name:var(--font-jakarta),var(--font-plex-arabic),sans-serif] text-[15px] text-[#2B1720]">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-full bg-white py-2 pl-[22px] pr-2 shadow-[0_10px_30px_-18px_rgba(74,20,38,.35)]">
         <Link
           href="/home"
