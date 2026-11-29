@@ -76,12 +76,16 @@ export default async function HomePage({
     <AppShell>
 <main className="flex w-full flex-1 flex-col gap-8 px-5 py-8 sm:px-8 lg:px-12">
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
+        <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 md:grid-cols-[1fr_minmax(0,36rem)_1fr]">
           <h2 className="text-xl font-semibold">
             Campus Feed
           </h2>
 
-          <div className="flex items-center gap-3">
+          <div className="col-span-2 row-start-2 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
+            <PostSearchForm compact />
+          </div>
+
+          <div className="flex items-center gap-3 justify-self-end md:col-start-3 md:row-start-1">
             <FeedFilters
               categories={validCategories}
               selectedCategory={selectedCategory}
@@ -108,9 +112,6 @@ export default async function HomePage({
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-2xl">
-          <PostSearchForm compact />
-        </div>
       </section>
 
       {posts.length === 0 ? (
