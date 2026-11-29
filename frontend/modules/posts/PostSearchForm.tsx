@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { useEffect, useRef } from "react";
 import styles from "./post-search.module.css";
 
@@ -33,7 +34,7 @@ export function PostSearchForm({ query = "", showClear = false }: { query?: stri
       <p id="post-search-hint" className={styles.hint}>Search English or Arabic keywords. All words must match. Uses up to 200 characters.</p>
     </div>
     <div className={styles.actions}>
-      <button type="submit" className={styles.primary}>Search posts</button>
+      <button type="submit" className={styles.primary} aria-label="Search posts" title="Search posts"><Search size={18} aria-hidden="true" /></button>
       {showClear && <Link href="/search" onClick={() => form.current?.reset()}>Clear search</Link>}
     </div>
   </form>;

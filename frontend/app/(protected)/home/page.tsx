@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
 import Link from "next/link";
+import { Pin, Plus } from "lucide-react";
 import { requireUser } from "@/modules/auth";
 import {
   getFeedPosts,
@@ -24,7 +25,7 @@ type HomePageProps = {
 export default async function HomePage({
   searchParams,
 }: HomePageProps) {
-  const user = await requireUser();
+  await requireUser();
   const params = await searchParams;
 
   const page = Math.max(
@@ -73,12 +74,6 @@ export default async function HomePage({
   return (
     <AppShell>
 <main className="flex w-full flex-1 flex-col gap-8 px-5 py-8 sm:px-8 lg:px-12">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Welcome, {user.name}
-        </h1>
-      </header>
-
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-xl font-semibold">
@@ -88,16 +83,20 @@ export default async function HomePage({
           <div className="flex items-center gap-3">
             <Link
               href="/saved"
-              className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium"
+              aria-label="Saved posts"
+              title="Saved posts"
+              className="inline-flex items-center justify-center rounded-lg border border-[var(--border)] px-3 py-2"
             >
-              Saved
+              <Pin size={18} aria-hidden="true" />
             </Link>
 
             <Link
               href="/posts/new"
-              className="rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-medium text-white"
+              aria-label="New post"
+              title="New post"
+              className="inline-flex items-center justify-center rounded-lg bg-[var(--maroon)] px-3 py-2 text-white"
             >
-              New post
+              <Plus size={18} aria-hidden="true" />
             </Link>
           </div>
         </div>
