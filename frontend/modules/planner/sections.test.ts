@@ -79,7 +79,12 @@ describe("sectionOptions: what the picker lists", () => {
       instructors: ["Test Instructor"],
       sessions: [{ when: "Tue, Thu 11:00–12:15", type: "Lecture", location: "Test Hall", instructor: "Test Instructor" }],
     });
+    expect(options[0].meetings).toEqual([
+      { weekday: 2, start_minute: 660, end_minute: 735 },
+      { weekday: 4, start_minute: 660, end_minute: 735 },
+    ]);
     expect(options[1].sessions[0].when).toBeNull();
+    expect(options[1].meetings).toEqual([]);
     expect(options[2].instructors).toEqual(["Test Instructor"]);
   });
 
@@ -93,10 +98,11 @@ describe("sectionOptions: what the picker lists", () => {
             crn: "30003",
             label: "Section E1 · CRN 30003",
             sessions: [{ when: "Wed 16:00–16:50", type: "Recitation", location: "Test Hall", instructor: "Test Instructor" }],
+            meetings: [{ weekday: 3, start_minute: 960, end_minute: 1010 }],
           },
         ],
       },
-      { kind: "linked section", options: [{ crn: "40020", label: "XYZ 201L · Section L1 · Lab · CRN 40020", sessions: [] }] },
+      { kind: "linked section", options: [{ crn: "40020", label: "XYZ 201L · Section L1 · Lab · CRN 40020", sessions: [], meetings: [] }] },
     ]);
   });
 
@@ -104,7 +110,7 @@ describe("sectionOptions: what the picker lists", () => {
     const [two] = sectionOptions(sections);
     expect(linkedPrompt(two, two.linked[0])).toBe("Section 2's recitation, CRN 30003, is linked to it. Add it too?");
     expect(
-      linkedPrompt(two, { kind: "lab", options: [{ crn: "1", label: "", sessions: [] }, { crn: "2", label: "", sessions: [] }] }),
+      linkedPrompt(two, { kind: "lab", options: [{ crn: "1", label: "", sessions: [], meetings: [] }, { crn: "2", label: "", sessions: [], meetings: [] }] }),
     ).toBe("Section 2 has 2 linked lab sections. Add one?");
   });
 

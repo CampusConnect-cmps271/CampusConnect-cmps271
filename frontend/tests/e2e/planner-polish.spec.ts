@@ -23,8 +23,9 @@ async function logIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/(home|profile)$/, { timeout: 30_000 });
 }
 
+/** A full-page screenshot with the planner's fades finished, so nothing is caught half drawn. */
 async function attach(testInfo: TestInfo, page: Page, name: string) {
-  await testInfo.attach(name, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach(name, { body: await page.screenshot({ fullPage: true, animations: "disabled" }), contentType: "image/png" });
 }
 
 /** No sideways scrolling, measured as sprint5-polish.spec.ts does. */
@@ -115,47 +116,65 @@ test("the week view at desktop, tablet and 360px, its legend, and a conflict fix
   });
 
   const card = page.getByRole("article", { name: /^MATH 202 / });
-  const lit = page.locator('#calendar [data-highlighted="true"]:visible');
+  const planCourseId = ((await card.getAttribute("id")) ?? "").replace(/^course-/, "");
+  const picker = page.getByRole("region", { name: "Choose a section of MATH 202" });
+  const previews = page.locator("#calendar").getByRole("link", { name: /, class, preview, not saved/ });
   const heading = page.getByRole("heading", { level: 2, name: /20\d\d$/ });
 
-  await test.step("selecting a section lights up its times, dims the rest and says so", async () => {
-    const lab = card.getByRole("button", { name: /^Section E1 · CRN 90013/ });
-    await lab.click();
-    await expect(lab).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText("MATH 202, CRN 90013: 1 time this week.", { exact: false })).toBeVisible();
-    await expect(lit).toHaveCount(1);
-    await attach(testInfo, page, "highlight-section-desktop-1280");
+  await test.step("selecting a section previews it on the calendar at once, in place of the saved one, with what it overlaps", async () => {
+    await openDialog(page, () => page.getByRole("button", { name: "Add an item on Mon, 15 Feb 2027" }).click());
+    await dialog(page).getByLabel("Title").fill("Office hours");
+    await dialog(page).getByLabel("Starts").fill("09:30");
+    await dialog(page).getByLabel("Ends").fill("10:30");
+    await dialog(page).getByRole("button", { name: "Save item" }).click();
+    await expect(dialog(page)).toBeHidden({ timeout: 15_000 });
+
+    await page.goto(`${plan}?week=2027-02-15&sections=${planCourseId}#course-${planCourseId}`);
+    // The saved choice (Section 2 and its recitation) is previewed as soon as the picker opens.
+    await expect(previews.filter({ hasText: "11:00" }).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("list", { name: "Key" }).getByText("Preview", { exact: true })).toBeVisible();
+
+    const sectionOne = picker.getByLabel(/^Section 1 · CRN 90011/);
+    await sectionOne.check();
+    await expect(page.getByRole("link", { name: /^MATH 202 09:00–09:50, Mon, 15 Feb 2027, class, preview, not saved, overlaps something else$/ })).toBeVisible();
+    // Section 2 would be replaced: its Tuesday class is off the calendar while previewing.
+    await expect(page.locator("#calendar").getByRole("link", { name: /^MATH 202 11:00–12:15, Tue, 16 Feb 2027/ })).toHaveCount(0);
+    await expect(sectionOne).toHaveAccessibleDescription("Overlaps Office hours · 15 Feb");
+    // Beside the calendar the overlap shows there, not as a line in the picker.
+    await expect(picker.getByText("Overlaps Office hours · 15 Feb", { exact: true })).toBeHidden();
+    await attach(testInfo, page, "section-preview-desktop-1280");
+
     await page.setViewportSize(VIEWPORTS[2]);
-    await expect(lit).toHaveCount(1);
+    await expect(picker.getByText("Overlaps Office hours · 15 Feb", { exact: true })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Your week" }).getByRole("link", { name: /^09:00–09:50 MATH 202 Preview Overlap, / })).toBeVisible();
     await expectFits(page);
-    await attach(testInfo, page, "highlight-section-phone-360");
+    await attach(testInfo, page, "section-preview-phone-360");
     await page.setViewportSize(VIEWPORTS[0]);
   });
 
-  await test.step("a class on the calendar lights up its own section, and Escape clears it", async () => {
-    await page.getByRole("link", { name: /^MATH 202 11:00–12:15, Tue, 16 Feb 2027/ }).click();
-    await expect(page.getByText("MATH 202, CRN 90012: 2 times this week.", { exact: false })).toBeVisible();
-    await expect(lit).toHaveCount(2);
-    await page.keyboard.press("Escape");
-    await expect(lit).toHaveCount(0);
-    await expect(page.getByText(/^Highlighting/)).toHaveCount(0);
+  await test.step("Cancel takes the preview off and puts the saved section back", async () => {
+    await picker.getByRole("link", { name: "Cancel" }).click();
+    await expect(picker).toHaveCount(0);
+    await expect(previews).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Key" }).getByText("Preview", { exact: true })).toHaveCount(0);
+    await expect(page.locator("#calendar").getByRole("link", { name: /^MATH 202 11:00–12:15, .+, class$/ }).first()).toBeVisible();
   });
 
-  await test.step("a section not in the shown week moves the calendar to the nearest week that has it, without reloading", async () => {
-    await page.goto(`${plan}?week=2027-04-26`);
-    await expect(heading).toHaveText("26 Apr – 2 May 2027");
+  await test.step("a preview not on the shown view moves the calendar to the nearest week that has it, without reloading", async () => {
+    await page.goto(`${plan}?view=today`);
+    await expect(page.getByRole("heading", { level: 2, name: /^Today, / })).toBeVisible();
     await page.evaluate(() => Object.assign(window, { samePage: true }));
-    // The lab meets on Wednesdays; classes end on Tue 27 Apr.
-    await card.getByRole("button", { name: /^Section E1 · CRN 90013/ }).click();
-    await expect(heading).toHaveText("19–25 Apr 2027");
-    await expect(page).toHaveURL(/\?week=2027-04-19$/);
-    await expect(lit).toHaveCount(1);
+    // Today (29 Nov 2026 or later in the tests' runs) has no classes; the first week of classes does.
+    await expect(async () => {
+      if (!(await picker.isVisible())) await card.getByRole("link", { name: "Change section of MATH 202" }).click();
+      await expect(picker).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(heading).toHaveText("11–17 Jan 2027");
+    await expect(page).toHaveURL(/[?&]week=2027-01-11/);
+    await expect(previews.first()).toBeVisible();
     expect(await page.evaluate(() => (window as Window & { samePage?: boolean }).samePage)).toBe(true);
-    await page.getByRole("button", { name: "Show all" }).click();
-    await expect(lit).toHaveCount(0);
   });
 });
-
 test("Today lists the Beirut day in time order, with Now, Next and the week's conflict marks", async ({ page }, testInfo) => {
   await logIn(page, "planner-today@mail.aub.edu");
   // /planner's Today link goes through /calendar, which keeps ?view=today.
