@@ -104,17 +104,18 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
   );
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1.5 max-[600px]:gap-0">
       {notifications}
       <Link
         href="/posts/new"
-        className={`${PILL_FOCUS} flex h-11 items-center gap-2 rounded-full bg-[#7A1E36] pl-4 pr-5 text-sm font-semibold text-white transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none`}
+        aria-label="New post"
+        className={`${PILL_FOCUS} flex h-11 items-center gap-2 rounded-full bg-[#7A1E36] pl-4 pr-5 max-[600px]:w-11 max-[600px]:justify-center max-[600px]:p-0 text-sm font-semibold text-white transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none`}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
         </svg>
-        New post
+        <span className="max-[600px]:hidden">New post</span>
       </Link>
 
       <button
@@ -124,7 +125,7 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
         aria-expanded={open}
         aria-controls={DRAWER_ID}
         onClick={() => setOpenOn(open ? null : pathname)}
-        className={`${PILL_FOCUS} fixed right-5 top-5 z-30 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-white text-[#2B1720] shadow-[0_10px_30px_-18px_rgba(74,20,38,.35)] transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none`}
+        className={`${PILL_FOCUS} fixed right-5 top-5 z-30 flex h-[60px] w-[60px] max-[600px]:right-[14px] max-[600px]:top-3 max-[600px]:h-14 max-[600px]:w-14 items-center justify-center rounded-full bg-white text-[#2B1720] shadow-[0_10px_30px_-18px_rgba(74,20,38,.35)] transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none`}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

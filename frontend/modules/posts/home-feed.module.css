@@ -51,6 +51,21 @@
 .empty { padding: 48px 24px; border-radius: 32px; background: #F6E9EA; text-align: center; line-height: 1.6; }
 .paging { display: flex; justify-content: center; gap: 8px; }
 
+@media (max-width: 600px) {
+  .container { padding: 20px 14px 32px; gap: 20px; }
+  .hero { align-items: stretch; text-align: left; gap: 14px; padding-top: 0; }
+  .headline { font-size: 30px; }
+  .search input { height: 52px; }
+  .chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 4px 0; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips .chip { flex: none; }
+  .cards { flex-direction: column; gap: 12px; }
+  .post { flex: none !important; min-height: 0; padding: 18px; border-radius: 24px; gap: 16px; }
+  .title { font-size: 21px !important; }
+  .post:hover { transform: none; }
+  .skeletonCard { flex: none !important; min-height: 160px !important; }
+}
+
 @media (prefers-reduced-motion: reduce) { .root *, .root *::before, .root *::after { transition: none !important; } }
 
 .skeleton { background: #F6E9EA; border-radius: 999px; animation: pulse 1.6s ease-in-out infinite; }
