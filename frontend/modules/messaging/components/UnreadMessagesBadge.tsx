@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MESSAGES_READ_EVENT } from "../events";
 import { unreadText } from "../format";
+import { reportUnreadConversations } from "../unread-store";
 
 /** Where the badge re-reads the count; see app/api/messages/unread-count. */
 const UNREAD_COUNT_URL = "/api/messages/unread-count";
@@ -61,6 +62,9 @@ export function UnreadMessagesBadge({ initialCount }: { initialCount: number | n
       document.removeEventListener("visibilitychange", reloadWhenVisible);
     };
   }, []);
+
+  // The Menu button's dot shows the same count (UnreadMessagesDot).
+  useEffect(() => reportUnreadConversations(count), [count]);
 
   // After a client-side navigation (not the first render, which the server
   // already counted), re-read the count.

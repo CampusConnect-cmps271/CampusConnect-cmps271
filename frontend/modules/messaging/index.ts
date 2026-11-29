@@ -25,7 +25,7 @@ export {
 } from "./queries";
 
 export { MESSAGES_READ_EVENT } from "./events";
-export { byCampusDay, inboxTitle, initialOf, messagePreview, PREVIEW_LENGTH, unreadText } from "./format";
+export { byCampusDay, countBadge, inboxTitle, initialOf, messagePreview, PREVIEW_LENGTH, unreadMessagesText, unreadText } from "./format";
 export { mergeMessages, toMessage } from "./messages";
 
 export {
@@ -46,3 +46,4 @@ export { InboxLiveRefresh } from "./components/InboxLiveRefresh";
 export { MessageButton } from "./components/MessageButton";
 export { ConversationSkeleton, ListSkeleton } from "./components/MessagingSkeletons";
 export { UnreadMessagesBadge } from "./components/UnreadMessagesBadge";
+export { UnreadMessagesDot } from "./components/UnreadMessagesDot";
