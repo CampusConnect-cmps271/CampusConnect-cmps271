@@ -1,7 +1,7 @@
+import { campusDay } from "@/lib/campus-time";
+
 /** Longest last-message preview the inbox shows, in characters. */
 export const PREVIEW_LENGTH = 80;
-
-const CAMPUS_TIME_ZONE = "Asia/Beirut";
 
 /**
  * One line of a message for the inbox: whitespace collapsed, and cut at a word
@@ -21,60 +21,32 @@ export function messagePreview(text: string, maxLength = PREVIEW_LENGTH): string
   return `${cut.slice(0, end).trimEnd()}…`;
 }
 
-const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-
-/**
- * How long ago something happened, for the inbox: "just now", "5 minutes ago",
- * "3 hours ago", "yesterday", "3 days ago", then a date ("Oct 12", with the
- * year once it is not this year). Times in the future (clock skew) read as
- * "just now".
- */
-export function formatRelativeTime(isoDate: string, now: Date): string {
-  const then = new Date(isoDate);
-  const seconds = Math.round((now.getTime() - then.getTime()) / 1000);
-
-  if (seconds < 60) return "just now";
-  if (seconds < 60 * 60) return relative.format(-Math.floor(seconds / 60), "minute");
-  if (seconds < 24 * 60 * 60) return relative.format(-Math.floor(seconds / 3600), "hour");
-
-  const days = calendarDaysBetween(then, now);
-  if (days < 7) return relative.format(-days, "day");
-
-  const sameYear = yearIn(then) === yearIn(now);
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-    timeZone: CAMPUS_TIME_ZONE,
-  }).format(then);
+/** The first letter of a name, for its round initial: "M" for "Maya Saleh". */
+export function initialOf(name: string): string {
+  return [...name.trim()][0]?.toLocaleUpperCase("en") ?? "?";
 }
 
 /**
- * When a message was sent, e.g. "Oct 18, 2:05 PM". Fixed to the campus time
- * zone so the server and every browser render the same text.
+ * How many conversations are unread, in words: "2 unread", or "" for none.
+ * The same text in the header badge, above the inbox and in the page title.
  */
-export function formatMessageTime(isoDate: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: CAMPUS_TIME_ZONE,
-  }).format(new Date(isoDate));
+export function unreadText(count: number | null | undefined): string {
+  return count && count > 0 ? `${Math.floor(count)} unread` : "";
 }
 
-/** Calendar date in the campus time zone, as yyyy-mm-dd. */
-function campusDay(date: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: CAMPUS_TIME_ZONE }).format(date);
+/** The inbox's page title: "(2) Messages · CampusConnect" while some are unread. */
+export function inboxTitle(unread: number): string {
+  return `${unread > 0 ? `(${unread}) ` : ""}Messages · CampusConnect`;
 }
 
-function yearIn(date: Date): string {
-  return campusDay(date).slice(0, 4);
-}
-
-/** Whole calendar days from `then` to `now` in the campus time zone. */
-function calendarDaysBetween(then: Date, now: Date): number {
-  const start = Date.parse(campusDay(then));
-  const end = Date.parse(campusDay(now));
-  return Math.max(1, Math.round((end - start) / (24 * 60 * 60 * 1000)));
+/** A thread's messages in runs of one Beirut day, oldest first, for the day separators. */
+export function byCampusDay<T extends { createdAt: string }>(messages: readonly T[]): { day: string; messages: T[] }[] {
+  const days: { day: string; messages: T[] }[] = [];
+  for (const message of messages) {
+    const day = campusDay(message.createdAt);
+    const last = days.at(-1);
+    if (last?.day === day) last.messages.push(message);
+    else days.push({ day, messages: [message] });
+  }
+  return days;
 }
