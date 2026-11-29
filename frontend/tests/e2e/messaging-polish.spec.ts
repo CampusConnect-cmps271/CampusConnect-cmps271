@@ -268,3 +268,29 @@ test("failed mark-reads say so, and Try again works", async ({ page, request }, 
   await expect(bell(page)).toHaveAccessibleName("Notifications");
   await attach(testInfo, page, "mark-all-confirmed-desktop-1280");
 });
+
+test("a club's announcement reaches its members, and the bell and /notifications open the same announcement", async ({ page, request }, testInfo) => {
+  // What the club announcement trigger does for a member (tests/db/club-notifications.test.mjs checks the trigger).
+  const announcement = "/clubs/robotics-club/announcements/30000000-0000-4000-8000-000000000001";
+  await request.post(`${MOCK}/test/notifications/club-announcement?user=${ziad.id}&announcement=30000000-0000-4000-8000-000000000001`);
+  await logIn(page, ziad.email);
+  await page.setViewportSize(VIEWPORTS[0]);
+  await expect(bell(page)).toHaveAccessibleName("Notifications, 1 unread");
+
+  await bell(page).click();
+  const sentence = /^Unread: Robotics Club posted an announcement: "Robotics workshop"/;
+  const inPanel = page.getByRole("dialog", { name: "Notifications" }).getByRole("link", { name: sentence });
+  await expect(inPanel).toHaveAttribute("href", announcement, { timeout: 20_000 });
+  await attach(testInfo, page, "bell-club-announcement-desktop-1280");
+  await page.keyboard.press("Escape");
+
+  await page.goto("/notifications");
+  const onPage = page.getByRole("main").getByRole("link", { name: sentence });
+  await expect(onPage).toHaveAttribute("href", announcement);
+  await onPage.click();
+  await expect(page).toHaveURL(new RegExp(`${announcement}$`), { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Robotics workshop" })).toBeVisible();
+  // Opening it marked it read (club pages have their own header, without the bell).
+  await page.goto("/notifications");
+  await expect(page.getByRole("heading", { name: "All read" })).toBeVisible();
+});

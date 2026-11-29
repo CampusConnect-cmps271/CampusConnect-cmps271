@@ -26,7 +26,7 @@ export function notificationSentence(
   item: Pick<
     NotificationItem,
     "type" | "actorName" | "postTitle" | "postId"
-  > & Pick<NotificationItem, "eventTitle">,
+  > & Pick<NotificationItem, "eventTitle" | "clubName" | "announcementTitle">,
 ): string {
   const actor = item.actorName?.trim() || SOMEONE;
 
@@ -56,6 +56,12 @@ export function notificationSentence(
         ? `Event reminder: ${quote(eventName)} is coming up`
         : "An event you saved is coming up";
     }
+
+    case "club_announcement": {
+      const club = item.clubName?.trim() || "A club";
+      const announcement = item.announcementTitle?.trim();
+      return `${club} posted an announcement${announcement ? `: ${quote(announcement)}` : ""}`;
+    }
   }
 }
 
@@ -82,13 +88,14 @@ export function bellLabel(count: number): string {
 /**
  * Where a notification leads: the conversation, the exact comment or reply
  * on its post (the post's comments when the comment is unknown), the event,
- * or the removal notice.
+ * the club's announcement (the clubs directory when it can't be seen), or the
+ * removal notice. The bell and /notifications use this one destination.
  */
 export function notificationHref(
   item: Pick<
     NotificationItem,
     "id" | "type" | "conversationId" | "postId" | "commentId"
-  > & Pick<NotificationItem, "eventId">,
+  > & Pick<NotificationItem, "eventId" | "clubAnnouncementId" | "clubSlug">,
 ): string {
   switch (item.type) {
     case "message":
@@ -108,6 +115,11 @@ export function notificationHref(
       return item.eventId
         ? `/events/${item.eventId}`
         : "/events";
+
+    case "club_announcement":
+      return item.clubSlug && item.clubAnnouncementId
+        ? `/clubs/${item.clubSlug}/announcements/${item.clubAnnouncementId}`
+        : "/clubs";
   }
 }
 

@@ -84,6 +84,17 @@ describe("badgeText and bellLabel", () => {
   });
 });
 
+describe("club announcement sentences", () => {
+  it("names the club and quotes the announcement, or says less when it can't be seen", () => {
+    expect(
+      notificationSentence({ ...base, type: "club_announcement", clubName: "Robotics Club", announcementTitle: "Build night this Friday" }),
+    ).toBe('Robotics Club posted an announcement: "Build night this Friday"');
+    expect(notificationSentence({ ...base, type: "club_announcement", clubName: null, announcementTitle: null })).toBe(
+      "A club posted an announcement",
+    );
+  });
+});
+
 describe("notificationHref", () => {
   it("opens the conversation for a message", () => {
     expect(notificationHref({ ...base, type: "message" })).toBe(`/messages/${base.conversationId}`);
@@ -100,6 +111,14 @@ describe("notificationHref", () => {
     for (const type of ["post_comment", "comment_reply"] as const) {
       expect(notificationHref({ ...base, type })).toBe(`/posts/${base.postId}#comments-heading`);
     }
+  });
+
+  it("opens a club's announcement, or the clubs directory when it can no longer be seen", () => {
+    const clubAnnouncementId = "00000000-0000-4000-8000-0000000000e9";
+    expect(notificationHref({ ...base, type: "club_announcement", clubAnnouncementId, clubSlug: "robotics-club" })).toBe(
+      `/clubs/robotics-club/announcements/${clubAnnouncementId}`,
+    );
+    expect(notificationHref({ ...base, type: "club_announcement", clubAnnouncementId, clubSlug: null })).toBe("/clubs");
   });
 
   it("opens a notice for removed content, since the post is gone", () => {

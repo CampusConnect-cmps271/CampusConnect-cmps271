@@ -98,6 +98,23 @@ export async function handleNotifications(request, response, url, { userId }) {
     failNextRead.add(url.searchParams.get("user"));
     return send(response, 200, {}), true;
   }
+  // ?user=<id>&announcement=<id>: what the club announcement trigger does
+  // for one member when their club publishes (SCRUM-304).
+  if (url.pathname === "/test/notifications/club-announcement" && request.method === "POST") {
+    notifications.push({
+      id: randomUUID(),
+      recipient_id: url.searchParams.get("user"),
+      type: "club_announcement",
+      actor_id: null,
+      conversation_id: null,
+      post_id: null,
+      comment_id: null,
+      club_announcement_id: url.searchParams.get("announcement"),
+      created_at: new Date().toISOString(),
+      read_at: null,
+    });
+    return send(response, 200, {}), true;
+  }
   if (url.pathname !== "/rest/v1/notifications") return false;
   const params = url.searchParams;
 

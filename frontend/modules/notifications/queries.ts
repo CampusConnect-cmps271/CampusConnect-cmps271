@@ -19,7 +19,7 @@ import {
 export const NOTIFICATIONS_SHOWN = 20;
 
 const NOTIFICATION_COLUMNS =
-  "id, type, actor_id, conversation_id, post_id, comment_id, event_id, created_at, read_at";
+  "id, type, actor_id, conversation_id, post_id, comment_id, event_id, club_announcement_id, created_at, read_at";
 
 type NotificationRow = {
   id: string;
@@ -29,6 +29,7 @@ type NotificationRow = {
   post_id: string | null;
   comment_id: string | null;
   event_id: string | null;
+  club_announcement_id: string | null;
   created_at: string;
   read_at: string | null;
 };
@@ -102,6 +103,45 @@ async function readEventTitles(
   );
 }
 
+type ClubAnnouncementInfo = { title: string; clubName: string; clubSlug: string };
+
+/**
+ * Titles and clubs of published announcements, in one request, read through
+ * RLS: an announcement taken down, or a club the student can't see, is left
+ * out, and its notification falls back to plain words.
+ */
+async function readClubAnnouncements(
+  supabase: SupabaseServerClient,
+  announcementIds: string[],
+): Promise<Record<string, ClubAnnouncementInfo>> {
+  if (announcementIds.length === 0) {
+    return {};
+  }
+
+  const { data, error } = await supabase
+    .from("club_announcements")
+    .select("id, title, club:clubs(slug, name)")
+    .in("id", announcementIds)
+    .eq("status", "published");
+
+  if (error || !data) {
+    log.error("notifications.club_announcements.read_failure", {
+      count: announcementIds.length,
+      code: error?.code ?? null,
+    });
+
+    return {};
+  }
+
+  type Row = { id: string; title: string; club: { slug: string; name: string } | { slug: string; name: string }[] | null };
+  return Object.fromEntries(
+    (data as Row[]).flatMap((row) => {
+      const club = Array.isArray(row.club) ? row.club[0] : row.club;
+      return club ? [[row.id, { title: row.title, clubName: club.name, clubSlug: club.slug }] as const] : [];
+    }),
+  );
+}
+
 /** Build notification items with accessible names and titles. */
 async function toItems(
   supabase: SupabaseServerClient,
@@ -137,11 +177,22 @@ async function toItems(
     ),
   ];
 
-  const [names, postTitles, eventTitles] =
+  const announcementIds = [
+    ...new Set(
+      known.flatMap((row) =>
+        row.type === "club_announcement" && row.club_announcement_id
+          ? [row.club_announcement_id]
+          : [],
+      ),
+    ),
+  ];
+
+  const [names, postTitles, eventTitles, announcements] =
     await Promise.all([
       getDisplayNames(actorIds),
       readPostTitles(supabase, postIds),
       readEventTitles(supabase, eventIds),
+      readClubAnnouncements(supabase, announcementIds),
     ]);
 
   return known.map((row) => ({
@@ -165,6 +216,11 @@ async function toItems(
     eventTitle: row.event_id
       ? (eventTitles[row.event_id] ?? null)
       : null,
+
+    clubAnnouncementId: row.club_announcement_id,
+    announcementTitle: row.club_announcement_id ? (announcements[row.club_announcement_id]?.title ?? null) : null,
+    clubName: row.club_announcement_id ? (announcements[row.club_announcement_id]?.clubName ?? null) : null,
+    clubSlug: row.club_announcement_id ? (announcements[row.club_announcement_id]?.clubSlug ?? null) : null,
 
     createdAt: row.created_at,
     read: row.read_at !== null,

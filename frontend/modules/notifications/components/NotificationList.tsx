@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, MessageCircle, MessageSquare, Reply, ShieldAlert, type LucideIcon } from "lucide-react";
+import { CalendarClock, Megaphone, MessageCircle, MessageSquare, Reply, ShieldAlert, type LucideIcon } from "lucide-react";
 import { groupNotifications, notificationHref, notificationSentence, notificationWhen } from "../format";
 import type { NotificationItem, NotificationType } from "../types";
 import type { NotificationFeedback } from "./useNotificationActions";
@@ -24,6 +24,7 @@ const ICON: Record<NotificationType, LucideIcon> = {
   comment_reply: Reply,
   content_removed: ShieldAlert,
   event_reminder: CalendarClock,
+  club_announcement: Megaphone,
 };
 
 /**

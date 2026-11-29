@@ -39,8 +39,17 @@ export async function handleClubs(request, response, url, claims) {
   }
   if (url.pathname === "/rest/v1/club_announcements" && request.method === "GET") {
     let rows = announcements.filter((item) => (!eq(url, "club_id") || item.club_id === eq(url, "club_id")) && (!eq(url, "id") || item.id === eq(url, "id")));
+    // SCRUM-304: the notifications ask for several by id, with their club.
+    const ids = url.searchParams.get("id")?.match(/^in\.\((.*)\)$/)?.[1]?.split(",").map((id) => id.replaceAll('"', ""));
+    if (ids) rows = rows.filter((item) => ids.includes(item.id));
     if (eq(url, "status")) rows = rows.filter((item) => item.status === eq(url, "status"));
     if (claims.sub !== REP_ID && claims.sub !== ADMIN_ID) rows = rows.filter((item) => item.status === "published");
+    if (url.searchParams.get("select")?.includes("club:clubs(")) {
+      return json(response, rows.map((item) => {
+        const club = clubFixtures.find((candidate) => candidate.id === item.club_id);
+        return { id: item.id, title: item.title, club: club ? { slug: club.slug, name: club.name } : null };
+      }));
+    }
     return json(response, rows);
   }
   if (url.pathname === "/rest/v1/club_announcements" && request.method === "POST") {
