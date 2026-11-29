@@ -63,9 +63,11 @@ test("the report panel takes focus when opened, closes on Escape and gives focus
   const title = `A11y review ${Date.now()}`;
 
   // One student writes a post; a different student reads it, because authors are not offered Report.
+  // Its own author: the scans post as the default student too, and both browsers'
+  // posts would pass the limit of 3 posts per 5 minutes.
   const author = await browser.newContext({ baseURL });
   const authorPage = await author.newPage();
-  await logIn(authorPage);
+  await logIn(authorPage, "a11y-author@mail.aub.edu");
   await authorPage.goto("/posts/new");
   await authorPage.getByLabel("Title").fill(title);
   await authorPage.getByLabel("Category").selectOption("General");

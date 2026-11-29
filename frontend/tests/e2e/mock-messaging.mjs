@@ -9,6 +9,10 @@ const reads = [];
 const messages = [];
 // SCRUM-304: students whose next send or read-marking fails once, to test the retry.
 const failNext = { send: new Set(), read: new Set() };
+// Students whose mark-reads fail until /test/messaging/fail-clear. The view
+// retries a failed read by itself (tab shown again, list re-rendered), which
+// would use up a one-shot failure before a test could see the alert.
+const failReadsUntilCleared = new Set();
 
 async function readBody(request) {
   let raw = "";
@@ -72,7 +76,13 @@ export async function handleMessaging(request, response, url, { userId, profileN
 
   // ?user=<id>&what=send|read: that student's next send or read-marking fails once (500).
   if (path === "/test/messaging/fail-next" && request.method === "POST") {
-    failNext[params.get("what") === "read" ? "read" : "send"].add(params.get("user"));
+    if (params.get("what") === "read" && params.get("until") === "cleared") failReadsUntilCleared.add(params.get("user"));
+    else failNext[params.get("what") === "read" ? "read" : "send"].add(params.get("user"));
+    return send(response, 200, {}), true;
+  }
+
+  if (path === "/test/messaging/fail-clear" && request.method === "POST") {
+    failReadsUntilCleared.delete(params.get("user"));
     return send(response, 200, {}), true;
   }
 
@@ -142,7 +152,9 @@ export async function handleMessaging(request, response, url, { userId, profileN
 
   if (path === "/rest/v1/conversation_reads" && request.method === "PATCH") {
     const { last_read_at: readAt } = await readBody(request);
-    if (failNext.read.delete(userId)) return send(response, 500, { code: "XX000", message: "test failure" }), true;
+    if (failReadsUntilCleared.has(userId) || failNext.read.delete(userId)) {
+      return send(response, 500, { code: "XX000", message: "test failure" }), true;
+    }
     const notBefore = params.get("last_read_at")?.replace(/^lt\./, "");
     for (const row of reads) {
       if (

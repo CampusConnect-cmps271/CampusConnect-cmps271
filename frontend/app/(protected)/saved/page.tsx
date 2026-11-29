@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
 import Link from "next/link";
 import { requireUser } from "@/modules/auth";
+import { MessageButton } from "@/modules/messaging";
+import { getDisplayNames } from "@/modules/profiles";
 import SaveButton from "../posts/[id]/save-button";
 import { createClient } from "@/lib/supabase/server";
 import { log } from "@/modules/logging";
@@ -12,6 +14,7 @@ export const metadata: Metadata = {
 
 type SavedPost = {
   id: string;
+  author_id: string;
   title: string;
   body: string;
   category: string;
@@ -60,7 +63,7 @@ export default async function SavedPage() {
 
   const { data, error } = await supabase
     .from("saved_posts")
-    .select("created_at, posts!inner(id, title, body, category, created_at)")
+    .select("created_at, posts!inner(id, author_id, title, body, category, created_at)")
     .eq("user_id", user.id)
     .eq("posts.status", "published")
     .order("created_at", { ascending: false });
@@ -74,6 +77,9 @@ export default async function SavedPage() {
     const post = Array.isArray(row.posts) ? row.posts[0] : row.posts;
     return post ? [post] : [];
   });
+
+  // SCRUM-305: who wrote each post, for its Message button.
+  const authorNames = await getDisplayNames(saved.map((post) => post.author_id));
 
   const { data: eventRows, error: eventError } = await supabase
     .from("saved_events")
@@ -156,8 +162,9 @@ export default async function SavedPage() {
                 {post.body}
               </p>
 
-              <div className="mt-4">
+              <div className="mt-4 flex flex-wrap items-center gap-3">
                 <SaveButton postId={post.id} initiallySaved variant="remove" />
+                <MessageButton studentId={post.author_id} studentName={authorNames[post.author_id] ?? "CampusConnect student"} compact />
               </div>
             </li>
           ))}

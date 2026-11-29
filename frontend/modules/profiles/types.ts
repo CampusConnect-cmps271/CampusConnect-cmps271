@@ -9,6 +9,12 @@ export type Profile = {
   pinnedPostId: string | null;
 };
 
+/**
+ * What a list says about a student next to something they posted: fields the
+ * public profile page already shows, never anything else.
+ */
+export type ProfilePreview = Pick<Profile, "id" | "fullName" | "major" | "graduationYear" | "interests">;
+
 /** A pinned post, shaped for the card at the top of a profile. */
 export type PinnedPost = {
   id: string;

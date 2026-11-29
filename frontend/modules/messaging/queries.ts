@@ -23,6 +23,22 @@ type InboxRow = {
   unread_count?: number | null;
 };
 
+/**
+ * Whether a student is suspended right now, so their Message button can be
+ * left out: the database refuses messages to and from them anyway
+ * (20261129193000_suspended_students_hidden.sql). A failed check leaves the
+ * button in, since the database still has the final say. Memoised per request.
+ */
+export const isStudentSuspended = cache(async (studentId: string): Promise<boolean> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("is_user_suspended", { target: studentId });
+  if (error) {
+    log.error("messaging.suspension_check.failure", { studentId, code: error.code ?? null });
+    return false;
+  }
+  return data === true;
+});
+
 /** Where a page of older messages starts: just before this message. */
 export type MessageCursor = { createdAt: string; id: string };
 

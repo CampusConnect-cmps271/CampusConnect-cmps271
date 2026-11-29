@@ -1,22 +1,36 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deletePost } from "@/modules/posts/client";
 
 type DeletePostButtonProps = {
   postId: string;
+  /** Where to go once it is deleted; the feed unless the page says otherwise. */
+  afterDelete?: string;
 };
 
 export default function DeletePostButton({
   postId,
+  afterDelete = "/home",
 }: DeletePostButtonProps) {
   const router = useRouter();
 
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+
+  // The dialog takes focus on its safe choice, Cancel; closing it gives
+  // focus back to Delete post, so a keyboard user is never left behind it.
+  useEffect(() => {
+    if (confirming) cancelRef.current?.focus();
+    else if (wasConfirming.current) openerRef.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
 
   async function handleDelete() {
     if (deleting) return;
@@ -33,7 +47,7 @@ export default function DeletePostButton({
         return;
       }
 
-      router.push("/home");
+      router.push(afterDelete);
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
@@ -44,12 +58,13 @@ export default function DeletePostButton({
   return (
     <>
       <button
+        ref={openerRef}
         type="button"
         onClick={() => {
           setError("");
           setConfirming(true);
         }}
-        className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+        className="min-h-11 rounded-lg bg-[var(--danger)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
       >
         Delete post
       </button>
@@ -59,6 +74,9 @@ export default function DeletePostButton({
           <div
             role="alertdialog"
             aria-modal="true"
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && !deleting) setConfirming(false);
+            }}
             aria-labelledby="delete-post-title"
             aria-describedby="delete-post-description"
             className="w-full max-w-md rounded-xl border border-[var(--border)] bg-white p-6 shadow-xl"
@@ -89,10 +107,11 @@ export default function DeletePostButton({
 
             <div className="mt-6 flex justify-end gap-3">
               <button
+                ref={cancelRef}
                 type="button"
                 disabled={deleting}
                 onClick={() => setConfirming(false)}
-                className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm text-[var(--ink-soft)] hover:bg-[var(--maroon-50)] disabled:opacity-50"
+                className="min-h-11 rounded-lg border border-[var(--border)] px-4 py-2 text-sm text-[var(--ink-soft)] hover:bg-[var(--maroon-50)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -101,9 +120,10 @@ export default function DeletePostButton({
                 type="button"
                 disabled={deleting}
                 onClick={handleDelete}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                aria-busy={deleting || undefined}
+                className="min-h-11 rounded-lg bg-[var(--danger)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-50"
               >
-                {deleting ? "Deleting..." : "Yes, delete"}
+                {deleting ? "Deleting…" : "Yes, delete"}
               </button>
             </div>
           </div>

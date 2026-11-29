@@ -40,6 +40,9 @@ const profileAccounts = {
   "polish-hala@mail.aub.edu": "00000000-0000-4000-8000-0000000000e1",
   "polish-yara@mail.aub.edu": "00000000-0000-4000-8000-0000000000e2",
   "polish-ziad@mail.aub.edu": "00000000-0000-4000-8000-0000000000e3",
+  // The a11y keyboard check's author, so its posts don't count against the
+  // default student's 3 posts per 5 minutes, which the a11y scans also use.
+  "a11y-author@mail.aub.edu": "00000000-0000-4000-8000-0000000000f8",
   // SP2-46/52: isolated students for course-review and reporting tests.
   "reviews-journey@mail.aub.edu": "00000000-0000-4000-8000-000000000106",
   "reviews-validation@mail.aub.edu": "00000000-0000-4000-8000-000000000107",
@@ -91,9 +94,18 @@ for (const [id, fullName] of [
   ["00000000-0000-4000-8000-0000000000e1", "Hala Mansour"],
   ["00000000-0000-4000-8000-0000000000e2", "Yara Khoury"],
   ["00000000-0000-4000-8000-0000000000e3", "Ziad Tamer"],
+  // SCRUM-305: a suspended student, whose profile shows no Message button.
+  ["00000000-0000-4000-8000-0000000000f9", "Rana Saab"],
 ]) {
   profiles.set(id, { id, full_name: fullName, major: null, graduation_year: null, bio: null, interests: [], pinned_post_id: null });
 }
+// SCRUM-305: the SkillSwap students' public profiles, for the card preview.
+Object.assign(profiles.get("00000000-0000-4000-8000-00000000000c"), {
+  major: "Computer Science", graduation_year: 2027, interests: ["Python", "Chess", "Oud", "Hiking"],
+});
+Object.assign(profiles.get("00000000-0000-4000-8000-00000000000d"), {
+  major: "Biology", graduation_year: 2028, interests: ["French"],
+});
 let roleLookups = 0;
 let resends = 0;
 // Test-only state, isolated by email so parallel recovery cases cannot affect
@@ -254,7 +266,7 @@ createServer(async (request, response) => {
     // never alter the existing feed/profile test datasets.
     const candidates = url.searchParams.get("id")?.startsWith("eq.f143") ? postSearchFixtures : [pinnedPost];
     const found = candidates.filter((post) => ["id", "author_id", "status"].every((key) => matches(key, post[key])));
-    return response.end(JSON.stringify([...found, ...matchingPosts(url.searchParams), ...matchingSkillSwapPosts(url.searchParams)]));
+    return response.end(JSON.stringify([...found, ...matchingPosts(url.searchParams), ...matchingSkillSwapPosts(url.searchParams, bearerClaims(request).sub)]));
   }
   if (path === "/rest/v1/app_logs" && request.method === "POST") {
     response.statusCode = 201;
@@ -266,6 +278,13 @@ createServer(async (request, response) => {
       { event: "api.request.completed", context: { endpoint: "/api/electives/recommendations", method: "POST", status: 200, duration_ms: 1200, slow: true, database: { calls: 2, duration_ms: 400, slow_queries: [{ operation: "rpc/elective_candidate_page", method: "POST", status: 200, duration_ms: 350 }] } } },
       { event: "api.request.completed", context: { endpoint: "/api/electives/recommendations", method: "POST", status: 503, duration_ms: 2000, slow: true } },
     ]));
+  }
+  // SCRUM-305: is_user_suspended(target), true only for the suspended fixture.
+  if (path === "/rest/v1/rpc/is_user_suspended" && request.method === "POST") {
+    let raw = "";
+    for await (const chunk of request) raw += chunk;
+    const { target } = raw ? JSON.parse(raw) : {};
+    return response.end(JSON.stringify(target === "00000000-0000-4000-8000-0000000000f9"));
   }
   if (path === "/rest/v1/rpc/current_suspension" && request.method === "POST") {
     // Verified browser-test users are active. Keep this explicit because the

@@ -94,7 +94,7 @@ describe("startConversation", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it.each(["22023", "P0002"])("explains a rejection from the database (%s)", async (code) => {
+  it.each(["22023", "P0002", "42501"])("explains a rejection from the database (%s)", async (code) => {
     mocks.rpc.mockResolvedValue({ data: null, error: { code } });
 
     expect(await startConversation(otherId)).toEqual({ error: "You can't message this student." });

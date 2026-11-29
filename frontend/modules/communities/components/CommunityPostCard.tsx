@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MessageButton } from "@/modules/messaging";
 import type { CommunityPost } from "../types";
 import { CARD, FOCUS, formatDate, plural } from "./styles";
 
@@ -26,9 +27,13 @@ export function CommunityPostCard({ post }: { post: CommunityPost }) {
         </Link>
       </h3>
       <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm text-[var(--ink-soft)]">{post.body}</p>
-      <p className="text-xs text-[var(--ink-soft)]">
-        {plural(post.upvoteCount, "upvote")} · {plural(post.commentCount, "comment")}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-[var(--ink-soft)]">
+          {plural(post.upvoteCount, "upvote")} · {plural(post.commentCount, "comment")}
+        </p>
+        {/* SCRUM-305: message the author straight from the card; hidden on your own. */}
+        <MessageButton studentId={post.authorId} studentName={post.authorName ?? "CampusConnect student"} compact />
+      </div>
     </article>
   );
 }

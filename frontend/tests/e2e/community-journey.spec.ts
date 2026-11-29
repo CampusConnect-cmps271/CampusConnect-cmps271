@@ -155,6 +155,29 @@ test.describe("student journey", () => {
     await expect(page.getByText("You haven't saved any posts yet.")).toBeVisible();
   });
 
+  test("another student messages the author straight from the feed and Saved, but not on their own card", async ({ page, browser }) => {
+    // SCRUM-305: every post list has Message, hidden on your own posts.
+    await page.goto("/home");
+    await expect(page.getByRole("article").filter({ hasText: title }).getByRole("button", { name: /^Message/ })).toHaveCount(0);
+
+    const reader = await browser.newPage();
+    await reader.goto("/login");
+    await reader.getByLabel("University email", { exact: true }).fill("skillswap-dana@mail.aub.edu");
+    await reader.getByLabel("Password", { exact: true }).fill("test-verified-password");
+    await reader.getByRole("button", { name: "Log in", exact: true }).click();
+    await expect(reader).toHaveURL(/\/home$/, { timeout: 20_000 });
+
+    const card = reader.getByRole("article").filter({ hasText: title });
+    await expect(card.getByRole("button", { name: /^Message / })).toBeVisible();
+
+    await card.getByRole("link", { name: title }).click();
+    await reader.getByRole("button", { name: "☆ Save" }).click();
+    await expect(reader.getByRole("button", { name: "★ Saved" })).toHaveAttribute("aria-pressed", "true");
+    await reader.goto("/saved");
+    await expect(reader.getByRole("listitem").filter({ hasText: title }).getByRole("button", { name: /^Message / })).toBeVisible();
+    await reader.close();
+  });
+
   test("a post that does not exist shows not found", async ({ page }) => {
     const response = await page.goto("/posts/00000000-0000-4000-8000-0000000000ff");
     expect(response?.status()).toBe(404);

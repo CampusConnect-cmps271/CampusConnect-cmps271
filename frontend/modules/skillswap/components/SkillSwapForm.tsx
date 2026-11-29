@@ -1,16 +1,19 @@
 "use client";
 
-import { useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import type { SkillSwapFormState } from "../actions";
 import {
   MEETING_METHOD_OPTIONS,
   MEETING_METHODS,
+  readSkillSwapForm,
   SKILLSWAP_LIMITS,
   validateSkillSwapForm,
   type SkillSwapFieldErrors,
   type SkillSwapFormValues,
 } from "../schema";
+import { CHOICE, FIELD, FOCUS, PRIMARY_BUTTON } from "./styles";
 
 type SkillSwapFormProps = {
   /** createSkillSwapPost, or updateSkillSwapPost bound to the post's id. */
@@ -21,12 +24,16 @@ type SkillSwapFormProps = {
   cancelHref: string;
 };
 
-const FIELD_CLASS =
-  "w-full rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-soft)] focus:border-[var(--maroon)] focus:outline-none focus:ring-2 focus:ring-[var(--maroon-200)] aria-[invalid=true]:border-[var(--danger)]";
-
 const LABEL_CLASS = "block text-sm font-semibold text-[var(--ink)]";
 
-/** The SkillSwap template: two boxes, meeting method, availability, details. */
+/** Said when the save never reached the server; what was typed stays. */
+const UNREACHABLE = "We couldn't reach CampusConnect. Check your connection and try again.";
+
+/**
+ * The SkillSwap template: two boxes, meeting method, availability, details.
+ * Nothing typed is lost: a refusal, a failure or a dropped connection keeps
+ * the form as it was, and focus goes to the first field to fix.
+ */
 export function SkillSwapForm({
   action,
   initialValues,
@@ -34,9 +41,23 @@ export function SkillSwapForm({
   pendingLabel,
   cancelHref,
 }: SkillSwapFormProps) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  // A save that never reached the server (offline, timed out) returns the
+  // typed values like any other failure. Redirects after a save still go.
+  async function save(previous: SkillSwapFormState, formData: FormData): Promise<SkillSwapFormState> {
+    try {
+      return await action(previous, formData);
+    } catch (error) {
+      unstable_rethrow(error);
+      return { values: readSkillSwapForm(formData), error: UNREACHABLE };
+    }
+  }
+
+  const [state, formAction, pending] = useActionState(save, undefined);
   const [values, setValues] = useState(initialValues);
   const [clientErrors, setClientErrors] = useState<SkillSwapFieldErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  // Bumped when field errors appear, to move focus to the first one.
+  const [focusRequest, setFocusRequest] = useState(0);
 
   // A failed save returns what was typed; show it and its errors.
   const [returned, setReturned] = useState(state);
@@ -44,7 +65,13 @@ export function SkillSwapForm({
     setReturned(state);
     if (state?.values) setValues(state.values);
     setClientErrors({});
+    if (state?.errors && Object.keys(state.errors).length > 0) setFocusRequest((request) => request + 1);
   }
+
+  useEffect(() => {
+    if (focusRequest === 0) return;
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [focusRequest]);
 
   const errors: SkillSwapFieldErrors = { ...state?.errors, ...clientErrors };
 
@@ -53,18 +80,24 @@ export function SkillSwapForm({
     if (clientErrors[field]) setClientErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  // Submitted here rather than by React's own form action, because React
+  // resets a form after its action runs, and the reset unchecks the meeting
+  // method a failed save should keep. `action` stays for no-JS submits.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     const result = validateSkillSwapForm(values);
-    if (result.success) {
-      setClientErrors({});
+    if (!result.success) {
+      setClientErrors(result.errors);
+      setFocusRequest((request) => request + 1);
       return;
     }
-    event.preventDefault();
-    setClientErrors(result.errors);
+    setClientErrors({});
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
   }
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+    <form ref={formRef} action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <SkillBox
           id="canTeach"
@@ -90,17 +123,14 @@ export function SkillSwapForm({
         <legend className={LABEL_CLASS}>Meeting method</legend>
         <div className="mt-2 flex flex-wrap gap-3">
           {MEETING_METHODS.map((method) => (
-            <label
-              key={method}
-              className="flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)] has-[:checked]:border-[var(--maroon)] has-[:checked]:bg-[var(--maroon-50)]"
-            >
+            <label key={method} className={CHOICE}>
               <input
                 type="radio"
                 name="meetingMethod"
                 value={method}
                 checked={values.meetingMethod === method}
                 onChange={() => update("meetingMethod", method)}
-                className="accent-[var(--maroon)]"
+                className="size-4 accent-[var(--maroon)]"
               />
               {MEETING_METHOD_OPTIONS[method]}
             </label>
@@ -121,7 +151,7 @@ export function SkillSwapForm({
           placeholder="e.g. Weekday evenings, Saturday mornings"
           aria-invalid={Boolean(errors.availability) || undefined}
           aria-describedby={errors.availability ? "availability-error" : undefined}
-          className={FIELD_CLASS}
+          className={FIELD}
         />
         <FieldError id="availability-error" message={errors.availability} />
       </div>
@@ -139,27 +169,26 @@ export function SkillSwapForm({
           placeholder="Your level, what a session could look like, where you'd like to meet…"
           aria-invalid={Boolean(errors.details) || undefined}
           aria-describedby={`details-count${errors.details ? " details-error" : ""}`}
-          className={`${FIELD_CLASS} resize-y`}
+          className={`${FIELD} resize-y`}
         />
         <Counter id="details-count" length={values.details.trim().length} max={SKILLSWAP_LIMITS.details} />
         <FieldError id="details-error" message={errors.details} />
       </div>
 
       {state?.error ? (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-[var(--danger)]">
+        <p role="alert" className="rounded-lg border border-[var(--danger-100)] bg-[var(--danger-50)] px-3 py-2 text-sm text-[var(--danger)]">
           {state.error}
         </p>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-lg bg-[var(--maroon)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
-        >
+        <button type="submit" disabled={pending} aria-busy={pending || undefined} className={`${PRIMARY_BUTTON} px-5`}>
           {pending ? pendingLabel : submitLabel}
         </button>
-        <Link href={cancelHref} className="text-sm font-medium text-[var(--ink-soft)] hover:underline">
+        <Link
+          href={cancelHref}
+          className={`inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-[var(--ink-soft)] hover:underline ${FOCUS}`}
+        >
           Cancel
         </Link>
       </div>
@@ -179,7 +208,7 @@ type SkillBoxProps = {
 
 function SkillBox({ id, label, placeholder, value, max, error, onChange }: SkillBoxProps) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-[var(--border)] bg-white p-4 shadow-sm">
+    <div className="flex flex-col gap-1 rounded-xl border border-[var(--border)] bg-white p-4 shadow-[var(--shadow-sm)]">
       <label htmlFor={id} className="text-base font-semibold text-[var(--ink)]">
         {label}
       </label>
@@ -192,7 +221,7 @@ function SkillBox({ id, label, placeholder, value, max, error, onChange }: Skill
         placeholder={placeholder}
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={`${id}-count${error ? ` ${id}-error` : ""}`}
-        className={`${FIELD_CLASS} resize-y`}
+        className={`${FIELD} resize-y`}
       />
       <Counter id={`${id}-count`} length={value.trim().length} max={max} />
       <FieldError id={`${id}-error`} message={error} />
