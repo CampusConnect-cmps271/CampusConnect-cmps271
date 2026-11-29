@@ -8,7 +8,7 @@
 .field { min-width: 0; }
 .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
 .row { display: flex; gap: 8px; align-items: stretch; }
-.field input { flex: 0 1 340px; width: 100%; min-width: 0; background: var(--white); color: var(--ink); padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; }
+.field input { flex: 1; width: 100%; min-width: 0; background: var(--white); color: var(--ink); padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; }
 .field input:focus { outline: none; border-color: var(--maroon); box-shadow: 0 0 0 4px var(--maroon-100); }
 .hint { font-size: 12px; line-height: 1.8; color: var(--ink-soft); margin-top: 10px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 16px; font-size: 14px; }
