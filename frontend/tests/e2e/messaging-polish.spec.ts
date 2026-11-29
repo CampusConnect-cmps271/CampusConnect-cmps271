@@ -241,11 +241,14 @@ test("a failed send keeps the text and says Couldn't send, and Try again sends i
 test("failed mark-reads say so, and Try again works", async ({ page, request }, testInfo) => {
   await logIn(page, yara.email);
 
-  // Opening the conversation fails to mark it read; the message offers Try again.
-  await request.post(`${MOCK}/test/messaging/fail-next?user=${yara.id}&what=read`);
+  // Opening the conversation fails to mark it read; the message offers Try
+  // again. The reads keep failing until cleared, because the view also
+  // retries by itself and would otherwise clear the alert before it is seen.
+  await request.post(`${MOCK}/test/messaging/fail-next?user=${yara.id}&what=read&until=cleared`);
   await page.goto(conversationPath);
   const readAlert = page.getByRole("alert").filter({ hasText: "Couldn't mark this conversation as read." });
   await expect(readAlert).toBeVisible({ timeout: 20_000 });
+  await request.post(`${MOCK}/test/messaging/fail-clear?user=${yara.id}`);
   await readAlert.getByRole("button", { name: "Try again" }).click();
   await expect(readAlert).toHaveCount(0);
 
