@@ -8,6 +8,7 @@ import {
   getFeedPosts,
   POSTS_PER_PAGE,
 } from "@/modules/posts/feed";
+import { FeedFilters } from "@/modules/posts/FeedFilters";
 import { PostSearchForm } from "@/modules/posts/PostSearchForm";
 
 export const metadata: Metadata = {
@@ -81,6 +82,12 @@ export default async function HomePage({
           </h2>
 
           <div className="flex items-center gap-3">
+            <FeedFilters
+              categories={validCategories}
+              selectedCategory={selectedCategory}
+              sort={sort}
+            />
+
             <Link
               href="/saved"
               aria-label="Saved posts"
@@ -101,65 +108,9 @@ export default async function HomePage({
           </div>
         </div>
 
-        <PostSearchForm />
-
-        <form
-          action="/home"
-          className="flex flex-wrap gap-3"
-        >
-          <label
-            className="sr-only"
-            htmlFor="category"
-          >
-            Filter by category
-          </label>
-
-          <select
-            id="category"
-            name="category"
-            defaultValue={selectedCategory}
-            className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)]"
-          >
-            <option value="">
-              All categories
-            </option>
-
-            {validCategories.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-
-          <label
-            className="sr-only"
-            htmlFor="sort"
-          >
-            Sort posts
-          </label>
-
-          <select
-            id="sort"
-            name="sort"
-            defaultValue={sort}
-            className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)]"
-          >
-            <option value="newest">
-              Newest
-            </option>
-
-            <option value="top">
-              Top
-            </option>
-          </select>
-
-          <button
-            type="submit"
-            className="rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-medium text-white"
-          >
-            Apply
-          </button>
-        </form>
+        <div className="mx-auto w-full max-w-2xl">
+          <PostSearchForm />
+        </div>
       </section>
 
       {posts.length === 0 ? (
