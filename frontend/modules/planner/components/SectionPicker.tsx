@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { chooseSections } from "../actions";
 import { linkedPrompt, sectionCountLabel, type SectionOption, type SessionLine } from "../sections";
 import type { ImportedSemester, PlannedCourse } from "../types";
-import { useHydrated } from "./FormBits";
+import { PRIMARY_BUTTON, SECONDARY_BUTTON, useHydrated } from "./FormBits";
 
 type SectionPickerProps = {
   planId: string;
@@ -46,11 +46,16 @@ export function SectionPicker({ planId, planned, semester, options, chosen, type
   const [selected, setSelected] = useState(initial);
   const headingId = `section-picker-${planned.plan_course_id}`;
   const statusId = `${headingId}-status`;
+  // Opened by a link or right after adding the course: move focus here, so the next Tab is a section.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3 rounded-lg border border-[var(--maroon)] bg-[var(--maroon-50)] p-3">
       <div>
-        <h4 id={headingId} className="text-sm font-semibold text-[var(--ink)]">
+        <h4 id={headingId} ref={heading} tabIndex={-1} className="text-sm font-semibold text-[var(--ink)] focus:outline-none">
           Choose a section of {planned.code}
         </h4>
         <p className="text-xs text-[var(--ink-soft)]">
@@ -83,7 +88,7 @@ export function SectionPicker({ planId, planned, semester, options, chosen, type
                     value={option.crn}
                     checked={selected === option.crn}
                     onChange={() => setSelected(option.crn)}
-                    className="mt-1"
+                    className="mt-1 h-5 w-5 shrink-0 accent-[var(--maroon)]"
                   />
                   <div className="min-w-0 flex-1">
                     <label htmlFor={inputId} className="text-sm font-medium text-[var(--ink)]">
@@ -162,17 +167,10 @@ export function SectionPicker({ planId, planned, semester, options, chosen, type
         </fieldset>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-md bg-[var(--maroon)] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
-          >
+          <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
             {pending ? "Saving…" : "Use this section"}
           </button>
-          <Link
-            href={`/planner/${planId}#course-${planned.plan_course_id}`}
-            className="rounded-md border border-[var(--border)] bg-white px-3 py-1.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--maroon)]"
-          >
+          <Link href={`/planner/${planId}#course-${planned.plan_course_id}`} className={`inline-flex items-center ${SECONDARY_BUTTON}`}>
             Cancel
           </Link>
           <p id={statusId} role="status" aria-live="polite" className="text-sm text-[var(--danger)]">
