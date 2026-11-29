@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   badgeText,
   bellLabel,
-  formatNotificationTime,
+  groupNotifications,
+  markedReadText,
   notificationHref,
   notificationSentence,
+  notificationWhen,
   TITLE_LENGTH,
 } from "./format";
 
@@ -14,6 +16,7 @@ const base = {
   postTitle: "Study group tonight",
   conversationId: "00000000-0000-4000-8000-0000000000c1",
   postId: "00000000-0000-4000-8000-0000000000a1",
+  commentId: null as string | null,
 };
 
 describe("notificationSentence", () => {
@@ -86,7 +89,14 @@ describe("notificationHref", () => {
     expect(notificationHref({ ...base, type: "message" })).toBe(`/messages/${base.conversationId}`);
   });
 
-  it("opens the post's comments for a comment or a reply", () => {
+  it("opens the exact comment or reply on its post", () => {
+    const commentId = "00000000-0000-4000-8000-0000000000d1";
+    for (const type of ["post_comment", "comment_reply"] as const) {
+      expect(notificationHref({ ...base, type, commentId })).toBe(`/posts/${base.postId}#comment-${commentId}`);
+    }
+  });
+
+  it("falls back to the post's comments when the comment is unknown", () => {
     for (const type of ["post_comment", "comment_reply"] as const) {
       expect(notificationHref({ ...base, type })).toBe(`/posts/${base.postId}#comments-heading`);
     }
@@ -99,8 +109,32 @@ describe("notificationHref", () => {
   });
 });
 
-describe("formatNotificationTime", () => {
-  it("shows the date and time in the campus time zone", () => {
-    expect(formatNotificationTime("2026-10-18T11:05:00Z")).toBe("Oct 18, 2:05 PM");
+// Also runs under TZ=UTC and TZ=Asia/Beirut (vitest.config.mts). 29 Nov 2026 is UTC+2 in Beirut.
+const now = new Date("2026-11-29T12:00:00Z");
+
+describe("notificationWhen and groupNotifications", () => {
+  it("says when in Beirut time", () => {
+    expect(notificationWhen("2026-11-29T07:15:00Z", now)).toBe("09:15");
+    expect(notificationWhen("2026-11-28T16:00:00Z", now)).toBe("Yesterday, 18:00");
+    expect(notificationWhen("2026-10-18T11:05:00Z", now)).toBe("18 Oct, 14:05");
+  });
+
+  it("groups newest-first items into Today and Earlier by the Beirut day", () => {
+    const items = [
+      { id: "a", createdAt: "2026-11-29T09:00:00Z" },
+      { id: "b", createdAt: "2026-11-28T22:30:00Z" }, // 00:30 on the 29th in Beirut
+      { id: "c", createdAt: "2026-11-28T21:30:00Z" }, // 23:30 on the 28th
+    ];
+    expect(groupNotifications(items, now).map((group) => [group.label, group.items.map((item) => item.id)])).toEqual([
+      ["Today", ["a", "b"]],
+      ["Earlier", ["c"]],
+    ]);
+    expect(groupNotifications(items.slice(2), now).map((group) => group.label)).toEqual(["Earlier"]);
+    expect(groupNotifications([], now)).toEqual([]);
+  });
+
+  it("confirms what Mark all as read did", () => {
+    expect(markedReadText(3)).toBe("Marked 3 notifications as read.");
+    expect(markedReadText(1)).toBe("Marked 1 notification as read.");
   });
 });

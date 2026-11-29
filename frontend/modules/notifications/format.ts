@@ -1,3 +1,4 @@
+import { campusDaysAgo, formatWhen } from "@/lib/campus-time";
 
 import type { NotificationItem } from "./types";
 
@@ -78,11 +79,15 @@ export function bellLabel(count: number): string {
   return `Notifications, ${Math.floor(count)} unread`;
 }
 
-/** Link to the relevant content for each notification. */
+/**
+ * Where a notification leads: the conversation, the exact comment or reply
+ * on its post (the post's comments when the comment is unknown), the event,
+ * or the removal notice.
+ */
 export function notificationHref(
   item: Pick<
     NotificationItem,
-    "id" | "type" | "conversationId" | "postId"
+    "id" | "type" | "conversationId" | "postId" | "commentId"
   > & Pick<NotificationItem, "eventId">,
 ): string {
   switch (item.type) {
@@ -93,9 +98,8 @@ export function notificationHref(
 
     case "post_comment":
     case "comment_reply":
-      return item.postId
-        ? `/posts/${item.postId}#${COMMENTS_ANCHOR}`
-        : "/notifications";
+      if (!item.postId) return "/notifications";
+      return `/posts/${item.postId}#${item.commentId ? `comment-${item.commentId}` : COMMENTS_ANCHOR}`;
 
     case "content_removed":
       return `/notifications?removed=${item.id}`;
@@ -107,15 +111,25 @@ export function notificationHref(
   }
 }
 
-/** Display notification timestamps in Beirut time. */
-export function formatNotificationTime(
-  isoDate: string,
-): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Beirut",
-  }).format(new Date(isoDate));
+/** When it happened, in Beirut: "09:15" today, "Yesterday, 18:00", "3 Nov, 10:00". */
+export function notificationWhen(createdAt: string, now: Date): string {
+  return formatWhen(createdAt, now);
+}
+
+/** Newest first, split into Today and Earlier (Beirut days); empty groups are left out. */
+export function groupNotifications<T extends Pick<NotificationItem, "createdAt">>(
+  items: readonly T[],
+  now: Date,
+): { label: "Today" | "Earlier"; items: T[] }[] {
+  const today = items.filter((item) => campusDaysAgo(item.createdAt, now) === 0);
+  const earlier = items.filter((item) => campusDaysAgo(item.createdAt, now) > 0);
+  return [
+    { label: "Today" as const, items: today },
+    { label: "Earlier" as const, items: earlier },
+  ].filter((group) => group.items.length > 0);
+}
+
+/** What "Mark all as read" did: "Marked 3 notifications as read." */
+export function markedReadText(count: number): string {
+  return `Marked ${count} ${count === 1 ? "notification" : "notifications"} as read.`;
 }
