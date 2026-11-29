@@ -7,7 +7,7 @@ import {
   getFeedPosts,
   POSTS_PER_PAGE,
 } from "@/modules/posts/feed";
-import { PostSearchForm } from "@/modules/posts/PostSearchForm";
+import { FeedControls } from "@/modules/posts/FeedControls";
 
 export const metadata: Metadata = {
   title: "Home · CampusConnect",
@@ -24,7 +24,7 @@ type HomePageProps = {
 export default async function HomePage({
   searchParams,
 }: HomePageProps) {
-  const user = await requireUser();
+  await requireUser();
   const params = await searchParams;
 
   const page = Math.max(
@@ -73,22 +73,16 @@ export default async function HomePage({
   return (
     <AppShell>
 <main className="flex w-full flex-1 flex-col gap-8 px-5 py-8 sm:px-8 lg:px-12">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Welcome, {user.name}
-        </h1>
-      </header>
-
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-xl font-semibold">
-            Campus Feed
-          </h2>
+          <h1 className="text-xl font-semibold">
+            Campus feed
+          </h1>
 
           <div className="flex items-center gap-3">
             <Link
               href="/saved"
-              className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium"
+              className="rounded-lg border border-[var(--maroon)] px-4 py-2 text-sm font-medium text-[var(--maroon)] hover:bg-[var(--maroon-50)]"
             >
               Saved
             </Link>
@@ -102,65 +96,11 @@ export default async function HomePage({
           </div>
         </div>
 
-        <PostSearchForm />
-
-        <form
-          action="/home"
-          className="flex flex-wrap gap-3"
-        >
-          <label
-            className="sr-only"
-            htmlFor="category"
-          >
-            Filter by category
-          </label>
-
-          <select
-            id="category"
-            name="category"
-            defaultValue={selectedCategory}
-            className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)]"
-          >
-            <option value="">
-              All categories
-            </option>
-
-            {validCategories.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-
-          <label
-            className="sr-only"
-            htmlFor="sort"
-          >
-            Sort posts
-          </label>
-
-          <select
-            id="sort"
-            name="sort"
-            defaultValue={sort}
-            className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)]"
-          >
-            <option value="newest">
-              Newest
-            </option>
-
-            <option value="top">
-              Top
-            </option>
-          </select>
-
-          <button
-            type="submit"
-            className="rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-medium text-white"
-          >
-            Apply
-          </button>
-        </form>
+        <FeedControls
+          categories={validCategories}
+          selectedCategory={selectedCategory}
+          sort={sort}
+        />
       </section>
 
       {posts.length === 0 ? (
@@ -177,11 +117,11 @@ export default async function HomePage({
               className="flex flex-col rounded-xl border border-[var(--border)] p-5"
             >
               <div className="mb-3 flex items-center justify-between gap-3">
-                <span className="rounded-full bg-[var(--maroon-100)] px-3 py-1 text-xs font-medium text-[var(--maroon)]">
+                <span className="rounded-full bg-[var(--maroon-100)] px-3 py-1 text-sm font-medium text-[var(--maroon)]">
                   {post.category}
                 </span>
 
-                <time className="text-xs text-[var(--ink-soft)]">
+                <time className="text-sm text-[var(--ink-soft)]">
                   {new Date(
                     post.created_at
                   ).toLocaleDateString("en-US", { timeZone: "Asia/Beirut" })}
@@ -194,11 +134,11 @@ export default async function HomePage({
                 </h3>
               </Link>
 
-              <p className="line-clamp-3 whitespace-pre-wrap text-sm opacity-80">
+              <p className="line-clamp-3 whitespace-pre-wrap text-sm text-[var(--ink)]">
                 {post.body}
               </p>
 
-              <div className="mt-auto flex gap-4 pt-4 text-xs text-[var(--ink-soft)]">
+              <div className="mt-auto flex gap-4 pt-4 text-sm text-[var(--ink-soft)]">
                 <span>
                   {post.upvote_count} upvotes
                 </span>
@@ -224,7 +164,7 @@ export default async function HomePage({
           <span />
         )}
 
-        <span className="text-sm opacity-70">
+        <span className="text-sm text-[var(--ink-soft)]">
           Page {page}
         </span>
 
@@ -238,7 +178,7 @@ export default async function HomePage({
         )}
       </nav>
 
-      <p className="text-xs opacity-60">
+      <p className="text-sm text-[var(--ink-soft)]">
         Showing up to {POSTS_PER_PAGE} posts per page.
       </p>
     </main>

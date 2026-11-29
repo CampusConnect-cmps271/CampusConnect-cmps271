@@ -13,13 +13,13 @@
   --yellow-200: #fde68a;
   --yellow-400: #f4c542;
   --ink: #2b1a20;
-  --ink-soft: #5e4c53;
+  --ink-soft: #4a3a40;
   --border: #ead9de;
   --success: #1d7a43;
   --danger: #b3261e;
 
-  --font-heading: var(--font-montserrat), 'Segoe UI', system-ui, sans-serif;
-  --font-body: var(--font-lora), Georgia, 'Times New Roman', serif;
+  --font-heading: var(--font-montserrat), var(--font-plex-arabic), 'Segoe UI', system-ui, sans-serif;
+  --font-body: var(--font-inter), var(--font-plex-arabic), 'Segoe UI', system-ui, sans-serif;
 
   --radius: 14px;
   --shadow-sm: 0 1px 2px rgba(63, 13, 28, 0.06), 0 2px 8px rgba(63, 13, 28, 0.05);
@@ -83,6 +83,13 @@ html {
     color: var(--ink);
     line-height: 1.2;
     margin: 0;
+  }
+
+  .cc-page input,
+  .cc-page select,
+  .cc-page textarea,
+  .cc-page button {
+    font-family: inherit;
   }
 
   .cc-page a {
@@ -1223,4 +1230,29 @@ html {
   outline: none;
   border-color: var(--maroon);
   box-shadow: 0 0 0 4px var(--maroon-100);
+}
+
+/* ---------- Home feed controls ---------- */
+.feed-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.feed-controls .feed-search {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.feed-controls input,
+.feed-controls select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 16px;
+}
+
+.feed-controls select {
+  width: auto;
+  flex: 0 0 auto;
 }

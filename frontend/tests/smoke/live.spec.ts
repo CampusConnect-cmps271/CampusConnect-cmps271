@@ -36,8 +36,7 @@ test("the landing page loads", async ({ page }) => {
 test("the demo student reads the feed, posts, deletes the post and logs out", async ({ page }) => {
   await logIn(page, required("DEMO_STUDENT_EMAIL"), required("DEMO_STUDENT_PASSWORD"));
 
-  await expect(page.getByRole("heading", { name: /^Welcome, / })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Campus Feed" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Campus feed" })).toBeVisible();
   // The seeded sample posts are on the feed.
   await expect(page.getByRole("article").first()).toBeVisible();
 

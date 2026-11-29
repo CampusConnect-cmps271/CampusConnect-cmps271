@@ -41,7 +41,7 @@ test("the teammate's login sends an unverified student to code entry without aut
   // SP2-60: the profile row's name, not mock data.
   await expect(page.getByText("student+test", { exact: true })).toBeVisible();
   await page.goto("/home");
-  await expect(page.getByRole("heading", { name: "Welcome, student+test" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Campus feed" })).toBeVisible();
   await expect(page).toHaveURL(/\/home$/);
 });
 
@@ -61,7 +61,7 @@ test("verified students still reach the teammate's protected home", async ({ pag
   page.on("pageerror", (error) => errors.push(error.message));
   await logIn(page, "test-verified-password");
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { name: "Welcome, student" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Campus feed" })).toBeVisible();
   expect((await context.cookies()).some((cookie) => cookie.name.startsWith("sb-127-auth-token"))).toBe(true);
   await page.reload();
   await expect(page).toHaveURL(/\/home$/);
