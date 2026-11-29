@@ -39,3 +39,24 @@ export async function getFeedPosts(page = 1, sort: FeedSort = "newest", category
   }
   return { ...result.data, nextPage: result.data.hasMore ? safePage + 1 : null };
 }
+
+/**
+ * Which of these feed posts the signed-in student has upvoted: one small
+ * indexed read (RLS-scoped), skipped when the page has no posts.
+ */
+export async function getMyUpvotedPostIds(postIds: string[]): Promise<Set<string>> {
+  if (postIds.length === 0) return new Set();
+  const user = await requireUser();
+  const client = await createClient();
+  const { data, error } = await client
+    .from("post_upvotes")
+    .select("post_id")
+    .eq("user_id", user.id)
+    .in("post_id", postIds);
+  if (error) {
+    // The feed still works; cards just show as not upvoted.
+    log.error("posts.feed.upvote_state_failure", { code: error.code ?? "unknown" });
+    return new Set();
+  }
+  return new Set(data.map((row) => row.post_id as string));
+}

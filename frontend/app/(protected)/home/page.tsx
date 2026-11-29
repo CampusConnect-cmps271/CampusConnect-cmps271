@@ -2,12 +2,14 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
 import Link from "next/link";
-import { ArrowBigUp, MessageCircle, Pin, Plus } from "lucide-react";
+import { MessageCircle, Pin, Plus } from "lucide-react";
 import { requireUser } from "@/modules/auth";
 import {
   getFeedPosts,
+  getMyUpvotedPostIds,
   POSTS_PER_PAGE,
 } from "@/modules/posts/feed";
+import { CardUpvote } from "@/modules/posts/CardUpvote";
 import { FeedFilters } from "@/modules/posts/FeedFilters";
 import { PostSearchForm } from "@/modules/posts/PostSearchForm";
 
@@ -47,6 +49,8 @@ export default async function HomePage({
     sort,
     category || undefined
   );
+
+  const upvotedIds = await getMyUpvotedPostIds(posts.map((post) => post.id));
 
   function feedUrl(
     nextPage: number,
@@ -149,18 +153,22 @@ export default async function HomePage({
                 {post.body}
               </p>
 
-              <div className="mt-auto flex gap-4 pt-4 text-xs text-[var(--ink-soft)]">
-                <span className="inline-flex items-center gap-1.5">
-                  <ArrowBigUp size={16} aria-hidden="true" />
-                  {post.upvote_count}
-                  <span className="sr-only"> upvotes</span>
-                </span>
+              <div className="mt-auto flex items-center gap-3 pt-4 text-xs text-[var(--ink-soft)]">
+                <CardUpvote
+                  postId={post.id}
+                  initialCount={post.upvote_count}
+                  initiallyUpvoted={upvotedIds.has(post.id)}
+                />
 
-                <span className="inline-flex items-center gap-1.5">
+                <Link
+                  href={`/posts/${post.id}#comments-heading`}
+                  aria-label={`Comment, ${post.comment_count} comments`}
+                  title="Comment"
+                  className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 hover:bg-[var(--maroon-100)]"
+                >
                   <MessageCircle size={16} aria-hidden="true" />
                   {post.comment_count}
-                  <span className="sr-only"> comments</span>
-                </span>
+                </Link>
               </div>
             </article>
           ))}
