@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
 import Link from "next/link";
-import { Pin, Plus } from "lucide-react";
+import { ArrowBigUp, MessageCircle, Pin, Plus } from "lucide-react";
 import { requireUser } from "@/modules/auth";
 import {
   getFeedPosts,
@@ -150,12 +150,16 @@ export default async function HomePage({
               </p>
 
               <div className="mt-auto flex gap-4 pt-4 text-xs text-[var(--ink-soft)]">
-                <span>
-                  {post.upvote_count} upvotes
+                <span className="inline-flex items-center gap-1.5">
+                  <ArrowBigUp size={16} aria-hidden="true" />
+                  {post.upvote_count}
+                  <span className="sr-only"> upvotes</span>
                 </span>
 
-                <span>
-                  {post.comment_count} comments
+                <span className="inline-flex items-center gap-1.5">
+                  <MessageCircle size={16} aria-hidden="true" />
+                  {post.comment_count}
+                  <span className="sr-only"> comments</span>
                 </span>
               </div>
             </article>
