@@ -7,6 +7,8 @@ import { notifyMessage, readMessageNotifications, resetNotifications } from "./m
 const conversations = [];
 const reads = [];
 const messages = [];
+// SCRUM-304: students whose next send or read-marking fails once, to test the retry.
+const failNext = { send: new Set(), read: new Set() };
 
 async function readBody(request) {
   let raw = "";
@@ -62,6 +64,12 @@ export async function handleMessaging(request, response, url, { userId, profileN
       }
     }
     resetNotifications(ids);
+    return send(response, 200, {}), true;
+  }
+
+  // ?user=<id>&what=send|read: that student's next send or read-marking fails once (500).
+  if (path === "/test/messaging/fail-next" && request.method === "POST") {
+    failNext[params.get("what") === "read" ? "read" : "send"].add(params.get("user"));
     return send(response, 200, {}), true;
   }
 
@@ -130,6 +138,7 @@ export async function handleMessaging(request, response, url, { userId, profileN
 
   if (path === "/rest/v1/conversation_reads" && request.method === "PATCH") {
     const { last_read_at: readAt } = await readBody(request);
+    if (failNext.read.delete(userId)) return send(response, 500, { code: "XX000", message: "test failure" }), true;
     const notBefore = params.get("last_read_at")?.replace(/^lt\./, "");
     for (const row of reads) {
       if (
@@ -156,6 +165,7 @@ export async function handleMessaging(request, response, url, { userId, profileN
 
   if (path === "/rest/v1/messages" && request.method === "POST") {
     const row = await readBody(request);
+    if (failNext.send.delete(userId)) return send(response, 500, { code: "XX000", message: "test failure" }), true;
     if (row.sender_id !== userId || !participantOf(row.conversation_id, userId)) {
       return send(response, 403, { code: "42501", message: "new row violates row-level security policy" }), true;
     }

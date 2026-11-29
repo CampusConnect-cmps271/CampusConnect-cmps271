@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 // SP2-41 message trigger. RLS is mimicked by limiting every request to the
 // caller's own rows; Realtime is not modelled.
 const notifications = [];
+// SCRUM-304: students whose next mark-as-read fails once, to test the retry.
+const failNextRead = new Set();
 
 export function unreadNotificationCount(userId) {
   return notifications.filter((row) => row.recipient_id === userId && row.read_at === null).length;
@@ -91,6 +93,11 @@ function matches(row, params, userId) {
 
 // Returns true when the request was handled here.
 export async function handleNotifications(request, response, url, { userId }) {
+  // ?user=<id>: that student's next mark-as-read (one or all) fails once (500).
+  if (url.pathname === "/test/notifications/fail-next" && request.method === "POST") {
+    failNextRead.add(url.searchParams.get("user"));
+    return send(response, 200, {}), true;
+  }
   if (url.pathname !== "/rest/v1/notifications") return false;
   const params = url.searchParams;
 
@@ -109,6 +116,7 @@ export async function handleNotifications(request, response, url, { userId }) {
 
   if (request.method === "PATCH") {
     const { read_at: readAt } = await readBody(request);
+    if (failNextRead.delete(userId)) return send(response, 500, { code: "XX000", message: "test failure" }), true;
     for (const row of notifications) {
       if (matches(row, params, userId)) row.read_at = readAt;
     }
