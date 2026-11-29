@@ -106,6 +106,8 @@ export type SectionOption = {
   section: string;
   types: string[];
   sessions: SessionLine[];
+  /** Its weekly meetings in Beirut time, for the picker's calendar preview. */
+  meetings: SessionMeeting[];
   instructors: string[];
   /** Sections linked to this one (connected CRNs), grouped by what they are. */
   linked: LinkedGroup[];
@@ -117,6 +119,8 @@ export type LinkedOption = {
   /** "Section E1 · CRN 30003", or the importer's label for another course's section. */
   label: string;
   sessions: SessionLine[];
+  /** Its weekly meetings; none for another course's section, whose times the picker doesn't have. */
+  meetings: SessionMeeting[];
 };
 
 /** Linked sections of one kind: one may be added alongside the chosen section. */
@@ -135,6 +139,14 @@ function sessionLines(section: Pick<ResisSection, "sessions">): SessionLine[] {
     location: clean(session.location),
     instructor: clean(session.instructor),
   }));
+}
+
+/** A section's weekly meetings, each once, in weekday and time order. */
+function weeklyMeetings(section: Pick<ResisSection, "sessions">): SessionMeeting[] {
+  const unique = new Map(
+    (section.sessions ?? []).flatMap(sessionMeetings).map((meeting) => [`${meeting.weekday}|${meeting.start_minute}|${meeting.end_minute}`, meeting] as const),
+  );
+  return [...unique.values()].sort((a, b) => a.weekday - b.weekday || a.start_minute - b.start_minute || a.end_minute - b.end_minute);
 }
 
 const linkedLabel = (target: ResisSection) => `Section ${clean(target.section)} · CRN ${target.crn}`;
@@ -166,7 +178,7 @@ export function sectionOptions(sections: readonly ResisSection[]): SectionOption
           : clean((section.connected_labels ?? []).find((text) => text.endsWith(`CRN ${crn}`))) || `CRN ${crn}`;
         const kind = target ? sectionTypes(target).join(" / ").toLowerCase() || "linked section" : "linked section";
         const group = groups.get(kind) ?? { kind, options: [] };
-        group.options.push({ crn, label, sessions: target ? sessionLines(target) : [] });
+        group.options.push({ crn, label, sessions: target ? sessionLines(target) : [], meetings: target ? weeklyMeetings(target) : [] });
         groups.set(kind, group);
       }
       return {
@@ -174,6 +186,7 @@ export function sectionOptions(sections: readonly ResisSection[]): SectionOption
         section: clean(section.section),
         types: sectionTypes(section),
         sessions: sessionLines(section),
+        meetings: weeklyMeetings(section),
         instructors: [...new Set((section.instructors ?? []).map(clean).filter(Boolean))],
         linked: [...groups.values()],
       };

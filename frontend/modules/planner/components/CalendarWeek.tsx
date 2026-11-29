@@ -1,12 +1,24 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import type { CalendarView, CalendarWeekData } from "../calendar";
-import type { TodayAgenda } from "../today";
+import { previewDay, previewKey, previewSlots, previewWeeks, showsPreview } from "../preview";
+import { todayAgenda as agendaOf, type TodayAgenda } from "../today";
 import { usePlanPage } from "./PlanPageContext";
 import motion from "./planner.module.css";
-import { CONFLICT_ICON, CONFLICT_STYLE, FOCUS, KIND_ICON, KIND_STYLE, SMALL_ACTION, TARGET, TENTATIVE_ICON, TENTATIVE_STYLE } from "./styles";
+import {
+  CONFLICT_ICON,
+  CONFLICT_STYLE,
+  FOCUS,
+  KIND_ICON,
+  KIND_STYLE,
+  PREVIEW_ICON,
+  PREVIEW_STYLE,
+  TARGET,
+  TENTATIVE_ICON,
+  TENTATIVE_STYLE,
+} from "./styles";
 import { TodayList } from "./TodayList";
 import { WeekBoard } from "./WeekBoard";
 
@@ -24,6 +36,8 @@ type CalendarWeekProps = {
   today: { date: string; title: string; classWeek: string };
   /** The Today view's agenda, as of a Beirut minute. */
   todayAgenda: { agenda: TodayAgenda; asOf: number };
+  /** The plan's class dates, where a section picker's preview falls. */
+  term: { starts_on: string; ends_on: string };
 };
 
 const NAV = `inline-flex ${TARGET} items-center justify-center gap-1 rounded-full border border-[var(--border)] bg-white px-3.5 text-sm font-medium text-[var(--ink)] transition-colors duration-200 hover:border-[var(--maroon)] hover:text-[var(--maroon)] ${FOCUS}`;
@@ -32,8 +46,8 @@ const TAB = `inline-flex ${TARGET} items-center rounded-full px-4 text-sm font-s
 /** A plain click: anything with a modifier key opens the link as usual (new tab, and so on). */
 const plainClick = (event: MouseEvent) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0);
 
-/** The key: every kind and status in words and an icon, not colour alone. */
-function CalendarLegend() {
+/** The key: every kind and status in words and an icon, not colour alone; Preview only while there is one. */
+function CalendarLegend({ preview }: { preview: boolean }) {
   const swatch = "inline-flex h-5 w-6 shrink-0 items-center justify-center rounded-md border-l-[3px]";
   const ClassIcon = KIND_ICON.class;
   const ItemIcon = KIND_ICON.item;
@@ -71,10 +85,18 @@ function CalendarLegend() {
           </span>
           Overlap
         </li>
+        {preview ? (
+          <li className={`flex items-center gap-1.5 ${motion.popIn}`}>
+            <span aria-hidden="true" className={`${swatch} ${PREVIEW_STYLE} shadow-none`}>
+              <PREVIEW_ICON className="h-3 w-3" />
+            </span>
+            Preview
+          </li>
+        ) : null}
       </ul>
       <p>
         No times yet: choose a section for the course. Saved events join the calendar once you mark them as going.
-        <span className="hidden sm:inline"> Select + or an empty square to add an item; select a section to highlight it.</span>
+        <span className="hidden sm:inline"> Select + or an empty square to add an item.</span>
       </p>
     </div>
   );
@@ -85,10 +107,19 @@ function CalendarLegend() {
  * the entries. Every week is already here, so moving between weeks and views
  * happens at once, without reloading or jumping, and the address keeps
  * ?week= or ?view=today. Without JavaScript the links load those addresses.
+ * While the section picker is open, its choice is previewed on every week
+ * and on Today.
  */
-export function CalendarWeek({ planId, view: initialView, weeks, monday: initialMonday, thisWeek, today, todayAgenda }: CalendarWeekProps) {
-  const page = usePlanPage();
-  const highlight = page?.highlight ?? null;
+export function CalendarWeek({ planId, view: initialView, weeks: saved, monday: initialMonday, thisWeek, today, todayAgenda, term }: CalendarWeekProps) {
+  const preview = usePlanPage()?.preview ?? null;
+  const key = previewKey(preview);
+  const slots = useMemo(() => (preview ? previewSlots(term, preview) : []), [preview, term]);
+  const weeks = useMemo(() => (preview ? previewWeeks(saved, slots, preview) : saved), [saved, slots, preview]);
+  const agenda = useMemo(
+    () => (preview ? agendaOf(previewDay(todayAgenda.agenda.entries, today.date, slots, preview), todayAgenda.asOf) : todayAgenda.agenda),
+    [preview, slots, today.date, todayAgenda],
+  );
+
   const [view, setView] = useState<CalendarView>(initialView);
   const [monday, setMonday] = useState(initialMonday);
   const index = Math.max(0, weeks.findIndex((data) => data.monday === monday));
@@ -98,31 +129,30 @@ export function CalendarWeek({ planId, view: initialView, weeks, monday: initial
   const thisWeekShown = weeks.some((data) => data.monday === thisWeek);
   const hrefFor = (target: string) => `/planner/${planId}?week=${target}`;
 
-  const lit = (data: CalendarWeekData) => highlight !== null && data.days.some((day) => day.some((entry) => entry.group && highlight.groups.includes(entry.group)));
-
-  // Set when the student moves the calendar (or a highlight does), so the address follows;
+  // Set when the student moves the calendar (or a preview does), so the address follows;
   // never on load, which would drop ?done= and rewrite a link the student opened.
   const addressStale = useRef(false);
   // Fade the calendar in only after it changes in place; a page load just appears.
   const [moved, setMoved] = useState(false);
 
-  // A new highlight moves the week to the nearest one that shows it (on a tie, the later one).
+  // A new choice in the picker moves the calendar to the nearest week that shows it (on a tie, the later one).
   useEffect(() => {
-    if (!highlight || !week || lit(week)) return;
+    if (!preview) return;
+    if (view === "today" ? agenda.entries.some((entry) => entry.preview) : showsPreview(week)) return;
     const nearest = weeks
-      .map((data, position) => (lit(data) ? position : -1))
+      .map((data, position) => (showsPreview(data) ? position : -1))
       .filter((position) => position >= 0)
       .sort((a, b) => Math.abs(a - index) - Math.abs(b - index) || b - a)[0];
     if (nearest === undefined) return;
     addressStale.current = true;
-    // Following a highlight chosen elsewhere on the page.
+    // Following the section picker, elsewhere on the page.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMoved(true);
     setMonday(weeks[nearest].monday);
     setView("week");
-    // Only a new highlight moves the week; moving weeks by hand afterwards is the student's choice.
+    // Only a new choice moves the week; moving weeks by hand afterwards is the student's choice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [highlight]);
+  }, [key]);
 
   // Keep the address bar in step; Next folds replaceState into its router, so nothing reloads.
   useEffect(() => {
@@ -134,17 +164,6 @@ export function CalendarWeek({ planId, view: initialView, weeks, monday: initial
     else params.set("week", monday);
     window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
   }, [view, monday]);
-
-  // Bring a highlighted time into view when it isn't (on phones the calendar is below the courses).
-  useEffect(() => {
-    if (!highlight) return;
-    const target = [...document.querySelectorAll<HTMLElement>('#calendar [data-highlighted="true"]')].find((element) => element.offsetParent !== null);
-    if (!target) return;
-    const box = target.getBoundingClientRect();
-    if (box.top >= 0 && box.bottom <= window.innerHeight) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
-  }, [highlight, monday]);
 
   const goWeek = (target: string) => (event: MouseEvent) => {
     if (!plainClick(event)) return;
@@ -162,7 +181,6 @@ export function CalendarWeek({ planId, view: initialView, weeks, monday: initial
     setView("today");
   };
 
-  const shownTimes = highlight && week ? week.days.flat().filter((entry) => entry.group && highlight.groups.includes(entry.group)).length : 0;
   const tabClass = (active: boolean) => `${TAB} ${active ? "bg-[var(--maroon)] text-white" : "text-[var(--ink)] hover:text-[var(--maroon)]"}`;
 
   return (
@@ -222,27 +240,11 @@ export function CalendarWeek({ planId, view: initialView, weeks, monday: initial
         </nav>
       ) : null}
 
-      <CalendarLegend />
-
-      {/* What is highlighted, said once each time it changes. */}
-      <div aria-live="polite">
-        {highlight ? (
-          <div className={`flex flex-wrap items-center gap-2 rounded-xl border border-[var(--maroon-200)] bg-[var(--maroon-50)] py-1 pr-1 pl-3 text-sm text-[var(--ink)] ${motion.popIn}`}>
-            <p className="min-w-0 flex-1">
-              Highlighting <strong>{highlight.label}</strong>
-              {view === "week" ? `: ${shownTimes} ${shownTimes === 1 ? "time" : "times"} this week.` : "."}
-            </p>
-            <button type="button" onClick={() => page?.clearHighlight()} className={`${SMALL_ACTION} border-transparent bg-transparent`}>
-              <X aria-hidden="true" className="h-4 w-4" />
-              Show all
-            </button>
-          </div>
-        ) : null}
-      </div>
+      <CalendarLegend preview={preview !== null} />
 
       {view === "today" ? (
         <div key="today" className={moved ? motion.fadeIn : undefined}>
-          <TodayList today={today.date} agenda={todayAgenda.agenda} asOf={todayAgenda.asOf} termNote={today.classWeek.startsWith("Week") ? null : today.classWeek} />
+          <TodayList today={today.date} agenda={agenda} asOf={todayAgenda.asOf} termNote={today.classWeek.startsWith("Week") ? null : today.classWeek} />
         </div>
       ) : (
         <div key={week.monday} className={moved ? motion.fadeIn : undefined}>

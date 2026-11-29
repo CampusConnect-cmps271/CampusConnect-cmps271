@@ -1,4 +1,4 @@
-import { CalendarHeart, CircleDashed, GraduationCap, StickyNote, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CalendarHeart, CircleDashed, Eye, GraduationCap, StickyNote, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { CalendarEntry, CalendarEntryKind } from "../calendar";
 
 /**
@@ -34,6 +34,7 @@ export const KIND_ICON: Record<CalendarEntryKind, LucideIcon> = {
 
 export const TENTATIVE_ICON = CircleDashed;
 export const CONFLICT_ICON = TriangleAlert;
+export const PREVIEW_ICON = Eye;
 
 export const KIND_STYLE: Record<CalendarEntryKind, string> = {
   class: "border-[var(--maroon)] bg-[var(--maroon-100)] text-[var(--maroon-deep)]",
@@ -46,18 +47,23 @@ export const TENTATIVE_STYLE = "border border-dashed border-[var(--maroon)] bg-w
 
 export const CONFLICT_CLASS = "border border-[var(--danger)] text-[var(--danger)]";
 
+/** A section being chosen in the picker: a thick dashed outline on a deeper fill than a saved class. */
+export const PREVIEW_STYLE = "border-2 border-dashed border-[var(--maroon)] bg-[var(--maroon-200)] text-[var(--maroon-deep)] shadow-md";
+
 export const CONFLICT_STYLE = {
   backgroundImage: "repeating-linear-gradient(45deg, var(--danger-50) 0 5px, var(--danger-100) 5px 10px)",
 };
 
-/** An entry's look: overlap first, then tentative, then its kind. */
-export function entryStyle(entry: Pick<CalendarEntry, "kind" | "conflict" | "tentative">): string {
+/** An entry's look: a preview (dashed, striped when it overlaps), then overlap, then tentative, then its kind. */
+export function entryStyle(entry: Pick<CalendarEntry, "kind" | "conflict" | "tentative" | "preview">): string {
+  if (entry.preview) return entry.conflict ? `${CONFLICT_CLASS} border-2 border-dashed shadow-md` : PREVIEW_STYLE;
   if (entry.conflict) return CONFLICT_CLASS;
   if (entry.tentative) return TENTATIVE_STYLE;
   return KIND_STYLE[entry.kind];
 }
 
 /** The words a screen reader hears for an entry's kind. */
-export function entryKindText(entry: Pick<CalendarEntry, "kind" | "tentative">): string {
+export function entryKindText(entry: Pick<CalendarEntry, "kind" | "tentative" | "preview">): string {
+  if (entry.preview) return "class, preview, not saved";
   return entry.tentative ? "class, tentative, entered by you" : KIND_NAME[entry.kind].toLowerCase();
 }

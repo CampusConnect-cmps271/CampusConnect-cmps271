@@ -47,7 +47,7 @@ function assignLanes(entries: readonly CalendarEntry[]): Block[] {
 
 /** What a row in the phone list or Today shows, in order: times, title, course, marks. */
 export function rowText(entry: CalendarEntry): string {
-  return [entryTimes(entry), entry.label, entry.detail, entry.tentative ? "Tentative" : "", entry.conflict ? "Overlap" : ""]
+  return [entryTimes(entry), entry.label, entry.detail, entry.tentative ? "Tentative" : "", entry.preview ? "Preview" : "", entry.conflict ? "Overlap" : ""]
     .filter(Boolean)
     .join(" ");
 }
@@ -65,6 +65,7 @@ export function EntryRow({ entry }: { entry: CalendarEntry }) {
       <EntryIcons entry={entry} /> <EntryTime entry={entry} className="tabular-nums" /> <span className="font-semibold">{entry.label}</span>
       {entry.detail ? <> <span className="opacity-80">{entry.detail}</span></> : null}
       {entry.tentative ? <> <span className="text-xs font-semibold">Tentative</span></> : null}
+      {entry.preview ? <> <span className="text-xs font-semibold">Preview</span></> : null}
       {entry.conflict ? <> <span className="text-xs font-semibold">Overlap</span></> : null}
     </CalendarEntryControl>
   );

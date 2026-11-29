@@ -4,8 +4,9 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * SCRUM-303: axe scans of the planner's views that accessibility.spec.ts
  * doesn't reach: a plan's week with an overlap, its Today view, and the
- * section picker, plus /planner with plans. WCAG 2.0-2.2 A and AA, at a 360px
- * phone, a tablet and a desktop; any serious or critical finding fails.
+ * section picker with its calendar preview, plus /planner with plans.
+ * WCAG 2.0-2.2 A and AA, at a 360px phone, a tablet and a desktop; any
+ * serious or critical finding fails.
  * Chromium and Firefox run one after the other against the same mocked
  * backend, so the setup reuses a plan the first browser made.
  */
@@ -86,19 +87,9 @@ test("the planner's week, Today, section picker and plan list have no serious or
   await expectNoSeriousIssues(page, `${plan}?week=2027-02-15`, () => expect(page.getByRole("heading", { name: "1 conflict found" })).toBeVisible());
   await expectNoSeriousIssues(page, `${plan}?view=today`, () => expect(page.getByRole("heading", { level: 2, name: /^Today, / })).toBeVisible());
 
-  // A section highlighted: its times lit, the rest dimmed, the "Highlighting …" line shown.
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`${plan}?week=2027-02-15`);
-  const section = page.getByRole("article", { name: /^MATH 202 / }).getByRole("button", { name: /^Section 2 · CRN 90012/ });
-  await expect(async () => {
-    if ((await section.getAttribute("aria-pressed")) !== "true") await section.click();
-    await expect(section).toHaveAttribute("aria-pressed", "true", { timeout: 2_000 });
-  }).toPass({ timeout: 20_000 });
-  await expect(page.getByText(/^Highlighting/)).toBeVisible();
-  const highlighted = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  expect(highlighted.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => violation.id)).toEqual([]);
-  await expectNoSeriousIssues(page, `${plan}?sections=${planCourseId}#course-${planCourseId}`, () =>
-    expect(page.getByRole("region", { name: "Choose a section of MATH 202" }).getByText(/^Linked: CRN/).first()).toBeVisible({ timeout: 20_000 }),
+  // The section picker open on the study group's week: its choice previewed on the calendar, overlapping the study group.
+  await expectNoSeriousIssues(page, `${plan}?week=2027-02-15&sections=${planCourseId}#course-${planCourseId}`, () =>
+    expect(page.locator("#calendar").getByRole("link", { name: /, class, preview, not saved, overlaps something else$/ }).first()).toBeVisible({ timeout: 20_000 }),
   );
 });
 

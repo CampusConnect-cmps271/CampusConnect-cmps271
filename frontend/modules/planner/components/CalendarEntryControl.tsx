@@ -6,9 +6,9 @@ import { formatTermDate } from "../terms";
 import { timeFromMinutes } from "../time";
 import { usePlanPage } from "./PlanPageContext";
 import motion from "./planner.module.css";
-import { CONFLICT_ICON, entryKindText, KIND_ICON, TENTATIVE_ICON } from "./styles";
+import { CONFLICT_ICON, entryKindText, KIND_ICON, PREVIEW_ICON, TENTATIVE_ICON } from "./styles";
 
-/** Smooth changes of state: hover lift, highlight and dimming. */
+/** Smooth changes of state: hover lift and shadow. */
 const MOTION = "transition-[opacity,box-shadow,transform,filter] duration-200 ease-out motion-safe:hover:-translate-y-px";
 
 /** "11:00–12:15", or "All day". */
@@ -31,11 +31,6 @@ export function entryAccessibleName(entry: CalendarEntry, visible: string): stri
     .join(", ");
 }
 
-/** "MATH 202, CRN 90012" for a section's group, else the course code. */
-export function sectionLabel(code: string, group: string): string {
-  return group.startsWith("section:") ? `${code}, CRN ${group.slice("section:".length)}` : code;
-}
-
 /** The entry's times in <time> elements, Beirut wall-clock times on its date. */
 export function EntryTime({ entry, className }: { entry: CalendarEntry; className?: string }) {
   if (entry.start_minute === null || entry.end_minute === null) {
@@ -55,9 +50,9 @@ export function EntryTime({ entry, className }: { entry: CalendarEntry; classNam
   );
 }
 
-/** The kind's icon, plus the tentative and overlap icons, never colour alone. Hidden from screen readers: the name says it. */
+/** The kind's icon, plus the tentative, preview and overlap icons, never colour alone. Hidden from screen readers: the name says it. */
 export function EntryIcons({ entry, className = "h-3.5 w-3.5 shrink-0" }: { entry: CalendarEntry; className?: string }) {
-  const Kind = KIND_ICON[entry.kind];
+  const Kind = entry.preview ? PREVIEW_ICON : KIND_ICON[entry.kind];
   return (
     <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-0.5">
       {entry.conflict ? <CONFLICT_ICON className={className} /> : null}
@@ -86,33 +81,18 @@ export function CalendarEntryControl({
 }) {
   const page = usePlanPage();
   const name = entryAccessibleName(entry, visible);
-  // A highlighted section's times light up; everything else steps back.
-  const highlight = page?.highlight ?? null;
-  const lit = Boolean(highlight && entry.group && highlight.groups.includes(entry.group));
-  const look = `${className} ${MOTION} ${
-    lit ? `z-30 ring-2 ring-[var(--maroon)] ring-offset-1 shadow-md ${motion.glow}` : highlight ? motion.dimmed : ""
-  }`;
-  const state = { "data-highlighted": lit ? "true" : undefined };
+  // A preview's times fade in as the student picks a section.
+  const look = `${className} ${MOTION} ${entry.preview ? `z-20 ${motion.previewIn}` : ""}`;
   if (entry.kind === "item" && entry.item_id) {
     const itemId = entry.item_id;
     return (
-      <button type="button" onClick={() => page?.openEdit(itemId)} aria-label={`Edit ${name}`} title={name} className={look} style={style} {...state}>
+      <button type="button" onClick={() => page?.openEdit(itemId)} aria-label={`Edit ${name}`} title={name} className={look} style={style}>
         {children}
       </button>
     );
   }
-  const group = entry.group;
   return (
-    <a
-      href={entry.href}
-      aria-label={name}
-      title={name}
-      className={look}
-      style={style}
-      {...state}
-      // A class also lights up its section (or typed course) on the calendar.
-      onClick={group ? () => page?.toggleHighlight({ key: group, label: sectionLabel(entry.label, group), groups: [group] }) : undefined}
-    >
+    <a href={entry.href} aria-label={name} title={name} className={look} style={style}>
       {children}
     </a>
   );
