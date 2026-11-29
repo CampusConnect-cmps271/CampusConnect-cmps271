@@ -11,6 +11,8 @@ import { handlePostSearch, postSearchFixtures } from "./mock-post-search.mjs";
 import { clubTestAccounts, handleClubs } from "./mock-clubs.mjs";
 import { electiveAccounts, handleElectives } from "./mock-electives.mjs";
 import { handlePlanner, plannerTestAccounts } from "./mock-planner.mjs";
+import { eventTestAccounts, handleEvents } from "./mock-events.mjs";
+import { adminTestAccounts, adminTestNames, handleAdmin, moderationPosts, suspensionOf } from "./mock-admin.mjs";
 import { communitiesTestAccounts, handleCommunities } from "./mock-communities.mjs";
 import { electivePreferenceAccounts, handleElectivePreferences } from "./mock-elective-preferences.mjs";
 
@@ -63,6 +65,9 @@ const profileAccounts = {
   "clubs-representative@mail.aub.edu": clubTestAccounts.REP_ID,
   "clubs-admin@mail.aub.edu": clubTestAccounts.ADMIN_ID,
   ...plannerTestAccounts,
+  // SCRUM-308: the events journey (mock-events.mjs) and the admin and moderator journeys (mock-admin.mjs).
+  ...eventTestAccounts,
+  ...adminTestAccounts,
   ...communitiesTestAccounts,
   ...electivePreferenceAccounts,
 };
@@ -96,6 +101,7 @@ for (const [id, fullName] of [
   ["00000000-0000-4000-8000-0000000000e3", "Ziad Tamer"],
   // SCRUM-305: a suspended student, whose profile shows no Message button.
   ["00000000-0000-4000-8000-0000000000f9", "Rana Saab"],
+  ...Object.entries(adminTestNames),
 ]) {
   profiles.set(id, { id, full_name: fullName, major: null, graduation_year: null, bio: null, interests: [], pinned_post_id: null });
 }
@@ -266,7 +272,7 @@ createServer(async (request, response) => {
     // never alter the existing feed/profile test datasets.
     const candidates = url.searchParams.get("id")?.startsWith("eq.f143") ? postSearchFixtures : [pinnedPost];
     const found = candidates.filter((post) => ["id", "author_id", "status"].every((key) => matches(key, post[key])));
-    return response.end(JSON.stringify([...found, ...matchingPosts(url.searchParams), ...matchingSkillSwapPosts(url.searchParams, bearerClaims(request).sub)]));
+    return response.end(JSON.stringify([...found, ...matchingPosts(url.searchParams), ...matchingSkillSwapPosts(url.searchParams, bearerClaims(request).sub), ...moderationPosts(url.searchParams)]));
   }
   if (path === "/rest/v1/app_logs" && request.method === "POST") {
     response.statusCode = 201;
@@ -287,9 +293,10 @@ createServer(async (request, response) => {
     return response.end(JSON.stringify(target === "00000000-0000-4000-8000-0000000000f9"));
   }
   if (path === "/rest/v1/rpc/current_suspension" && request.method === "POST") {
-    // Verified browser-test users are active. Keep this explicit because the
-    // login action fails closed when account status cannot be checked.
-    return response.end("[]");
+    // Verified browser-test users are active, unless admin.spec.ts suspended one
+    // (mock-admin.mjs). Keep this explicit because the login action fails closed
+    // when account status cannot be checked.
+    return response.end(JSON.stringify(suspensionOf(bearerClaims(request).sub)));
   }
   if (path === "/rest/v1/categories" && request.method === "GET") {
     return response.end(JSON.stringify([
@@ -307,6 +314,8 @@ createServer(async (request, response) => {
   }
 
   // Sprint 2 tables: posts, comments, upvotes and saved posts.
+  // SCRUM-308: first, since it answers reports and role reads for its own accounts.
+  if (await handleAdmin(request, response, url, bearerClaims(request))) return;
   if (await handleElectivePreferences(request, response, url, bearerClaims(request))) return;
   if (await handleElectives(request, response, url, bearerClaims(request))) return;
   if (await handleCourses(request, response, url, bearerEmail(request))) return;
@@ -323,6 +332,8 @@ createServer(async (request, response) => {
   // SP2-53: SkillSwap posts and their details.
   if (await handleSkillSwap(request, response, url, { userId: caller })) return;
   if (await handleClubs(request, response, url, bearerClaims(request))) return;
+  // SCRUM-308: before the planner, which answers saved events for its own students.
+  if (await handleEvents(request, response, url, bearerClaims(request))) return;
   if (await handlePlanner(request, response, url, bearerClaims(request))) return;
   if (await handleCommunities(request, response, url, bearerClaims(request))) return;
   if (path === "/rest/v1/user_roles") {
