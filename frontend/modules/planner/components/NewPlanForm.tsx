@@ -47,7 +47,7 @@ export function NewPlanForm({ terms, elective }: NewPlanFormProps) {
           onChange={(event) => setTerm(event.target.value)}
           aria-invalid={state?.error ? true : undefined}
           aria-describedby="new-plan-dates new-plan-error"
-          className="w-full max-w-xs rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)] focus:border-[var(--maroon)] focus:outline-none focus:ring-2 focus:ring-[var(--maroon-200)]"
+          className="min-h-11 w-full max-w-xs rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)] focus:border-[var(--maroon)] focus:outline-none focus:ring-2 focus:ring-[var(--maroon-200)]"
         >
           {terms.map((official) => (
             <option key={official.term} value={official.term}>
@@ -83,7 +83,7 @@ export function NewPlanForm({ terms, elective }: NewPlanFormProps) {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
+          className="min-h-11 rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
         >
           {pending ? "Creating…" : "Create plan"}
         </button>
