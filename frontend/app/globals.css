@@ -1224,3 +1224,8 @@ html {
   border-color: var(--maroon);
   box-shadow: 0 0 0 4px var(--maroon-100);
 }
+
+/* The home feed page colour, so the header strip above it matches. */
+body:has([data-home-feed]) {
+  background: #FFF9F6;
+}

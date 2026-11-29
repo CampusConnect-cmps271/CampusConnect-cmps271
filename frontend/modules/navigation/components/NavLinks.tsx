@@ -32,6 +32,9 @@ const LINK_CLASS = `group relative flex items-center gap-3 rounded-xl px-3 py-2.
 
 const DRAWER_ID = "main-menu";
 
+const PILL_FOCUS =
+  "focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A]";
+
 /**
  * The header's menu: a button that opens a side bar with the links, marking
  * the current section. A Client Component because the layout that renders
@@ -110,13 +113,24 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
         aria-expanded={open}
         aria-controls={DRAWER_ID}
         onClick={() => setOpenOn(open ? null : pathname)}
-        className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--ink)] shadow-sm transition-colors duration-150 hover:border-[var(--maroon-200)] hover:bg-[var(--maroon-50)] hover:text-[var(--maroon)] ${FOCUS}`}
+        className={`${PILL_FOCUS} flex h-11 w-11 items-center justify-center rounded-full text-[#2B1720] transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none`}
       >
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor"
-          strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M3 5h14M3 10h14M3 15h14" />
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 9h16M4 15h10" />
         </svg>
       </button>
+
+      <Link
+        href="/posts/new"
+        className={`${PILL_FOCUS} flex h-11 items-center gap-2 rounded-full bg-[#7A1E36] pl-4 pr-5 text-sm font-semibold text-white transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none`}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        New post
+      </Link>
 
       <div
         aria-hidden="true"

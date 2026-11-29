@@ -6,30 +6,20 @@ import { getHeaderCounts } from "../counts";
 import { NavLinks } from "./NavLinks";
 
 /**
- * The header on every signed-in page: the wordmark (to the feed),
- * SkillSwap, Messages with the unread count, the notification bell,
- * Profile and Log out.
+ * The header on every signed-in page: a pill with the wordmark (to the feed),
+ * the notification bell, the menu and New post. It scrolls away with the page.
  */
 export async function AppHeader() {
   const user = await requireUser();
   const { messages: unread, notifications: unreadNotifications } = await getHeaderCounts();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-white text-[var(--ink)]">
-      <nav
-        aria-label="Main"
-        className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2.5 sm:px-8 lg:px-12"
-      >
+    <div className="mx-auto w-full max-w-[1040px] px-5 pt-5 font-[family-name:var(--font-jakarta),var(--font-plex-arabic),sans-serif] text-[15px] text-[#2B1720]">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-full bg-white py-2 pl-[22px] pr-2 shadow-[0_10px_30px_-18px_rgba(74,20,38,.35)]">
         <Link
           href="/home"
-          className="group inline-flex items-center gap-2.5 rounded-xl font-[family-name:var(--font-heading)] text-base font-bold tracking-tight text-[var(--maroon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
+          className="rounded-full font-[family-name:var(--font-fraunces),serif] text-[21px] font-semibold text-[#7A1E36] focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A]"
         >
-          <span
-            aria-hidden="true"
-            className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[var(--maroon)] to-[var(--maroon-dark)] text-lg text-white shadow-sm transition-transform duration-200 group-hover:scale-105"
-          >
-            C
-          </span>
           CampusConnect
         </Link>
 
@@ -42,7 +32,7 @@ export async function AppHeader() {
             <LogoutButton className="w-full rounded-xl border border-[var(--border)] px-3 py-2.5 text-center text-sm font-semibold text-[var(--maroon)] transition-colors duration-150 hover:border-[var(--maroon-200)] hover:bg-[var(--maroon-50)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60" />
           }
         />
-      </nav>
-    </header>
+      </header>
+    </div>
   );
 }

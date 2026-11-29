@@ -135,7 +135,7 @@ test("unfollowing keeps the membership and empties Following; leaving ends posti
   await page.goto("/communities/board-games-night");
   await page.getByRole("button", { name: "Unfollow" }).click();
   await expect(page.getByText("You're a member, not following.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "New post" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toBeVisible();
 
   await page.goto("/communities");
   await expect(posts(page).getByRole("link", { name: "Catan this Friday" })).toHaveCount(0);
@@ -150,7 +150,7 @@ test("unfollowing keeps the membership and empties Following; leaving ends posti
   await page.getByRole("button", { name: "Yes, leave" }).click();
 
   await expect(page.getByRole("button", { name: "Join", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "New post" })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Join to post" })).toBeVisible();
   await page.goto("/communities/board-games-night/new");
   await expect(page.getByRole("heading", { name: "Join to post" })).toBeVisible();
@@ -160,7 +160,7 @@ test("unfollowing keeps the membership and empties Following; leaving ends posti
   await page.goto("/communities/board-games-night");
   await page.getByRole("button", { name: "Join to post" }).click();
   await expect(page.getByText("You're a member and follow it.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "New post" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toBeVisible();
 });
 
 test("a non-member can read but not post; an archived community refuses joining and posting", async ({ page }) => {
@@ -179,7 +179,7 @@ test("a non-member can read but not post; an archived community refuses joining 
   await expect(page).toHaveURL(/\/communities\/quiet-study-corners$/);
   await expect(page.getByRole("link", { name: "Third floor is quiet today" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Join to post" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "New post" })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toHaveCount(0);
   await page.goto("/communities/quiet-study-corners/new");
   await expect(page.getByRole("heading", { name: "Join to post" })).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveCount(0);
@@ -190,7 +190,7 @@ test("a non-member can read but not post; an archived community refuses joining 
   for (const name of ["Join", "Follow", "Leave", "Archive"]) {
     await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
   }
-  await expect(page.getByRole("link", { name: "New post" })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toHaveCount(0);
   await page.goto("/communities/old-robotics-club/new");
   await expect(page.getByText("This community is archived, so it takes no new members or posts.")).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveCount(0);

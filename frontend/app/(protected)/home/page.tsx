@@ -1,210 +1,240 @@
-
 import type { Metadata } from "next";
-import { AppShell } from "@/components/AppShell";
+import type { CSSProperties } from "react";
 import Link from "next/link";
-import { MessageCircle, Pin, Plus } from "lucide-react";
 import { requireUser } from "@/modules/auth";
 import {
   getFeedPosts,
+  getMySavedPostIds,
   getMyUpvotedPostIds,
-  POSTS_PER_PAGE,
+  getSavedFeedPosts,
+  type FeedSort,
 } from "@/modules/posts/feed";
-import { CardUpvote } from "@/modules/posts/CardUpvote";
-import { FeedFilters } from "@/modules/posts/FeedFilters";
-import { PostSearchForm } from "@/modules/posts/PostSearchForm";
+import { PinButton, VoteButton } from "@/modules/posts/FeedCardButtons";
+import styles from "@/modules/posts/home-feed.module.css";
 
 export const metadata: Metadata = {
   title: "Home · CampusConnect",
 };
 
 type HomePageProps = {
-  searchParams: Promise<{
-    page?: string;
-    sort?: string;
-    category?: string;
-  }>;
+  searchParams: Promise<{ page?: string; sort?: string; category?: string }>;
 };
 
-export default async function HomePage({
-  searchParams,
-}: HomePageProps) {
+const PINNED = "Pinned";
+const TIMEZONE = "Asia/Beirut";
+
+// Card colour and tag text colour. Academics and General are not in the design file.
+const TONES: Record<string, { card: string; tagInk: string }> = {
+  Housing: { card: "#E3EEFB", tagInk: "#174A80" },
+  "Campus Life": { card: "#FFEBD2", tagInk: "#87470A" },
+  "Clubs & Events": { card: "#F9E0E8", tagInk: "#7A1E36" },
+  Academics: { card: "#E4F2E7", tagInk: "#1E5B35" },
+  General: { card: "#ECE6F8", tagInk: "#4B3A8A" },
+};
+const FALLBACK_TONE = TONES.General;
+const LEAD = { card: "#6B1830", tagInk: "#6B1830" };
+
+const dayKey = (date: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(date);
+
+function whenLabel(iso: string) {
+  const created = new Date(iso);
+  const now = new Date();
+  if (dayKey(created) === dayKey(now)) return "Today";
+  if (dayKey(created) === dayKey(new Date(now.getTime() - 86_400_000))) return "Yesterday";
+  return created.toLocaleDateString("en-US", {
+    timeZone: TIMEZONE,
+    month: "short",
+    day: "numeric",
+    ...(dayKey(created).slice(0, 4) === dayKey(now).slice(0, 4) ? {} : { year: "numeric" }),
+  });
+}
+
+const ICON = {
+  width: 20,
+  height: 20,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.8,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const;
+
+export default async function HomePage({ searchParams }: HomePageProps) {
   await requireUser();
   const params = await searchParams;
 
-  const page = Math.max(
-    1,
-    Math.min(
-      100,
-      Number.parseInt(params.page ?? "1", 10) || 1
-    )
-  );
+  const page = Math.max(1, Math.min(100, Number.parseInt(params.page ?? "1", 10) || 1));
+  const sort: FeedSort = params.sort === "top" ? "top" : "newest";
+  const pinnedView = params.category === PINNED;
 
-  const sort =
-    params.sort === "top" ? "top" : "newest";
+  const { posts, hasMore, categories, selectedCategory } = pinnedView
+    ? await getSavedFeedPosts(page, sort)
+    : await getFeedPosts(page, sort, params.category || undefined);
 
-  const category = params.category ?? "";
+  const ids = posts.map((post) => post.id);
+  const [upvotedIds, savedIds] = await Promise.all([
+    getMyUpvotedPostIds(ids),
+    pinnedView ? Promise.resolve(new Set(ids)) : getMySavedPostIds(ids),
+  ]);
 
-  const { posts, hasMore, categories: validCategories, selectedCategory } = await getFeedPosts(
-    page,
-    sort,
-    category || undefined
-  );
-
-  const upvotedIds = await getMyUpvotedPostIds(posts.map((post) => post.id));
-
-  function feedUrl(
-    nextPage: number,
-    nextSort = sort,
-    nextCategory = selectedCategory
-  ) {
-    const urlParams = new URLSearchParams();
-
-    if (nextPage > 1) {
-      urlParams.set("page", String(nextPage));
-    }
-
-    if (nextSort !== "newest") {
-      urlParams.set("sort", nextSort);
-    }
-
-    if (nextCategory) {
-      urlParams.set("category", nextCategory);
-    }
-
-    const query = urlParams.toString();
-
-    return query ? `/home?${query}` : "/home";
+  function url(next: { page?: number; sort?: FeedSort; category?: string }) {
+    const query = new URLSearchParams();
+    const nextSort = next.sort ?? sort;
+    const nextCategory = next.category ?? selectedCategory;
+    if (next.page && next.page > 1) query.set("page", String(next.page));
+    if (nextSort !== "newest") query.set("sort", nextSort);
+    if (nextCategory) query.set("category", nextCategory);
+    const text = query.toString();
+    return text ? `/home?${text}` : "/home";
   }
 
+  const chips = [
+    { label: "All", value: "" },
+    ...categories.map((name) => ({ label: name, value: name })),
+    { label: PINNED, value: PINNED },
+  ];
+
   return (
-    <AppShell>
-<main className="flex w-full flex-1 flex-col gap-8 px-5 py-8 sm:px-8 lg:px-12">
-      <section className="space-y-4 pb-6">
-        <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 md:grid-cols-[1fr_minmax(0,36rem)_1fr]">
-          <h2 className="text-xl font-semibold">
-            Campus Feed
-          </h2>
+    <div className={styles.root} data-home-feed>
+      <div className={styles.container}>
+        <div className={styles.hero}>
+          <h1 className={styles.headline}>
+            What&apos;s happening <span className={styles.accent}>on campus?</span>
+          </h1>
 
-          <div className="col-span-2 row-start-2 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
-            <PostSearchForm compact />
-          </div>
-
-          <div className="flex items-center gap-3 justify-self-end md:col-start-3 md:row-start-1">
-            <FeedFilters
-              categories={validCategories}
-              selectedCategory={selectedCategory}
-              sort={sort}
+          <form action="/search" method="get" role="search" className={styles.search}>
+            <svg {...ICON}>
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              name="q"
+              aria-label="Search posts"
+              maxLength={200}
+              placeholder="e.g. library hours or المكتبة"
+              dir="auto"
             />
+          </form>
 
-            <Link
-              href="/saved"
-              aria-label="Saved posts"
-              title="Saved posts"
-              className="inline-flex items-center justify-center rounded-lg border border-[var(--border)] px-3 py-2"
-            >
-              <Pin size={18} aria-hidden="true" />
-            </Link>
-
-            <Link
-              href="/posts/new"
-              aria-label="New post"
-              title="New post"
-              className="inline-flex items-center justify-center rounded-lg bg-[var(--maroon)] px-3 py-2 text-white"
-            >
-              <Plus size={18} aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-
-      </section>
-
-      {posts.length === 0 ? (
-        <div className="rounded-lg border border-[var(--border)] p-8 text-center">
-          <p className="text-[var(--ink-soft)]">
-            No posts found.
-          </p>
-        </div>
-      ) : (
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {posts.map((post) => (
-            <article
-              key={post.id}
-              className="flex flex-col rounded-xl border border-[var(--border)] bg-white/50! p-5 shadow-[var(--shadow-sm)]!"
-            >
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <span className="rounded-full bg-[var(--maroon-100)] px-3 py-1 text-xs font-medium text-[var(--maroon)]">
-                  {post.category}
-                </span>
-
-                <time className="text-xs text-[var(--ink-soft)]">
-                  {new Date(
-                    post.created_at
-                  ).toLocaleDateString("en-US", { timeZone: "Asia/Beirut" })}
-                </time>
-              </div>
-
-              <Link href={`/posts/${post.id}`}>
-                <h3 className="mb-2 text-lg font-semibold hover:underline">
-                  {post.title}
-                </h3>
-              </Link>
-
-              <p className="line-clamp-3 whitespace-pre-wrap text-sm opacity-80">
-                {post.body}
-              </p>
-
-              <div className="mt-auto flex items-center gap-3 pt-4 text-xs text-[var(--ink-soft)]">
-                <CardUpvote
-                  postId={post.id}
-                  initialCount={post.upvote_count}
-                  initiallyUpvoted={upvotedIds.has(post.id)}
-                />
-
+          <nav aria-label="Filter posts" className={styles.chips}>
+            {chips.map((chip) => {
+              const on = chip.value === selectedCategory;
+              return (
                 <Link
-                  href={`/posts/${post.id}#comments-heading`}
-                  aria-label={`Comment, ${post.comment_count} comments`}
-                  title="Comment"
-                  className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 hover:bg-[var(--maroon-100)]"
+                  key={chip.label}
+                  href={url({ category: chip.value })}
+                  aria-current={on ? "true" : undefined}
+                  className={`${styles.chip} ${styles.btn} ${on ? styles.chipOn : ""}`}
                 >
-                  <MessageCircle size={16} aria-hidden="true" />
-                  {post.comment_count}
+                  {chip.label}
                 </Link>
-              </div>
-            </article>
-          ))}
-        </section>
-      )}
+              );
+            })}
+          </nav>
+        </div>
 
-      <nav className="flex items-center justify-between gap-4">
-        {page > 1 ? (
-          <Link
-            href={feedUrl(page - 1)}
-            className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm"
-          >
-            Previous
-          </Link>
-        ) : (
-          <span />
-        )}
+        <main className={styles.main}>
+          <div className={styles.feedHead}>
+            <h2 className={styles.feedTitle}>Campus Feed</h2>
+            <div role="group" aria-label="Sort posts" className={styles.sort}>
+              {(["newest", "top"] as const).map((value) => {
+                const on = sort === value;
+                return (
+                  <Link
+                    key={value}
+                    href={url({ sort: value })}
+                    aria-current={on ? "true" : undefined}
+                    className={`${styles.sortItem} ${styles.btn} ${on ? styles.sortOn : ""}`}
+                  >
+                    {value === "top" ? "Top" : "New"}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
 
-        <span className="text-sm opacity-70">
-          Page {page}
-        </span>
+          <div className={styles.cards}>
+            {posts.map((post, index) => {
+              const lead = index === 0;
+              const wide = index % 4 === 0 || index % 4 === 3;
+              const tone = lead ? LEAD : (TONES[post.category] ?? FALLBACK_TONE);
+              const article: CSSProperties = {
+                flex: wide ? "3 1 440px" : "2 1 300px",
+                background: tone.card,
+                color: lead ? "#FFFFFF" : "#2B1720",
+              };
+              return (
+                <article key={post.id} className={styles.post} style={article}>
+                  <div className={styles.postTop}>
+                    <div className={styles.meta}>
+                      <div className={styles.tags}>
+                        <span className={styles.tag} style={{ color: tone.tagInk }}>{post.category}</span>
+                        <span>{whenLabel(post.created_at)}</span>
+                      </div>
+                      <PinButton
+                        postId={post.id}
+                        title={post.title}
+                        pinned={savedIds.has(post.id)}
+                        refreshOnChange={pinnedView}
+                      />
+                    </div>
+                    <h3 dir="auto" className={styles.title} style={{ fontSize: lead ? "30px" : "23px" }}>
+                      <Link href={`/posts/${post.id}`}>{post.title}</Link>
+                    </h3>
+                    <p dir="auto" className={styles.body}>{post.body}</p>
+                  </div>
+                  <div className={styles.actions}>
+                    <VoteButton
+                      postId={post.id}
+                      title={post.title}
+                      count={post.upvote_count}
+                      voted={upvotedIds.has(post.id)}
+                      lead={lead}
+                    />
+                    <Link
+                      href={`/posts/${post.id}#comments-heading`}
+                      aria-label={`Reply to ${post.title}, ${post.comment_count} comments`}
+                      className={`${styles.reply} ${styles.btn}`}
+                    >
+                      <svg {...ICON} width={18} height={18}>
+                        <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z" />
+                      </svg>
+                      Reply
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
 
-        {hasMore && page < 100 && (
-          <Link
-            href={feedUrl(page + 1)}
-            className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm"
-          >
-            Load more
-          </Link>
-        )}
-      </nav>
+          {posts.length === 0 && (
+            <div className={styles.empty}>
+              {pinnedView
+                ? "Nothing pinned yet. Tap the pin on any post to keep it here."
+                : "No posts match. Try another word or category."}
+            </div>
+          )}
 
-      <p className="text-xs opacity-60">
-        Showing up to {POSTS_PER_PAGE} posts per page.
-      </p>
-    </main>
-</AppShell>
+          {(page > 1 || (hasMore && page < 100)) && (
+            <nav aria-label="Pages" className={styles.paging}>
+              {page > 1 && (
+                <Link href={url({ page: page - 1 })} className={`${styles.chip} ${styles.btn}`}>
+                  Previous
+                </Link>
+              )}
+              {hasMore && page < 100 && (
+                <Link href={url({ page: page + 1 })} className={`${styles.chip} ${styles.btn}`}>
+                  Load more
+                </Link>
+              )}
+            </nav>
+          )}
+        </main>
+      </div>
+    </div>
   );
 }

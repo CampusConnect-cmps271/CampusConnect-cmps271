@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { requireUser } from "@/modules/auth";
 import { AppHeader } from "@/modules/navigation";
+import { fraunces, jakarta, plexArabic } from "./fonts";
 
 /**
  * Every page in this route group requires a signed-in student.
@@ -17,9 +18,9 @@ export default async function ProtectedLayout({
   await requireUser();
 
   return (
-    <>
+    <div className={`${fraunces.variable} ${jakarta.variable} ${plexArabic.variable} flex flex-1 flex-col`}>
       <AppHeader />
       {children}
-    </>
+    </div>
   );
 }

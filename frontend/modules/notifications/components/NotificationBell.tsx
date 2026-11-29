@@ -20,7 +20,7 @@ const RELOAD_DELAY_MS = 300;
 // No display here: the phone link and the wider-screen button each set
 // their own, so exactly one of them shows.
 const BUTTON_CLASS =
-  "relative items-center rounded-md p-1.5 text-[var(--ink-soft)] hover:bg-[var(--maroon-50)] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
+  "relative h-11 w-11 items-center justify-center rounded-full text-[#2B1720] transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A]";
 
 type NotificationBellProps = {
   userId: string;
@@ -185,11 +185,11 @@ export function NotificationBell({ userId, initialCount }: NotificationBellProps
   const badge = badgeText(count);
   const icon = (
     <>
-      <Bell aria-hidden="true" className="size-5" />
+      <Bell aria-hidden="true" strokeWidth={1.8} className="size-5" />
       {badge ? (
         <span
           aria-hidden="true"
-          className="absolute -right-1 -top-1 min-w-5 rounded-full bg-[var(--maroon)] px-1 text-center text-[11px] font-semibold leading-5 text-white"
+          className="absolute right-0 top-0 min-w-5 rounded-full bg-[var(--maroon)] px-1 text-center text-[11px] font-semibold leading-5 text-white"
         >
           {badge}
         </span>
