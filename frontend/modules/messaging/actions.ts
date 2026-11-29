@@ -46,8 +46,9 @@ export async function startConversation(
     other_user: parsed.data,
   });
 
-  // 22023: yourself; P0002: no such student. Both are the caller's mistake.
-  if (error?.code === "22023" || error?.code === "P0002") {
+  // 22023: yourself; P0002: no such student; 42501: either student is
+  // suspended (20261129193000_suspended_students_hidden.sql). All refusals.
+  if (error?.code === "22023" || error?.code === "P0002" || error?.code === "42501") {
     log.warn(
       "messaging.conversation.rejected",
       { otherStudentId: parsed.data, code: error.code },
