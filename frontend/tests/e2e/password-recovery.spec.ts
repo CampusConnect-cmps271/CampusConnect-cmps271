@@ -15,7 +15,7 @@ async function counts(request: APIRequestContext, email: string) {
   return (await request.get(`http://127.0.0.1:3101/test/recovery?email=${encodeURIComponent(email)}`)).json();
 }
 
-test('recovery changes the password through real API routes without signing the browser in', async ({ page, context, request }) => {
+test('recovery changes the password through real API routes without signing the browser in', { tag: "@critical" }, async ({ page, context, request }) => {
   const email = 'recovery-success@mail.aub.edu';
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));

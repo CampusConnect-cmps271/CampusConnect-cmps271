@@ -37,7 +37,7 @@ test.beforeAll(async ({ request }) => {
   );
 });
 
-test("a student starts a conversation from a profile and sends a message", async ({ page }) => {
+test("a student starts a conversation from a profile and sends a message", { tag: "@critical" }, async ({ page }) => {
   await logIn(page, maya.email);
 
   // No Message button on your own profile.
@@ -79,7 +79,7 @@ test("a student starts a conversation from a profile and sends a message", async
   await expect(page).toHaveURL(new RegExp(`${conversationPath}$`), { timeout: 20_000 });
 });
 
-test("multi-line and long messages stay plain text on a phone", async ({ page }) => {
+test("multi-line and long messages stay plain text on a phone", { tag: "@critical" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await logIn(page, maya.email);
   await page.goto(conversationPath);
@@ -108,7 +108,7 @@ test("multi-line and long messages stay plain text on a phone", async ({ page })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("the recipient sees it unread in the inbox until they open it", async ({ page }) => {
+test("the recipient sees it unread in the inbox until they open it", { tag: "@critical" }, async ({ page }) => {
   await logIn(page, omar.email);
 
   await openMenu(page);
@@ -137,7 +137,7 @@ test("the recipient sees it unread in the inbox until they open it", async ({ pa
   ).not.toContainText(/unread/);
 });
 
-test("a third student cannot open the conversation and has an empty inbox", async ({ page }) => {
+test("a third student cannot open the conversation and has an empty inbox", { tag: "@critical" }, async ({ page }) => {
   await logIn(page, rami.email);
 
   const response = await page.goto(conversationPath);
@@ -150,7 +150,7 @@ test("a third student cannot open the conversation and has an empty inbox", asyn
   await expect(page.getByRole("link", { name: "Browse the feed" })).toHaveAttribute("href", "/home");
 });
 
-test("the post page names the author and offers Message", async ({ page }) => {
+test("the post page names the author and offers Message", { tag: "@critical" }, async ({ page }) => {
   await logIn(page, rami.email);
   await page.goto("/posts/00000000-0000-4000-8000-0000000000a1");
 
@@ -163,7 +163,7 @@ test("the post page names the author and offers Message", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Other Student" })).toBeVisible();
 });
 
-test("the header fits a phone and marks the current section", async ({ page }) => {
+test("the header fits a phone and marks the current section", { tag: "@critical" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await logIn(page, rami.email);
 

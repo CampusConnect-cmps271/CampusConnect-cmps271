@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-test("the current landing page renders without granting admin access to a visitor", async ({ page }) => {
+test("the current landing page renders without granting admin access to a visitor", { tag: ["@critical", "@desktop"] }, async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
@@ -16,13 +16,13 @@ test("the current landing page renders without granting admin access to a visito
   expect(errors).toEqual([]);
 });
 
-test("signed-out visits to /profile go to login", async ({ page }) => {
+test("signed-out visits to /profile go to login", { tag: "@critical" }, async ({ page }) => {
   await page.goto("/profile");
   await expect(page).toHaveURL(/\/login\?next=%2Fprofile$/);
   await expect(page.getByRole("link", { name: "Manage user roles" })).toHaveCount(0);
 });
 
-test("signed-out protected visits go to login and link to registration", async ({ page }) => {
+test("signed-out protected visits go to login and link to registration", { tag: "@critical" }, async ({ page }) => {
   await page.goto("/home");
   await expect(page).toHaveURL(/\/login\?next=%2Fhome$/);
   await expect(page.getByRole("heading", { name: "Log in", exact: true })).toBeVisible();
@@ -31,7 +31,7 @@ test("signed-out protected visits go to login and link to registration", async (
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
 });
 
-test("the login form validates required fields and university domains", async ({ page }) => {
+test("the login form validates required fields and university domains", { tag: "@critical" }, async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.getByText("Email is required", { exact: true })).toBeVisible();
@@ -44,7 +44,7 @@ test("the login form validates required fields and university domains", async ({
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("password visibility preserves the value and mobile login stays inside the viewport", async ({ page }) => {
+test("password visibility preserves the value and mobile login stays inside the viewport", { tag: "@critical" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/login");
   const password = page.getByLabel("Password", { exact: true });
@@ -58,7 +58,7 @@ test("password visibility preserves the value and mobile login stays inside the 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("verified students log out and lose access to protected home", async ({ page, context }) => {
+test("verified students log out and lose access to protected home", { tag: "@critical" }, async ({ page, context }) => {
   await page.goto("/login?next=https%3A%2F%2Fevil.test");
   await page.getByLabel("University email", { exact: true }).fill("student@mail.aub.edu");
   await page.getByLabel("Password", { exact: true }).fill("test-verified-password");
@@ -74,7 +74,7 @@ test("verified students log out and lose access to protected home", async ({ pag
   await expect(page).toHaveURL(/\/login\?next=%2Fhome$/);
 });
 
-test("registration validates names, password policy and matching confirmation", async ({ page }) => {
+test("registration validates names, password policy and matching confirmation", { tag: "@critical" }, async ({ page }) => {
   await page.goto("/register");
   await page.getByLabel("Full name").fill("A");
   await page.getByLabel("University email", { exact: true }).fill("student@mail.aub.edu");
@@ -95,7 +95,7 @@ async function logIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/home$/);
 }
 
-test("the profile saves validated edits to the database and fits a phone", async ({ page }) => {
+test("the profile saves validated edits to the database and fits a phone", { tag: "@critical" }, async ({ page }) => {
   // SP2-60: its own fixture account, so these edits stay out of other tests.
   await page.setViewportSize({ width: 375, height: 812 });
   await logIn(page, "profile-editor@mail.aub.edu");
@@ -141,7 +141,7 @@ test("the profile saves validated edits to the database and fits a phone", async
   await expect(page.getByText("Not Saved")).toHaveCount(0);
 });
 
-test("students view each other's profiles read-only", async ({ page }) => {
+test("students view each other's profiles read-only", { tag: "@critical" }, async ({ page }) => {
   await logIn(page, "profile-viewer@mail.aub.edu");
   await page.goto("/profile/00000000-0000-4000-8000-000000000004");
   await expect(page.getByRole("heading", { name: "Other Student", exact: true })).toBeVisible();

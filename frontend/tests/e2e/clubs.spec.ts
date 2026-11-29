@@ -8,7 +8,7 @@ async function login(page: Page, email = "clubs-student@mail.aub.edu") {
   await expect(page).toHaveURL(/\/home$/);
 }
 
-test("club directory searches, filters and paginates with keyboard-friendly controls", async ({ page }) => {
+test("club directory searches, filters and paginates with keyboard-friendly controls", { tag: "@critical" }, async ({ page }) => {
   await login(page); await page.goto("/clubs");
   await expect(page.getByRole("heading", { name: "Campus clubs" })).toBeVisible();
   await expect(page.getByText("11 clubs found")).toBeVisible();

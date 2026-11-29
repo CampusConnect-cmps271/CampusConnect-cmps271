@@ -26,7 +26,7 @@ function run([tool, ...args]) {
   return execFileSync(process.execPath, [path.join(root, CLI[tool]), ...args], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
-/** Every test of a Playwright config, once each, as { file, title, runs } (runs: one per project). */
+/** Every test of a Playwright config, once each, as { file, title, runs, tags } (runs: one per project; tags without "@", describe tags included). */
 function playwright(config) {
   const report = JSON.parse(run(["playwright", "test", ...(config ? ["--config", config] : []), "--list", "--reporter=json"]));
   const tests = new Map();
@@ -36,7 +36,7 @@ function playwright(config) {
       const title = [...titles.slice(1), spec.title].filter(Boolean).join(" › ");
       const key = `${spec.file}
 ${title}`;
-      const known = tests.get(key) ?? { file: spec.file, title, runs: 0 };
+      const known = tests.get(key) ?? { file: spec.file, title, runs: 0, tags: spec.tags ?? [] };
       known.runs += Math.max(1, spec.tests?.length ?? 1);
       tests.set(key, known);
     }
@@ -84,7 +84,7 @@ for (const test of unit) {
   entry.projects.add(test.project);
   unitFiles.set(test.file, entry);
 }
-const critical = suites.flatMap((suite) => suite.tests).filter((test) => test.title.includes("@critical")).length;
+const critical = suites.flatMap((suite) => suite.tests).filter((test) => test.tags?.includes("critical")).length;
 
 const lines = [
   "# Test inventory",
@@ -111,7 +111,7 @@ for (const suite of suites) {
       current = test.file;
       lines.push("", `### ${current}`, "");
     }
-    lines.push(`- ${test.title}`);
+    lines.push(`- ${test.title}${test.tags?.length ? ` ${test.tags.map((tag) => `\`@${tag}\``).join(" ")}` : ""}`);
   }
   lines.push("");
 }

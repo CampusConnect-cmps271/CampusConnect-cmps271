@@ -18,7 +18,7 @@ async function fill(page: Page, body = "Clear examples and a useful project.") {
 }
 const feedback = (page: Page) => page.getByLabel("Review feedback", { exact: true });
 
-test("a student creates, reloads, edits and explicitly deletes their own review", async ({ page }) => {
+test("a student creates, reloads, edits and explicitly deletes their own review", { tag: "@critical" }, async ({ page }) => {
   await login(page, "reviews-journey@mail.aub.edu");
   await fill(page);
   await page.getByRole("button", { name: "Post review", exact: true }).click();
@@ -113,7 +113,7 @@ test("tampering with review identity cannot edit another student's review", asyn
   } finally { await otherContext.close(); }
 });
 
-test("a student can report another student's published course review", async ({ page, browser }) => {
+test("a student can report another student's published course review", { tag: "@critical" }, async ({ page, browser }) => {
   await login(page, "reviews-report-owner@mail.aub.edu");
   await fill(page, "A review that another student can report.");
   await page.getByRole("button", { name: "Post review", exact: true }).click();
@@ -151,7 +151,7 @@ test("an already-open blank form cannot overwrite a review created in another ta
   await stale.close();
 });
 
-test("a stale edit cannot replace newer changes", async ({ page, context }) => {
+test("a stale edit cannot replace newer changes", { tag: "@critical" }, async ({ page, context }) => {
   await login(page, "reviews-stale@mail.aub.edu");
   await fill(page, "The initial version.");
   await page.getByRole("button", { name: "Post review", exact: true }).click();

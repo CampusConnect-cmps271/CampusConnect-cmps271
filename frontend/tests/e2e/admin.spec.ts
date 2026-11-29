@@ -14,7 +14,8 @@ const reporter = "admin-reporter@mail.aub.edu";
 const POST = "/posts/00000000-0000-4000-b000-000000000301";
 const MOCK = "http://127.0.0.1:3101";
 
-test.describe.configure({ mode: "serial", timeout: 120_000 });
+// In order on one worker (they share the mock's accounts), but each stands alone after the reset.
+test.describe.configure({ mode: "default", timeout: 120_000 });
 
 async function logIn(page: Page, email: string) {
   await page.context().clearCookies();
@@ -29,7 +30,7 @@ test.beforeAll(async ({ request }) => {
   await request.post(`${MOCK}/test/admin/reset`);
 });
 
-test("@critical a student reports a post, and a moderator removes it from the queue", async ({ page }) => {
+test("a student reports a post, and a moderator removes it from the queue", { tag: "@critical" }, async ({ page }) => {
   await test.step("a student who isn't a moderator can't open the queue", async () => {
     await logIn(page, reporter);
     await page.goto("/moderation");
@@ -66,7 +67,7 @@ test("@critical a student reports a post, and a moderator removes it from the qu
   });
 });
 
-test("@critical an administrator changes a role, and only administrators can", async ({ page }) => {
+test("an administrator changes a role, and only administrators can", { tag: "@critical" }, async ({ page }) => {
   await test.step("a moderator can't open role management or call its API", async () => {
     await logIn(page, moderator);
     await page.goto("/admin");
@@ -100,7 +101,7 @@ test("@critical an administrator changes a role, and only administrators can", a
   });
 });
 
-test("@critical an administrator suspends an account, which can't sign in until the suspension is lifted", async ({ page }) => {
+test("an administrator suspends an account, which can't sign in until the suspension is lifted", { tag: "@critical" }, async ({ page }) => {
   await test.step("a non-administrator can't open account management", async () => {
     await logIn(page, moderator);
     await page.goto("/admin/accounts");

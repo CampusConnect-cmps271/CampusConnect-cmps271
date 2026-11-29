@@ -6,7 +6,7 @@ async function login(page: Page, email: string) {
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/home$/, { timeout: 15_000 });
 }
-test("recommendations work without AI configuration and show prerequisite uncertainty", async ({ page }) => {
+test("recommendations work without AI configuration and show prerequisite uncertainty", { tag: "@critical" }, async ({ page }) => {
   await login(page, "recommendations-ranking@mail.aub.edu"); await page.goto("/electives/preferences"); await openPersonalization(page);
   await page.getByLabel("Interests", { exact: true }).fill("computing");
   await page.getByLabel("Academic goals", { exact: true }).fill("Learn programming");

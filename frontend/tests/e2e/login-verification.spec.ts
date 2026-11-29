@@ -46,7 +46,7 @@ test("the teammate's login sends an unverified student to code entry without aut
   await expect(page).toHaveURL(/\/home$/);
 });
 
-test("wrong passwords and rate limits stay on login and leave it usable", async ({ page }) => {
+test("wrong passwords and rate limits stay on login and leave it usable", { tag: "@critical" }, async ({ page }) => {
   await logIn(page, "test-wrong-password");
   await expect(page.locator("main").getByRole("alert")).toHaveText("Incorrect email or password");
   await expect(page).toHaveURL(/\/login$/);
@@ -57,7 +57,7 @@ test("wrong passwords and rate limits stay on login and leave it usable", async 
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("verified students still reach the teammate's protected home", async ({ page, context }) => {
+test("verified students still reach the teammate's protected home", { tag: "@critical" }, async ({ page, context }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await logIn(page, "test-verified-password");

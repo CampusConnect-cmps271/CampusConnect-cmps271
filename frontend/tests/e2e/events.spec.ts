@@ -11,7 +11,8 @@ const lina = { email: "events-lina@mail.aub.edu" };
 const omar = { email: "events-omar@mail.aub.edu" };
 const MOCK = "http://127.0.0.1:3101";
 
-test.describe.configure({ mode: "serial", timeout: 120_000 });
+// In order on one worker (they share the mock's events), but each stands alone after the reset.
+test.describe.configure({ mode: "default", timeout: 120_000 });
 
 type Fixture = { id: string; title: string; starts_at: string };
 
@@ -46,7 +47,7 @@ test.beforeAll(async ({ request }) => {
   await request.post(`${MOCK}/test/events/reset`);
 });
 
-test("@critical a student pages through events, saves one with a reminder, changes it, and it joins the calendar once they're going", async ({ page, request }) => {
+test("a student pages through events, saves one with a reminder, changes it, and it joins the calendar once they're going", { tag: ["@critical", "@desktop"] }, async ({ page, request }) => {
   const robotics = await fixture(request, "Robotics demo night");
   await logIn(page, lina.email);
 
@@ -148,7 +149,7 @@ test("an unknown event is not found, and signed-out visitors are sent to log in"
   await expect(page).toHaveURL(/\/login\?next=/);
 });
 
-test("@critical on a 360px phone the events list and an event's reminder settings fit", async ({ page, request }) => {
+test("on a 360px phone the events list and an event's reminder settings fit", { tag: "@critical" }, async ({ page, request }) => {
   const robotics = await fixture(request, "Robotics demo night");
   await page.setViewportSize({ width: 360, height: 800 });
   await logIn(page, lina.email);

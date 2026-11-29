@@ -8,13 +8,13 @@ async function login(page: Page, email = "courses-student@mail.aub.edu") {
   await expect(page).toHaveURL(/\/home$/);
 }
 
-test("a signed-out visitor must log in before browsing courses", async ({ page }) => {
+test("a signed-out visitor must log in before browsing courses", { tag: "@critical" }, async ({ page }) => {
   await page.goto("/courses?q=CMPS240");
   await expect(page).toHaveURL(/\/login\?next=/);
   expect(new URL(page.url()).searchParams.get("next")).toBe("/courses?q=CMPS240");
 });
 
-test("browse by department, paginate and reset the page when searching", async ({ page }) => {
+test("browse by department, paginate and reset the page when searching", { tag: "@critical" }, async ({ page }) => {
   await login(page);
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Browse courses", exact: true }).click();
@@ -40,7 +40,7 @@ test("browse by department, paginate and reset the page when searching", async (
   await expect(page.getByRole("status")).toContainText("32 courses found");
 });
 
-test("searches by title, shows no matches and safely handles filter punctuation", async ({ page }) => {
+test("searches by title, shows no matches and safely handles filter punctuation", { tag: "@critical" }, async ({ page }) => {
   await login(page);
   await page.goto("/courses?q=calculus");
   await expect(page.getByRole("heading", { name: "Mathematics", exact: true })).toBeVisible();
@@ -56,7 +56,7 @@ test("searches by title, shows no matches and safely handles filter punctuation"
   await expect(page.locator("article")).toHaveCount(24);
 });
 
-test("course cards reveal the entire description by mouse or keyboard on desktop and mobile", async ({ page }) => {
+test("course cards reveal the entire description by mouse or keyboard on desktop and mobile", { tag: "@critical" }, async ({ page }) => {
   await login(page);
   await page.goto("/courses?q=CMPS101");
   const card = page.locator("article");
@@ -84,7 +84,7 @@ test("course cards reveal the entire description by mouse or keyboard on desktop
   await page.screenshot({ path: "/tmp/campusconnect-course-expanded-mobile.png", fullPage: true });
 });
 
-test("stale pages remain usable and the mobile catalogue does not overflow", async ({ page }) => {
+test("stale pages remain usable and the mobile catalogue does not overflow", { tag: "@critical" }, async ({ page }) => {
   await login(page);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/courses?department=Mathematics&page=9999");
@@ -94,7 +94,7 @@ test("stale pages remain usable and the mobile catalogue does not overflow", asy
   await page.screenshot({ path: "/tmp/campusconnect-courses-mobile.png", fullPage: true });
 });
 
-test("database failures show a retry state without exposing internal error text", async ({ page }) => {
+test("database failures show a retry state without exposing internal error text", { tag: "@critical" }, async ({ page }) => {
   await login(page, "courses-unavailable@mail.aub.edu");
   await page.goto("/courses?q=CMPS");
   await expect(page.getByRole("alert", { name: "Courses couldn’t be loaded" })).toBeVisible();
