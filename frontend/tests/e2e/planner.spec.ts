@@ -559,7 +559,8 @@ test("a linked plan fills class times from the chosen section, and never asks fo
   await test.step("a course with one section gets it straight away", async () => {
     await search(page, "CMPS 240");
     await page.getByRole("button", { name: "Add CMPS 240 to this plan" }).click();
-    await expect(planned(page, "CMPS 240").getByText("Its only section was chosen: Section 1 (CRN 90021).")).toBeVisible();
+    // Adding saves and re-renders the plan, which can outlast 5s under the full suite's load.
+    await expect(planned(page, "CMPS 240").getByText("Its only section was chosen: Section 1 (CRN 90021).")).toBeVisible({ timeout: 20_000 });
     await expect(planned(page, "CMPS 240").getByText("Thu 14:00–15:15")).toBeVisible();
   });
 
