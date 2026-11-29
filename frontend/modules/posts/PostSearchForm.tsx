@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import styles from "./post-search.module.css";
 
 /** `compact` is the bare input and button used on the home feed: no card, visible label or helper text. */
-export function PostSearchForm({ query = "", showClear = false, compact = false }: { query?: string; showClear?: boolean; compact?: boolean }) {
+export function PostSearchForm({ query = "", showClear = false, compact = false, backHref }: { query?: string; showClear?: boolean; compact?: boolean; backHref?: string }) {
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     let frame = 0;
@@ -31,6 +31,7 @@ export function PostSearchForm({ query = "", showClear = false, compact = false 
     <div className={styles.field}>
       <label htmlFor="post-search" className="sr-only">Search posts by keyword</label>
       <div className={styles.row}>
+        {backHref && <Link href={backHref} aria-label="Back to feed" title="Back to feed" className={styles.back}>←</Link>}
         <input id="post-search" name="q" type="search" dir="auto" defaultValue={query}
           placeholder="e.g. library hours or المكتبة" aria-describedby={compact ? undefined : "post-search-hint"} />
         <button type="submit" className={styles.primary} aria-label="Search posts" title="Search posts"><Search size={18} aria-hidden="true" /></button>
