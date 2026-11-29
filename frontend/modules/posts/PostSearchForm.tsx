@@ -29,7 +29,7 @@ export function PostSearchForm({ query = "", showClear = false, compact = false 
   }, [query]);
   return <form ref={form} action="/search" method="get" role="search" aria-label="Search campus posts" className={compact ? `${styles.form} ${styles.compact}` : styles.form}>
     <div className={styles.field}>
-      <label htmlFor="post-search" className={compact ? "sr-only" : undefined}>Search posts by keyword</label>
+      <label htmlFor="post-search" className="sr-only">Search posts by keyword</label>
       <div className={styles.row}>
         <input id="post-search" name="q" type="search" dir="auto" defaultValue={query}
           placeholder="e.g. library hours or المكتبة" aria-describedby={compact ? undefined : "post-search-hint"} />
