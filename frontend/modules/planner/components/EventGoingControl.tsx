@@ -4,7 +4,7 @@ import { PlannerButton } from "./PlannerButton";
 
 /**
  * For an event's page: once the student has saved the event, lets them mark
- * it as going so it shows on their semester planner's calendar. Renders
+ * it as going so it shows on their calendar. Renders
  * nothing for an event they haven't saved.
  */
 export async function EventGoingControl({ eventId }: { eventId: string }) {
@@ -26,8 +26,8 @@ export async function EventGoingControl({ eventId }: { eventId: string }) {
       </h2>
       <p className="mt-2 text-sm text-[var(--ink-soft)]">
         {state.going
-          ? "You're going: it's on your semester planner's calendar."
-          : "Going? Mark it and it shows on your semester planner's calendar."}
+          ? "You're going: it's on your calendar."
+          : "Going? Mark it and it shows on your calendar."}
       </p>
       <PlannerButton
         action={state.going ? unmarkGoing : markGoing}
