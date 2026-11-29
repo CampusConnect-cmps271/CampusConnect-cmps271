@@ -9,10 +9,11 @@ import { MessageButton } from "@/modules/messaging";
 import { getProfile, PinPostButton } from "@/modules/profiles";
 import { PosterFacts, SkillSwapDetails } from "@/modules/skillswap";
 import { createClient } from "@/lib/supabase/server";
-import DeletePostButton from "./delete-post-button";
-import UpvoteButton from "./upvote-button";
-import SaveButton from "./save-button";
-import CommentSection, { loadComments } from "./comment-section";
+import DeletePostButton from "../delete-post-button";
+import UpvoteButton from "../upvote-button";
+import SaveButton from "../save-button";
+import CommentSection, { loadComments } from "../comment-section";
+import { isGone, readPost } from "../read-post";
 import { ReportDialog } from "@/modules/moderation";
 
 type PostPageProps = {
@@ -33,15 +34,11 @@ export default async function PostPage({
 
   const supabase = await createClient();
 
-  const { data: post, error } = await supabase
-    .from("posts")
-    .select(
-      "id, author_id, title, body, category, status, created_at, edited_at"
-    )
-    .eq("id", id)
-    .maybeSingle();
+  // layout.tsx has already answered 404 for a missing or deleted post; this
+  // reads the same cached row.
+  const { post, error } = await readPost(id);
 
-  if (error || !post) {
+  if (error || !post || isGone(post)) {
     notFound();
   }
 

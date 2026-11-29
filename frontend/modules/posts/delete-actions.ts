@@ -3,12 +3,18 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/modules/auth";
+import { log } from "@/modules/logging";
 import { createClient } from "@/lib/supabase/server";
 
 export type DeletePostResult = {
   success?: boolean;
   error?: string;
 };
+
+// What the student reads. The database's own message stays in the logs,
+// where only its code is kept (SCRUM-305).
+const LOAD_FAILED = "We couldn't load this post. Please try again.";
+const DELETE_FAILED = "We couldn't delete this post. Please try again.";
 
 export async function deletePost(
   postId: string
@@ -24,8 +30,8 @@ export async function deletePost(
     .maybeSingle();
 
   if (lookupError) {
-    console.error("Delete lookup error:", lookupError);
-    return { error: "Unable to load post." };
+    log.error("posts.delete.lookup_failure", { postId, code: lookupError.code ?? null }, { userId: user.id });
+    return { error: LOAD_FAILED };
   }
 
   if (!post) {
@@ -48,19 +54,13 @@ export async function deletePost(
     .eq("status", "published");
 
   if (deleteError) {
-    console.error("Post deletion failed:", {
-      code: deleteError.code,
-      message: deleteError.message,
-      details: deleteError.details,
-      hint: deleteError.hint,
-    });
-
-    return {
-      error: `Unable to delete post: ${deleteError.message}`,
-    };
+    log.error("posts.delete.failure", { postId, code: deleteError.code ?? null }, { userId: user.id });
+    return { error: DELETE_FAILED };
   }
 
+  log.info("posts.delete.success", { postId }, { userId: user.id });
   revalidatePath("/home");
+  revalidatePath("/skillswap");
   revalidatePath(`/posts/${postId}`);
 
   return { success: true };
