@@ -75,7 +75,7 @@ export default async function HomePage({
   return (
     <AppShell>
 <main className="flex w-full flex-1 flex-col gap-8 px-5 py-8 sm:px-8 lg:px-12">
-      <section className="space-y-4">
+      <section className="space-y-4 pb-6">
         <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 md:grid-cols-[1fr_minmax(0,36rem)_1fr]">
           <h2 className="text-xl font-semibold">
             Campus Feed
