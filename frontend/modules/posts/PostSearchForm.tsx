@@ -29,13 +29,13 @@ export function PostSearchForm({ query = "", showClear = false }: { query?: stri
   return <form ref={form} action="/search" method="get" role="search" aria-label="Search campus posts" className={styles.form}>
     <div className={styles.field}>
       <label htmlFor="post-search">Search posts by keyword</label>
-      <input id="post-search" name="q" type="search" dir="auto" defaultValue={query}
-        placeholder="e.g. library hours or المكتبة" aria-describedby="post-search-hint" />
+      <div className={styles.row}>
+        <input id="post-search" name="q" type="search" dir="auto" defaultValue={query}
+          placeholder="e.g. library hours or المكتبة" aria-describedby="post-search-hint" />
+        <button type="submit" className={styles.primary} aria-label="Search posts" title="Search posts"><Search size={18} aria-hidden="true" /></button>
+      </div>
       <p id="post-search-hint" className={styles.hint}>Search English or Arabic keywords. All words must match. Uses up to 200 characters.</p>
     </div>
-    <div className={styles.actions}>
-      <button type="submit" className={styles.primary} aria-label="Search posts" title="Search posts"><Search size={18} aria-hidden="true" /></button>
-      {showClear && <Link href="/search" onClick={() => form.current?.reset()}>Clear search</Link>}
-    </div>
+    {showClear && <div className={styles.actions}><Link href="/search" onClick={() => form.current?.reset()}>Clear search</Link></div>}
   </form>;
 }
