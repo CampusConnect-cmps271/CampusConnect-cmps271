@@ -7,6 +7,7 @@ import { formatTermDate } from "../terms";
 import { timeFromMinutes } from "../time";
 import type { PlanItem } from "../types";
 import { DANGER_BUTTON, FIELD_CLASS, FieldError, LABEL_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./FormBits";
+import motion from "./planner.module.css";
 
 /** A planned course an item can belong to. */
 export type ItemCourseOption = { planCourseId: string; code: string };
@@ -317,7 +318,7 @@ export function ItemDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) close();
       }}
-      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl border border-[var(--border)] bg-white p-0 text-[var(--ink)] shadow-xl backdrop:bg-black/40"
+      className={`m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-[var(--border)] bg-white p-0 text-[var(--ink)] shadow-[var(--shadow-md)] backdrop:bg-[var(--maroon-deep)]/40 backdrop:backdrop-blur-[2px] ${motion.dialog}`}
     >
       {target ? (
         <div className="flex flex-col gap-3 p-5">

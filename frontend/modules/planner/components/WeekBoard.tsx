@@ -58,7 +58,7 @@ export function EntryRow({ entry }: { entry: CalendarEntry }) {
     <CalendarEntryControl
       entry={entry}
       visible={rowText(entry)}
-      className={`flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border-l-[3px] px-2.5 py-1.5 text-left text-sm ${entryStyle(entry)} ${FOCUS}`}
+      className={`flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border-l-[3px] px-2.5 py-1.5 text-left text-sm ${entryStyle(entry)} ${FOCUS}`}
       style={entry.conflict ? CONFLICT_STYLE : undefined}
     >
       {/* Real spaces between the pieces: flex layout ignores them, but the visible text (and axe) reads them. */}
@@ -118,7 +118,7 @@ function WeekGrid({ dates, today, days }: WeekBoardProps) {
   };
 
   return (
-    <div className="hidden overflow-x-auto rounded-xl border border-[var(--border)] bg-white shadow-[var(--shadow-sm)] sm:block">
+    <div className="hidden overflow-x-auto rounded-2xl border border-[var(--border)] bg-white shadow-[var(--shadow-sm)] sm:block">
       <div className="grid min-w-[640px] grid-cols-[3.25rem_repeat(7,minmax(0,1fr))] text-xs text-[var(--ink)]">
         <div className="border-b border-[var(--border)]" />
         {dates.map((date, index) => {
@@ -196,7 +196,7 @@ function WeekGrid({ dates, today, days }: WeekBoardProps) {
                 disabled={!usable(date)}
                 data-slot={`${date}T${timeFromMinutes(hour)}`}
                 onClick={(event) => clickHour(event, date, hour)}
-                className="group absolute inset-x-0 flex items-start justify-end border-t border-[var(--border)] p-1 first:border-t-0 enabled:cursor-cell enabled:hover:bg-[var(--maroon-50)]"
+                className="group absolute inset-x-0 flex items-start justify-end border-t border-[var(--border)]/60 p-1 transition-colors duration-150 first:border-t-0 enabled:cursor-cell enabled:hover:bg-[var(--maroon-50)]"
                 style={{ top: percent(hour), height: `${HOUR_REM}rem` }}
               >
                 {usable(date) ? <Plus className="h-3.5 w-3.5 text-[var(--maroon)] opacity-0 group-hover:opacity-100" /> : null}
@@ -209,7 +209,7 @@ function WeekGrid({ dates, today, days }: WeekBoardProps) {
                   key={block.key}
                   entry={block}
                   visible={short ? block.label : `${block.label} ${entryTimes(block)}`}
-                  className={`absolute z-10 flex flex-col overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left leading-tight shadow-sm hover:z-20 hover:shadow-md focus-visible:z-20 ${entryStyle(block)} ${FOCUS}`}
+                  className={`absolute z-10 flex flex-col overflow-hidden rounded-lg border-l-[3px] px-1.5 py-0.5 text-left leading-tight shadow-sm hover:z-20 hover:shadow-md focus-visible:z-20 ${entryStyle(block)} ${FOCUS}`}
                   style={{
                     top: percent(block.start),
                     height: `calc(${percent(block.end)} - ${percent(block.start)})`,
@@ -243,7 +243,7 @@ function WeekList({ dates, today, days }: WeekBoardProps) {
           <li
             key={date}
             aria-current={isToday ? "date" : undefined}
-            className={`flex flex-col gap-1.5 rounded-xl border bg-white p-3 ${isToday ? "border-[var(--maroon)]" : "border-[var(--border)]"}`}
+            className={`flex flex-col gap-1.5 rounded-2xl border bg-white p-3 shadow-[var(--shadow-sm)] ${isToday ? "border-[var(--maroon)]" : "border-[var(--border)]"}`}
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className={`text-sm font-semibold ${isToday ? "text-[var(--maroon)]" : "text-[var(--ink)]"}`}>

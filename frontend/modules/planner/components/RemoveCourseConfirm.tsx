@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { removeCourse } from "../actions";
 import { PlannerButton } from "./PlannerButton";
+import motion from "./planner.module.css";
 import { FOCUS, ICON_TARGET, SMALL_ACTION } from "./styles";
 
 type RemoveCourseConfirmProps = {
@@ -42,7 +43,7 @@ export function RemoveCourseConfirm({ planId, planCourseId, code, variant, fix }
         )}
       </summary>
       <div
-        className={`flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-white p-3 text-sm text-[var(--ink)] ${
+        className={`flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-white p-3 text-sm text-[var(--ink)] ${motion.popIn} ${
           variant === "icon" ? "absolute top-full right-0 z-30 mt-1 w-64 shadow-[var(--shadow-md)]" : "mt-2"
         }`}
       >

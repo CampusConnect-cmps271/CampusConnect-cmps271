@@ -1,0 +1,92 @@
+/*
+ * The planner's motion (SCRUM-303): short fades and a soft glow, never
+ * longer than a quarter second apart from the one-off glow. Everything here
+ * stops for people who ask their system for reduced motion.
+ */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes glow {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--maroon) 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--maroon) 0%, transparent);
+  }
+}
+
+/* A week or the Today list as it appears. */
+.fadeIn {
+  animation: fade-in 220ms ease-out both;
+}
+
+/* Messages and the remove confirmation. */
+.popIn {
+  animation: pop-in 180ms ease-out both;
+}
+
+/* The item dialog and its backdrop. */
+.dialog[open] {
+  animation: pop-in 180ms ease-out;
+}
+
+.dialog[open]::backdrop {
+  animation: backdrop-in 180ms ease-out;
+}
+
+/* A highlighted calendar entry glows once as it lights up. */
+.glow {
+  animation: glow 900ms ease-out 1;
+}
+
+/*
+ * Everything else while a section is highlighted: neutral rather than faded,
+ * so its text keeps full contrast (it is still a link). Overrides the entry's
+ * kind colours and overlap stripes.
+ */
+.dimmed {
+  background-color: var(--white) !important;
+  background-image: none !important;
+  border-color: var(--border) !important;
+  color: var(--ink-soft) !important;
+  box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fadeIn,
+  .popIn,
+  .dialog[open],
+  .dialog[open]::backdrop,
+  .glow {
+    animation: none;
+  }
+}
