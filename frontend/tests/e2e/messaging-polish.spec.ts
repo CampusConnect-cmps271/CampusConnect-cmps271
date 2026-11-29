@@ -234,6 +234,9 @@ test("a failed send keeps the text and says Couldn't send, and Try again sends i
 
   await alert.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("log").getByText("Draft that must not be lost")).toBeVisible();
+  // Saved, not only shown: the next test needs it as Yara's unread message,
+  // and closing the page mid-send would drop it.
+  await expect(page.getByRole("log").getByText("Sending…")).toHaveCount(0);
   await expect(alert).toHaveCount(0);
   await expect(box(page, yara.name)).toHaveValue("");
 });
@@ -241,9 +244,9 @@ test("a failed send keeps the text and says Couldn't send, and Try again sends i
 test("failed mark-reads say so, and Try again works", async ({ page, request }, testInfo) => {
   await logIn(page, yara.email);
 
-  // Opening the conversation fails to mark it read; the message offers Try
-  // again. The reads keep failing until cleared, because the view also
-  // retries by itself and would otherwise clear the alert before it is seen.
+  // Opening the conversation fails to mark it read (Hala's draft above is
+  // unread); the message offers Try again. The reads keep failing until
+  // cleared, because the view also retries by itself (tab shown again).
   await request.post(`${MOCK}/test/messaging/fail-next?user=${yara.id}&what=read&until=cleared`);
   await page.goto(conversationPath);
   const readAlert = page.getByRole("alert").filter({ hasText: "Couldn't mark this conversation as read." });
