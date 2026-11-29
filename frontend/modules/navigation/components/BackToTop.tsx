@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /** Scrolling this far down shows the button. */
-const SHOW_AFTER_PX = 600;
+const SHOW_AFTER_PX = 80;
 
 /**
  * A round button, bottom right, that returns to the top of the page. It only
