@@ -125,7 +125,7 @@ export default async function HomePage({
           {posts.map((post) => (
             <article
               key={post.id}
-              className="flex flex-col rounded-xl border border-[var(--border)] bg-white/50! p-5 shadow-none!"
+              className="flex flex-col rounded-xl border border-[var(--border)] bg-white/50! p-5 shadow-[var(--shadow-sm)]!"
             >
               <div className="mb-3 flex items-center justify-between gap-3">
                 <span className="rounded-full bg-[var(--maroon-100)] px-3 py-1 text-xs font-medium text-[var(--maroon)]">
