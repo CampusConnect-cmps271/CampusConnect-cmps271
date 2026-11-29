@@ -112,7 +112,7 @@ test("one in-flight request, preserved draft and unchanged bounded follow-up pay
  const input=page.getByLabel("Your question",{exact:true});
  await page.getByRole("button",{name:"Ask",exact:true}).click();
  await expect(page.getByRole("button",{name:"Stop",exact:true})).toBeVisible();
- await input.press("Control+Enter");await input.press("Control+Enter");
+ await input.press("Enter");await input.press("Enter");
  await input.fill("What about my semester plan?");
  release();
  await expect(page.getByRole("region",{name:"Answer 1"})).toBeVisible();

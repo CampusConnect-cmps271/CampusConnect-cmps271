@@ -190,9 +190,9 @@ export function AssistantPanel({userId}: {userId:string}) {
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
       event.preventDefault();
-      formRef.current?.requestSubmit();
+      if (!event.repeat) formRef.current?.requestSubmit();
     }
   }
 
@@ -230,7 +230,7 @@ export function AssistantPanel({userId}: {userId:string}) {
             maxLength={QUESTION_MAX_LENGTH} rows={3} dir="auto" placeholder={followUp ? "What else would you like to know?" : "Type your question about AUB…"}
             aria-describedby="assistant-hint" />
           <div className={styles.composerActions}>
-            <p id="assistant-hint"><span>{question.length}/{QUESTION_MAX_LENGTH}</span><span>Ctrl / ⌘ + Enter to ask</span></p>
+            <p id="assistant-hint"><span>{question.length}/{QUESTION_MAX_LENGTH}</span><span>Enter to ask · Shift + Enter for a new line</span></p>
             {pending ? <button key="stop" type="button" className={styles.submit} onClick={event=>{event.preventDefault();textareaRef.current?.focus({preventScroll:true});requestRef.current?.abort("user");}}><Square size={15} aria-hidden="true" />Stop</button>
               : <button key="ask" type="submit" className={styles.submit} disabled={tooShort}><ArrowUp size={17} aria-hidden="true" />Ask</button>}
           </div>

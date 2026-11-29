@@ -8,7 +8,8 @@ or automatic creation of links from model output. Citations retain the existing
 URL allowlist, source labels and retrieval dates under an expandable Sources
 section. Insufficient-evidence notices remain visible before source expansion.
 
-The main Ask action is paired with Ctrl/Command+Enter. While waiting it becomes
+Enter sends the question; Shift+Enter inserts a new line. Composition keystrokes
+and held-key repeats do not submit. While waiting the Ask button becomes
 Stop; cancellation, timeouts and failures retain the draft. A draft typed while
 an answer is in flight is preserved when that answer arrives. Try again is an
 explicit user action. New conversation clears this student's saved chat and
