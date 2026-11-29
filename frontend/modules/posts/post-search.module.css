@@ -5,6 +5,7 @@
 .header h1 { font-size: clamp(28px, 4vw, 38px); font-weight: 700; letter-spacing: -.03em; }
 .header p { margin-top: 12px; line-height: 1.8; color: var(--ink-soft); }
 .form { padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--maroon-50); }
+.compact { padding: 0; border: 0; background: none; }
 .field { min-width: 0; }
 .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
 .row { display: flex; gap: 8px; align-items: stretch; }

@@ -5,7 +5,8 @@ import { Search } from "lucide-react";
 import { useEffect, useRef } from "react";
 import styles from "./post-search.module.css";
 
-export function PostSearchForm({ query = "", showClear = false }: { query?: string; showClear?: boolean }) {
+/** `compact` is the bare input and button used on the home feed: no card, visible label or helper text. */
+export function PostSearchForm({ query = "", showClear = false, compact = false }: { query?: string; showClear?: boolean; compact?: boolean }) {
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     let frame = 0;
@@ -26,15 +27,15 @@ export function PostSearchForm({ query = "", showClear = false }: { query?: stri
       window.removeEventListener("popstate", restore);
     };
   }, [query]);
-  return <form ref={form} action="/search" method="get" role="search" aria-label="Search campus posts" className={styles.form}>
+  return <form ref={form} action="/search" method="get" role="search" aria-label="Search campus posts" className={compact ? `${styles.form} ${styles.compact}` : styles.form}>
     <div className={styles.field}>
-      <label htmlFor="post-search">Search posts by keyword</label>
+      <label htmlFor="post-search" className={compact ? "sr-only" : undefined}>Search posts by keyword</label>
       <div className={styles.row}>
         <input id="post-search" name="q" type="search" dir="auto" defaultValue={query}
-          placeholder="e.g. library hours or المكتبة" aria-describedby="post-search-hint" />
+          placeholder="e.g. library hours or المكتبة" aria-describedby={compact ? undefined : "post-search-hint"} />
         <button type="submit" className={styles.primary} aria-label="Search posts" title="Search posts"><Search size={18} aria-hidden="true" /></button>
       </div>
-      <p id="post-search-hint" className={styles.hint}>Search English or Arabic keywords. All words must match. Uses up to 200 characters.</p>
+      {!compact && <p id="post-search-hint" className={styles.hint}>Search English or Arabic keywords. All words must match. Uses up to 200 characters.</p>}
     </div>
     {showClear && <div className={styles.actions}><Link href="/search" onClick={() => form.current?.reset()}>Clear search</Link></div>}
   </form>;

@@ -109,7 +109,7 @@ export default async function HomePage({
         </div>
 
         <div className="mx-auto w-full max-w-2xl">
-          <PostSearchForm />
+          <PostSearchForm compact />
         </div>
       </section>
 
