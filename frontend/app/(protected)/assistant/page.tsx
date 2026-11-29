@@ -8,20 +8,19 @@ export const metadata: Metadata = {
 };
 
 export default async function AssistantPage() {
-  await requireUser();
+  const user = await requireUser();
 
   return (
     <AppShell>
-      <main className="flex-1 bg-white px-4 py-6 sm:py-10">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+      <main id="main-content" className="flex-1 px-4 py-6 sm:py-8">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
           <div>
             <h1 className="text-2xl font-bold text-[var(--ink)]">Campus assistant</h1>
             <p className="mt-1 text-sm text-[var(--ink-soft)]">
-              Ask a question about AUB. Answers are drawn from official AUB pages and the course catalogue, and link to their sources. Check the
-              source before relying on a deadline or fee.
+              Find answers about AUB services, courses and your campus plans.
             </p>
           </div>
-          <AssistantPanel />
+          <AssistantPanel key={user.id} userId={user.id} />
         </div>
       </main>
     </AppShell>

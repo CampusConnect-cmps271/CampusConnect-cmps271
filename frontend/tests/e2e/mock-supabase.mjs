@@ -24,6 +24,8 @@ const user = {
 // SP2-60: accounts of their own for the profile tests, so profile edits never
 // leak into the login and verification fixtures that share student@'s id.
 const profileAccounts = {
+  "assistant-ui@mail.aub.edu": "00000000-0000-4000-8000-00000000050a",
+  "assistant-ui-other@mail.aub.edu": "00000000-0000-4000-8000-00000000050b",
   ...Object.fromEntries(Array.from({length:10},(_,i)=>[`auth-context-${i}@mail.aub.edu`, `00000000-0000-4000-8000-${String(800+i).padStart(12,"0")}`])),
   ...electiveAccounts,
   "profile-editor@mail.aub.edu": "00000000-0000-4000-8000-000000000003",
