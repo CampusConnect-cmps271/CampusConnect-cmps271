@@ -113,7 +113,9 @@ test("tampering with review identity cannot edit another student's review", asyn
   } finally { await otherContext.close(); }
 });
 
-test("a student can report another student's published course review", { tag: "@critical" }, async ({ page, browser }) => {
+test("a student can report another student's published course review", { tag: "@critical" }, async ({ page, browser, request }) => {
+  // SCRUM-308: start its accounts afresh, so the test can run again.
+  await request.post("http://127.0.0.1:3101/test/reset?emails=reviews-report-owner@mail.aub.edu,reviews-other@mail.aub.edu");
   await login(page, "reviews-report-owner@mail.aub.edu");
   await fill(page, "A review that another student can report.");
   await page.getByRole("button", { name: "Post review", exact: true }).click();
@@ -151,7 +153,9 @@ test("an already-open blank form cannot overwrite a review created in another ta
   await stale.close();
 });
 
-test("a stale edit cannot replace newer changes", { tag: "@critical" }, async ({ page, context }) => {
+test("a stale edit cannot replace newer changes", { tag: "@critical" }, async ({ page, context, request }) => {
+  // SCRUM-308: start its accounts afresh, so the test can run again.
+  await request.post("http://127.0.0.1:3101/test/reset?emails=reviews-stale@mail.aub.edu");
   await login(page, "reviews-stale@mail.aub.edu");
   await fill(page, "The initial version.");
   await page.getByRole("button", { name: "Post review", exact: true }).click();

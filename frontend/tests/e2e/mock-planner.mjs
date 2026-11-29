@@ -185,7 +185,8 @@ const addDays = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days 
 // day, so something is always on "Now", and MATH 201 at 09:00 and 15:00, so
 // the day has an order and, before 15:00, a "Next". The two overlap.
 const beirutToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Beirut" }).format(new Date());
-for (const email of ["planner-today@mail.aub.edu", "planner-tz@mail.aub.edu", "planner-fix@mail.aub.edu"]) {
+const SEEDED = ["planner-today@mail.aub.edu", "planner-tz@mail.aub.edu", "planner-fix@mail.aub.edu"];
+function seedTodayPlan(email) {
   const plan = {
     id: randomUUID(),
     student_id: plannerTestAccounts[email],
@@ -206,6 +207,23 @@ for (const email of ["planner-today@mail.aub.edu", "planner-tz@mail.aub.edu", "p
   };
   typed("CMPS 240", 0, [[0, 23 * 60 + 59]]);
   typed("MATH 201", 1, [[9 * 60, 10 * 60 + 15], [15 * 60, 16 * 60 + 15]]);
+}
+for (const email of SEEDED) seedTodayPlan(email);
+
+// SCRUM-308: a test starts its own students afresh (POST /test/reset in
+// mock-supabase.mjs), so it can run again: their plans, calendar items,
+// committed classes and going marks go, and a seeded student gets the seeded
+// plan back. Other students, in tests running alongside, keep theirs.
+export function resetPlannerStudents(emails) {
+  for (const email of emails) {
+    const id = plannerTestAccounts[email];
+    if (!id) continue;
+    const doomed = new Set(plans.filter((plan) => plan.student_id === id).map((plan) => plan.id));
+    deletePlanCourses((planned) => doomed.has(planned.plan_id));
+    removeWhere(plans, (plan) => plan.student_id === id);
+    for (const rows of [items, calendarClasses, going]) removeWhere(rows, (row) => row.student_id === id);
+    if (SEEDED.includes(email)) seedTodayPlan(email);
+  }
 }
 
 /** The calendar_items checks from 20261129220000_calendar_split.sql; returns an error code or null. */

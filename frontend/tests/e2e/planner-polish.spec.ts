@@ -139,7 +139,9 @@ test("the planner's typical week at desktop, tablet and 360px, its legend, and a
   });
 });
 
-test("a course clash in the planner is fixed from the conflict list, which says so and takes focus", { tag: ["@critical", "@desktop"] }, async ({ page }, testInfo) => {
+test("a course clash in the planner is fixed from the conflict list, which says so and takes focus", { tag: ["@critical", "@desktop"] }, async ({ page, request }, testInfo) => {
+  // SCRUM-308: start its accounts afresh, so the test can run again.
+  await request.post("http://127.0.0.1:3101/test/reset?emails=planner-fix@mail.aub.edu");
   // The mock's plan for this student has typed (tentative) times: CMPS 240 all day, MATH 201 at 09:00 and 15:00.
   await logIn(page, "planner-fix@mail.aub.edu");
   await page.goto("/planner");

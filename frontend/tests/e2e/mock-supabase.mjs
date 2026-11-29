@@ -5,15 +5,15 @@ import { handleMessaging, unreadConversationCount } from "./mock-messaging.mjs";
 import { handleNotifications, unreadNotificationCount } from "./mock-notifications.mjs";
 import { handleSkillSwap, matchingSkillSwapPosts } from "./mock-skillswap.mjs";
 import { handleCourses } from "./mock-courses.mjs";
-import { handleReviews } from "./mock-reviews.mjs";
+import { handleReviews, resetReviewsFor } from "./mock-reviews.mjs";
 import { handleRatings } from "./mock-ratings.mjs";
 import { handlePostSearch, postSearchFixtures } from "./mock-post-search.mjs";
 import { clubTestAccounts, handleClubs } from "./mock-clubs.mjs";
 import { electiveAccounts, handleElectives } from "./mock-electives.mjs";
-import { handlePlanner, plannerTestAccounts } from "./mock-planner.mjs";
+import { handlePlanner, plannerTestAccounts, resetPlannerStudents } from "./mock-planner.mjs";
 import { eventTestAccounts, handleEvents } from "./mock-events.mjs";
 import { adminTestAccounts, adminTestNames, handleAdmin, moderationPosts, suspensionOf } from "./mock-admin.mjs";
-import { communitiesTestAccounts, handleCommunities } from "./mock-communities.mjs";
+import { communitiesTestAccounts, handleCommunities, resetCommunitiesFor } from "./mock-communities.mjs";
 import { electivePreferenceAccounts, handleElectivePreferences } from "./mock-elective-preferences.mjs";
 
 const user = {
@@ -170,6 +170,9 @@ function sessionFor(email, confirmed) {
   return signedSession({ access_token, refresh_token: "test-refresh-token", expires_in: 3600, token_type: "bearer", user: { ...user, id, email, email_confirmed_at: confirmed ? user.email_confirmed_at : null } });
 }
 
+// SCRUM-308: the profiles as seeded, for /test/reset.
+const seededProfiles = new Map([...profiles].map(([id, profile]) => [id, structuredClone(profile)]));
+
 createServer(async (request, response) => {
   const url = new URL(request.url, "http://127.0.0.1:3101");
   const path = url.pathname;
@@ -178,6 +181,24 @@ createServer(async (request, response) => {
   if (await handleLiveContext(request, response, url, profiles)) return;
   if (path === "/health") return response.end("{}");
   if (path === "/test/role-lookups") return response.end(JSON.stringify({ roleLookups }));
+  // SCRUM-308: POST /test/reset?emails=a,b starts these test accounts afresh
+  // in every store that keeps what they create (profile, password recovery,
+  // reviews, communities, plans and calendar), so a test can run again
+  // (--repeat-each) without meeting its own earlier data. Other accounts,
+  // in tests running alongside, are left alone.
+  if (path === "/test/reset" && request.method === "POST") {
+    const emails = (url.searchParams.get("emails") ?? "").split(",").filter(Boolean);
+    const ids = emails.map((email) => profileAccounts[email]).filter(Boolean);
+    for (const email of emails) recoveryAccounts.delete(email);
+    for (const id of ids) {
+      if (seededProfiles.has(id)) profiles.set(id, structuredClone(seededProfiles.get(id)));
+      else profiles.delete(id);
+    }
+    resetReviewsFor(ids);
+    resetCommunitiesFor(ids);
+    resetPlannerStudents(emails);
+    return response.end("{}");
+  }
   if (path === "/test/resends") return response.end(JSON.stringify({ resends }));
   if (path === "/test/recovery") {
     const account = recoveryAccounts.get(url.searchParams.get("email"));

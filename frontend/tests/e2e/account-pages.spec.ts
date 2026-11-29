@@ -95,7 +95,9 @@ async function logIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/home$/);
 }
 
-test("the profile saves validated edits to the database and fits a phone", { tag: "@critical" }, async ({ page }) => {
+test("the profile saves validated edits to the database and fits a phone", { tag: "@critical" }, async ({ page, request }) => {
+  // SCRUM-308: start its accounts afresh, so the test can run again.
+  await request.post("http://127.0.0.1:3101/test/reset?emails=profile-editor@mail.aub.edu");
   // SP2-60: its own fixture account, so these edits stay out of other tests.
   await page.setViewportSize({ width: 375, height: 812 });
   await logIn(page, "profile-editor@mail.aub.edu");

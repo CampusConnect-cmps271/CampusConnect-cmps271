@@ -132,7 +132,9 @@ async function saveItem(page: Page, fields: { title?: string; date?: string; sta
   await expect(dialog(page)).toBeHidden({ timeout: 15_000 });
 }
 
-test("a fresh student plans a semester from /planner and it survives a reload", { tag: "@critical" }, async ({ page }) => {
+test("a fresh student plans a semester from /planner and it survives a reload", { tag: "@critical" }, async ({ page, request }) => {
+  // SCRUM-308: start its accounts afresh, so the test can run again.
+  await request.post("http://127.0.0.1:3101/test/reset?emails=planner-rana@mail.aub.edu");
   await logIn(page, students.rana);
 
   await test.step("/planner opens directly, with no plans yet", async () => {
@@ -224,7 +226,9 @@ test("duplicates are refused, reordering sticks and removing updates the total",
   await context.close();
 });
 
-test("another student gets a 404 on a plan's URL", { tag: "@critical" }, async ({ browser }) => {
+test("another student gets a 404 on a plan's URL", { tag: "@critical" }, async ({ browser, request }) => {
+  // SCRUM-308: start its accounts afresh, so the test can run again.
+  await request.post("http://127.0.0.1:3101/test/reset?emails=planner-owner@mail.aub.edu,planner-other@mail.aub.edu");
   const owner = await browser.newPage();
   await logIn(owner, students.owner);
   await createPlan(owner, "Spring 2027");
@@ -557,7 +561,9 @@ test("the calendar shows committed classes, own items and events you're going to
 
 // SCRUM-243: class times from sections of AUB's imported schedule. The mock's
 // sections are synthetic (mock-planner.mjs), not AUB's schedule.
-test("a linked plan fills class times from the chosen section, and never asks for typed times", { tag: "@critical" }, async ({ page }) => {
+test("a linked plan fills class times from the chosen section, and never asks for typed times", { tag: "@critical" }, async ({ page, request }) => {
+  // SCRUM-308: start its accounts afresh, so the test can run again.
+  await request.post("http://127.0.0.1:3101/test/reset?emails=planner-sections@mail.aub.edu");
   await logIn(page, students.sections);
   await createPlan(page, "Spring 2027");
   const picker = (code: string) => page.getByRole("region", { name: `Choose a section of ${code}` });
