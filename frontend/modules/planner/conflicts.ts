@@ -75,7 +75,8 @@ type MeetingTimes = Pick<Meeting, "id" | "weekday" | "start_minute" | "end_minut
 export type ConflictInput = {
   starts_on: string;
   ends_on: string;
-  courses: readonly (Pick<PlannedCourse, "plan_course_id" | "course_id"> & { meetings: readonly MeetingTimes[] })[];
+  /** A course's own term dates, when it has them (the calendar's committed terms), override the input's. */
+  courses: readonly (Pick<PlannedCourse, "plan_course_id" | "course_id" | "starts_on" | "ends_on"> & { meetings: readonly MeetingTimes[] })[];
   /** The student's own items; all-day ones are skipped. */
   items?: readonly Pick<PlanItem, "id" | "on_date" | "start_minute" | "end_minute">[];
   /** Events the student is going to. */
@@ -226,7 +227,11 @@ function placeAll(input: ConflictInput): { placed: Placed[]; unknown: UnknownCou
         plan_course_id: course.plan_course_id,
         course_id: course.course_id,
       };
-      const result = expandMeeting(meeting, firstDay, lastDay);
+      const result = expandMeeting(
+        meeting,
+        course.starts_on ? parseDate(course.starts_on) : firstDay,
+        course.ends_on ? parseDate(course.ends_on) : lastDay,
+      );
       if (result.reason) invalid.push({ ...side, reason: result.reason, dates: result.dates });
       if (result.occurrences.length) placed.push({ side, occurrences: result.occurrences, weekly: true });
     }

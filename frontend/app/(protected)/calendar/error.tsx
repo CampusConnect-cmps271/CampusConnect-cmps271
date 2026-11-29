@@ -8,8 +8,8 @@ export default function CalendarError({ error, retry }: { error: Error & { diges
       error={error}
       retry={retry}
       event="planner.calendar.render_failure"
-      title="Your calendar couldn't be opened"
-      back={{ href: "/planner", label: "All plans" }}
+      title="Your calendar couldn't be loaded"
+      back={{ href: "/home", label: "Back to home" }}
     />
   );
 }

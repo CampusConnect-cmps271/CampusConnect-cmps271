@@ -41,13 +41,12 @@ type Announcement = { id: number; text: string; trigger: Element | null };
  * the section picker's calendar preview.
  */
 export function PlanPageProvider({
-  planId,
   items,
   courses,
   dateRange,
   children,
 }: {
-  planId: string;
+  /** The calendar's items; a plan has none, and adds none (an empty dateRange). */
   items: readonly PlanItem[];
   courses: readonly ItemCourseOption[];
   dateRange: ItemDateRange;
@@ -92,7 +91,6 @@ export function PlanPageProvider({
         openCount={openCount}
         onClose={() => setTarget(null)}
         onSaved={(message) => value.announce(message)}
-        planId={planId}
         courses={courses}
         dateRange={dateRange}
       />

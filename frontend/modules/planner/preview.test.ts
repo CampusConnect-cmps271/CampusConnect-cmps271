@@ -51,7 +51,7 @@ const PLAN: PlanDetails = {
     },
   ],
   // Overlaps Section 2 on Tue 16 Feb.
-  items: [{ id: "item-study", plan_id: "73000000-0000-4000-8000-0000000000a1", plan_course_id: null, title: "Study group", on_date: "2027-02-16", start_minute: at("11:30"), end_minute: at("12:30") }],
+  items: [{ id: "item-study", course_code: null, title: "Study group", on_date: "2027-02-16", start_minute: at("11:30"), end_minute: at("12:30") }],
 };
 
 function weeksOf(plan: PlanDetails, events: PlannerEvent[] = []): CalendarWeekData[] {

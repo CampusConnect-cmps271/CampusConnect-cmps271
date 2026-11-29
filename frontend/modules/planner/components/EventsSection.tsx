@@ -7,15 +7,15 @@ import { PlannerButton } from "./PlannerButton";
 import { FOCUS, PANEL, PANEL_HEADING, TARGET } from "./styles";
 
 type EventsSectionProps = {
-  /** Saved events near the term; null when they couldn't be read. */
+  /** Saved events around the calendar's weeks; null when they couldn't be read. */
   events: readonly PlannerEvent[] | null;
   /** Ids of going events that overlap something. */
   conflicting: ReadonlySet<string>;
 };
 
 /**
- * The student's saved events near the plan's term. Those marked as going
- * are on the calendar and in the conflict check; the badge says which, in
+ * The student's saved events around the calendar's weeks. Those marked as
+ * going are on the calendar and in the conflict check; the badge says which, in
  * words and an icon.
  */
 export function EventsSection({ events, conflicting }: EventsSectionProps) {
@@ -36,7 +36,7 @@ export function EventsSection({ events, conflicting }: EventsSectionProps) {
         </p>
       ) : events.length === 0 ? (
         <p className="text-sm text-[var(--ink-soft)]">
-          No saved events around this term. Save one from{" "}
+          No saved events around these weeks. Save one from{" "}
           <Link href="/events" className="font-medium text-[var(--maroon)] underline">
             Events
           </Link>{" "}

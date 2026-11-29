@@ -2,7 +2,7 @@ import { allDayItemEntries, occurrenceEntries } from "./calendar-data";
 import { calendarSlots, type CalendarSlot, type ConflictReport, type ConflictSide, type ScheduleConflict } from "./conflicts";
 import { formatTermDate } from "./terms";
 import { timeFromMinutes } from "./time";
-import type { PlanDetails, PlannerEvent } from "./types";
+import type { PlanDetails, PlanItem, PlannedCourse, PlannerEvent } from "./types";
 
 /**
  * The plan page's week calendar: which week to show, and what is on it.
@@ -267,12 +267,15 @@ export function planCalendar({
   report,
   week,
   today,
+  label = (monday) => classWeekLabel(monday, plan),
 }: {
   plan: PlanDetails;
   events: readonly PlannerEvent[];
   report: ConflictReport;
   week: unknown;
   today: string;
+  /** What each week is called beside its dates; a plan says which week of classes it is. */
+  label?: (monday: string) => string;
 }): { monday: string; range: { first: string; last: string }; today: string; days: CalendarEntry[][]; weeks: CalendarWeekData[] } {
   const going = events.filter((event) => event.going);
   const slots = calendarSlots({ ...plan, events: going });
@@ -284,7 +287,7 @@ export function planCalendar({
     weeks.push({
       monday: current,
       title: formatWeekRange(current),
-      classWeek: classWeekLabel(current, plan),
+      classWeek: label(current),
       days: weekEntries({ plan, events: going, slots, report, monday: current }),
     });
   }
@@ -329,4 +332,101 @@ export function planToday({
   const slots = calendarSlots({ ...plan, events: going });
   const monday = mondayOf(today);
   return weekEntries({ plan, events: going, slots, report, monday })[weekDates(monday).indexOf(today)] ?? [];
+}
+
+/**
+ * The planner's week (SCRUM-303 follow-up): one typical week of the term,
+ * Monday to Sunday, so every class shows on its weekday even when classes
+ * start mid-week. It is the first full week of classes; a term too short
+ * for one uses its first week. Classes only: the student's items and events
+ * live on their calendar.
+ */
+export function typicalWeekMonday(plan: Pick<PlanDetails, "starts_on" | "ends_on">): string {
+  const first = mondayOf(plan.starts_on);
+  if (first === plan.starts_on) return first;
+  const next = addDays(first, 7);
+  return addDays(next, 6) <= plan.ends_on ? next : first;
+}
+
+/** The planner's typical week, ready to draw. `report` is the plan's course-only conflict check. */
+export function typicalWeek(plan: PlanDetails, report: ConflictReport): CalendarWeekData {
+  const monday = typicalWeekMonday(plan);
+  const week: PlanDetails = { ...plan, starts_on: monday, ends_on: addDays(monday, 6), items: [] };
+  const slots = calendarSlots({ ...week, events: [] });
+  return { monday, title: "A typical week", classWeek: "", days: weekEntries({ plan: week, events: [], slots, report, monday }) };
+}
+
+/** A semester the student committed to their calendar: its official dates and copied class times. */
+export type CalendarTerm = {
+  term: string;
+  starts_on: string;
+  ends_on: string;
+  /** The plan it came from, while that plan exists. */
+  plan_id: string | null;
+  courses: PlannedCourse[];
+};
+
+/** How far the calendar reaches around today, even with nothing on it. */
+export const CALENDAR_REACH = { weeksBack: 4, weeksAhead: 12 } as const;
+
+/**
+ * The student's real calendar as one "plan" the week and conflict code can
+ * read: every committed term's classes, each kept to its own dates (so a
+ * term that starts on a Wednesday has no classes before it), and the
+ * student's own items. Spans today's weeks and everything on it.
+ */
+export function calendarPlan({
+  studentId,
+  terms,
+  items,
+  today,
+}: {
+  studentId: string;
+  terms: readonly CalendarTerm[];
+  items: readonly PlanItem[];
+  today: string;
+}): PlanDetails {
+  const courses = terms.flatMap((term) => term.courses.map((course) => ({ ...course, starts_on: term.starts_on, ends_on: term.ends_on })));
+  const dates = [
+    addDays(mondayOf(today), -7 * CALENDAR_REACH.weeksBack),
+    addDays(mondayOf(today), 7 * CALENDAR_REACH.weeksAhead + 6),
+    ...terms.flatMap((term) => [term.starts_on, term.ends_on]),
+    ...items.map((item) => item.on_date),
+  ].sort();
+  return {
+    id: "calendar",
+    student_id: studentId,
+    term: "Calendar",
+    starts_on: dates[0],
+    ends_on: dates[dates.length - 1],
+    course_ids: [],
+    courses,
+    items: [...items],
+    semester: null,
+  };
+}
+
+/** "Week 6 of classes · Spring 2027" while a committed term has classes that week, else nothing. */
+export function calendarWeekLabel(monday: string, terms: readonly Pick<CalendarTerm, "term" | "starts_on" | "ends_on">[]): string {
+  const sunday = addDays(monday, 6);
+  const term = terms.find((candidate) => candidate.starts_on <= sunday && monday <= candidate.ends_on);
+  return term ? `${classWeekLabel(monday, term)} · ${term.term}` : "";
+}
+
+/** The dates the calendar's own items may use, as calendar_items allows. */
+export const CALENDAR_ITEM_DATES = { first: "2025-01-01", last: "2036-12-31" } as const;
+
+/**
+ * On the calendar a class opens the plan it was committed from (its course
+ * card), not a row on the page; the planner if that plan is gone.
+ */
+export function linkClassesToPlans(entries: readonly CalendarEntry[], terms: readonly CalendarTerm[]): CalendarEntry[] {
+  const plans = new Map<string, string | null>(
+    terms.flatMap((term) => term.courses.flatMap((course) => course.meetings.map((meeting): [string, string | null] => [`#meeting-${meeting.id}`, term.plan_id]))),
+  );
+  return entries.map((entry) => {
+    if (entry.kind !== "class" || !plans.has(entry.href)) return entry;
+    const planId = plans.get(entry.href);
+    return { ...entry, href: planId ? `/planner/${planId}` : "/planner" };
+  });
 }

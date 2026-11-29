@@ -9,8 +9,8 @@ import type { PlanItem } from "../types";
 import { DANGER_BUTTON, FIELD_CLASS, FieldError, LABEL_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./FormBits";
 import motion from "./planner.module.css";
 
-/** A planned course an item can belong to. */
-export type ItemCourseOption = { planCourseId: string; code: string };
+/** A course an item can belong to: one of the calendar's classes, by code. */
+export type ItemCourseOption = { code: string };
 
 /** The dates an item may use. */
 export type ItemDateRange = { first: string; last: string };
@@ -25,7 +25,7 @@ type ItemFieldsProps = {
   state: ItemActionState;
   pending: boolean;
   initialValues: ItemFormValues;
-  /** Hidden fields: planId, plus itemId when editing. */
+  /** Hidden fields: itemId when editing. */
   fields: Record<string, string>;
   courses: readonly ItemCourseOption[];
   dateRange: ItemDateRange;
@@ -137,26 +137,30 @@ function ItemFields({ formAction, state, pending, initialValues, fields, courses
       </p>
 
       <div className="flex flex-col gap-1">
-        <label htmlFor={id("planCourseId")} className={LABEL_CLASS}>
+        <label htmlFor={id("course")} className={LABEL_CLASS}>
           Course
         </label>
         <select
-          id={id("planCourseId")}
-          name="planCourseId"
-          value={values.planCourseId}
-          onChange={(event) => update("planCourseId", event.target.value)}
-          aria-invalid={errors.planCourseId ? true : undefined}
-          aria-describedby={describedBy("planCourseId")}
+          id={id("course")}
+          name="course"
+          value={values.course}
+          onChange={(event) => update("course", event.target.value)}
+          aria-invalid={errors.course ? true : undefined}
+          aria-describedby={describedBy("course")}
           className={FIELD_CLASS}
         >
           <option value="">None</option>
+          {/* An item kept from a course no longer on the calendar keeps its code. */}
+          {values.course && !courses.some((course) => course.code === values.course) ? (
+            <option value={values.course}>{values.course}</option>
+          ) : null}
           {courses.map((course) => (
-            <option key={course.planCourseId} value={course.planCourseId}>
+            <option key={course.code} value={course.code}>
               {course.code}
             </option>
           ))}
         </select>
-        <FieldError id={id("planCourseId-error")} message={errors.planCourseId} />
+        <FieldError id={id("course-error")} message={errors.course} />
       </div>
 
       <p role="status" aria-live="polite" className="text-sm text-[var(--danger)]">
@@ -176,7 +180,6 @@ function ItemFields({ formAction, state, pending, initialValues, fields, courses
 }
 
 type BodyProps = {
-  planId: string;
   courses: readonly ItemCourseOption[];
   dateRange: ItemDateRange;
   /** Closes the dialog after a successful save or delete. */
@@ -185,7 +188,7 @@ type BodyProps = {
   onSaved?: (message: string) => void;
 };
 
-function AddItem({ planId, courses, dateRange, date, start, onDone, onSaved }: BodyProps & { date: string; start: number | null }) {
+function AddItem({ courses, dateRange, date, start, onDone, onSaved }: BodyProps & { date: string; start: number | null }) {
   const [state, formAction, pending] = useActionState(async (previous: ItemActionState, formData: FormData) => {
     const result = await addItem(previous, formData);
     if (result?.ok) {
@@ -205,9 +208,9 @@ function AddItem({ planId, courses, dateRange, date, start, onDone, onSaved }: B
         date,
         start: start === null ? "" : timeFromMinutes(start),
         end: start === null ? "" : timeFromMinutes(Math.min(start + 60, LAST_MINUTE)),
-        planCourseId: "",
+        course: "",
       }}
-      fields={{ planId }}
+      fields={{}}
       courses={courses}
       dateRange={dateRange}
       submitLabel="Save item"
@@ -216,7 +219,7 @@ function AddItem({ planId, courses, dateRange, date, start, onDone, onSaved }: B
   );
 }
 
-function EditItem({ planId, courses, dateRange, item, onDone, onSaved }: BodyProps & { item: PlanItem }) {
+function EditItem({ courses, dateRange, item, onDone, onSaved }: BodyProps & { item: PlanItem }) {
   const [state, formAction, pending] = useActionState(async (previous: ItemActionState, formData: FormData) => {
     const result = await updateItem(previous, formData);
     if (result?.ok) {
@@ -251,16 +254,15 @@ function EditItem({ planId, courses, dateRange, item, onDone, onSaved }: BodyPro
           date: item.on_date,
           start: item.start_minute === null ? "" : timeFromMinutes(item.start_minute),
           end: item.end_minute === null ? "" : timeFromMinutes(item.end_minute),
-          planCourseId: item.plan_course_id ?? "",
+          course: item.course_code ?? "",
         }}
-        fields={{ planId, itemId: item.id }}
+        fields={{ itemId: item.id }}
         courses={courses}
         dateRange={dateRange}
         submitLabel="Save changes"
         onCancel={onDone}
       />
       <form action={removeAction} className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
-        <input type="hidden" name="planId" value={planId} />
         <input type="hidden" name="itemId" value={item.id} />
         {confirming ? (
           <>

@@ -20,6 +20,8 @@ export {
   updateItem,
   linkSemester,
   chooseSections,
+  commitPlan,
+  uncommitPlan,
   updateSectionTimes,
   type ItemActionState,
   type NewPlanState,
@@ -27,10 +29,10 @@ export {
 } from "./actions";
 
 export {
-  CALENDAR_MAX_DAYS,
   checkPlanConflicts,
-  getCalendarData,
+  getCommittedClasses,
   getEventPlannerState,
+  getMyCalendar,
   getMyPlan,
   getPlanSectionState,
   getSectionPicker,
@@ -73,26 +75,43 @@ export {
 
 export {
   addDays,
+  CALENDAR_ITEM_DATES,
+  CALENDAR_REACH,
+  calendarPlan,
   calendarRange,
+  calendarWeekLabel,
   classWeekLabel,
   formatEventWhen,
   formatItemWhen,
   formatWeekRange,
   ITEM_WINDOW_DAYS,
   itemWindow,
+  linkClassesToPlans,
   mondayOf,
   parseCalendarDate,
   parseCalendarView,
   pickWeek,
   planCalendar,
   planToday,
+  typicalWeek,
+  typicalWeekMonday,
   weekDates,
   weekEntries,
   type CalendarEntry,
   type CalendarEntryKind,
   type CalendarView,
+  type CalendarTerm,
   type CalendarWeekData,
 } from "./calendar";
+
+export {
+  classesToCommit,
+  commitStatus,
+  committedTerms,
+  type CommitStatus,
+  type CommittedClass,
+  type CommittedClassRow,
+} from "./commit";
 
 export { beirutNow, todayAgenda, type TodayAgenda } from "./today";
 
@@ -191,6 +210,8 @@ export {
 
 export { conflictHeadline, invalidItemHelp, invalidMeetingHelp, overlapDates, overlapWindow } from "./conflict-text";
 
+export { MyCalendar } from "./components/MyCalendar";
 export { CalendarWeek } from "./components/CalendarWeek";
+export { PlannerTabs } from "./components/PlannerTabs";
 export { ConflictPanel } from "./components/ConflictPanel";
 export { EventsSection } from "./components/EventsSection";

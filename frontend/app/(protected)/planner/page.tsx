@@ -1,9 +1,7 @@
 import { AppShell } from "@/components/AppShell";
-import { CalendarClock } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireUser } from "@/modules/auth";
-import { availableTerms, beirutToday, listMyPlans, NewPlanForm, PlanList } from "@/modules/planner";
+import { availableTerms, beirutToday, listMyPlans, NewPlanForm, PlanList, PlannerTabs } from "@/modules/planner";
 
 export const metadata: Metadata = {
   title: "Semester planner · CampusConnect",
@@ -21,18 +19,9 @@ export default async function PlannerPage() {
     <AppShell>
       <main id="main-content" className="flex-1 bg-white px-4 py-6 sm:py-10">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-3">
+            <PlannerTabs current="planner" />
             <h1 className="text-2xl font-bold text-[var(--ink)]">Semester planner</h1>
-            {plans.length > 0 ? (
-              // Opens the plan whose term covers today (or the next one) on its Today view.
-              <Link
-                href="/calendar?view=today"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--border)] bg-white px-3 text-sm font-medium text-[var(--ink)] hover:border-[var(--maroon)] hover:text-[var(--maroon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
-              >
-                <CalendarClock aria-hidden="true" className="h-4 w-4" />
-                Today
-              </Link>
-            ) : null}
           </div>
 
           <section aria-labelledby="my-plans-heading" className="flex flex-col gap-3">

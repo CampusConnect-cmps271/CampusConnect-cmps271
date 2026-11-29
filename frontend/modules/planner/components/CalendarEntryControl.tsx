@@ -3,7 +3,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { CalendarEntry } from "../calendar";
 import { formatTermDate } from "../terms";
-import { timeFromMinutes } from "../time";
+import { timeFromMinutes, weekdayLabel } from "../time";
+import type { Weekday } from "../types";
 import { usePlanPage } from "./PlanPageContext";
 import motion from "./planner.module.css";
 import { CONFLICT_ICON, entryKindText, KIND_ICON, PREVIEW_ICON, TENTATIVE_ICON } from "./styles";
@@ -18,21 +19,26 @@ export function entryTimes(entry: Pick<CalendarEntry, "start_minute" | "end_minu
     : `${timeFromMinutes(entry.start_minute)}–${timeFromMinutes(entry.end_minute)}`;
 }
 
+/** The ISO weekday of a YYYY-MM-DD date. */
+const weekdayOf = (date: string) => (((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1) as Weekday;
+
 /**
  * An entry's accessible name: the text it shows first (so voice users can say
  * what they see), then its date, kind and any overlap. "MATH 202 11:00–12:15,
- * Tue, 16 Feb 2027, class, overlaps something else".
+ * Tue, 16 Feb 2027, class, overlaps something else". In the planner's typical
+ * week the day is named instead: "MATH 202 11:00–12:15, Tuesday, class".
  */
-export function entryAccessibleName(entry: CalendarEntry, visible: string): string {
+export function entryAccessibleName(entry: CalendarEntry, visible: string, typical = false): string {
   // A short block or an all-day row shows only its title; its times still belong in the name.
   const times = visible.includes(entryTimes(entry)) ? "" : entryTimes(entry);
-  return [visible, formatTermDate(entry.date), times, entryKindText(entry), entry.conflict ? "overlaps something else" : ""]
+  const day = typical ? weekdayLabel(weekdayOf(entry.date), "long") : formatTermDate(entry.date);
+  return [visible, day, times, entryKindText(entry), entry.conflict ? "overlaps something else" : ""]
     .filter(Boolean)
     .join(", ");
 }
 
-/** The entry's times in <time> elements, Beirut wall-clock times on its date. */
-export function EntryTime({ entry, className }: { entry: CalendarEntry; className?: string }) {
+/** The entry's times in <time> elements, Beirut wall-clock times on its date (times of day in a typical week). */
+export function EntryTime({ entry, className, typical = false }: { entry: CalendarEntry; className?: string; typical?: boolean }) {
   if (entry.start_minute === null || entry.end_minute === null) {
     return (
       <time dateTime={entry.date} className={className}>
@@ -45,7 +51,7 @@ export function EntryTime({ entry, className }: { entry: CalendarEntry; classNam
   const end = timeFromMinutes(Math.min(entry.end_minute, 23 * 60 + 59));
   return (
     <span className={className}>
-      <time dateTime={`${entry.date}T${start}`}>{start}</time>–<time dateTime={`${entry.date}T${end}`}>{timeFromMinutes(entry.end_minute)}</time>
+      <time dateTime={typical ? start : `${entry.date}T${start}`}>{start}</time>–<time dateTime={typical ? end : `${entry.date}T${end}`}>{timeFromMinutes(entry.end_minute)}</time>
     </span>
   );
 }
@@ -72,15 +78,18 @@ export function CalendarEntryControl({
   className,
   style,
   children,
+  typical = false,
 }: {
   entry: CalendarEntry;
   visible: string;
   className: string;
   style?: CSSProperties;
   children: ReactNode;
+  /** In the planner's typical week: named by weekday, not date. */
+  typical?: boolean;
 }) {
   const page = usePlanPage();
-  const name = entryAccessibleName(entry, visible);
+  const name = entryAccessibleName(entry, visible, typical);
   // A preview's times fade in as the student picks a section.
   const look = `${className} ${MOTION} ${entry.preview ? `z-20 ${motion.previewIn}` : ""}`;
   if (entry.kind === "item" && entry.item_id) {
