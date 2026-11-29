@@ -49,7 +49,7 @@ test("add Social Sciences electives to the same calendar and show overlaps witho
  await page.getByRole("button",{name:"Create plan",exact:true}).click();
  await expect(page.getByLabel("Add to this plan",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Add elective to my schedule",exact:true}).click();
- await page.getByRole("link",{name:"View on calendar: SOCI 200",exact:true}).click();
+ await page.getByRole("link",{name:"View in week: SOCI 200",exact:true}).click();
  await expect(page).toHaveURL(/#calendar$/);
  await expect(page.locator("#calendar")).toContainText("SOCI 200");
  await choose("SOCI 201","Social Sciences II");
@@ -57,7 +57,7 @@ test("add Social Sciences electives to the same calendar and show overlaps witho
  const scheduleUrl=page.url();
  await page.getByRole("button",{name:"Add elective to my schedule",exact:true}).click();
  await expect(page.getByRole("heading",{name:/conflicts found/})).toBeVisible();
- await page.getByRole("link",{name:"View on calendar: SOCI 201",exact:true}).click();
+ await page.getByRole("link",{name:"View in week: SOCI 201",exact:true}).click();
  await expect(page.locator("#calendar")).toContainText("SOCI 201");
  await page.screenshot({path:"/tmp/campusconnect-elective-calendar-conflicts.png",fullPage:true});
  await page.goto(scheduleUrl);

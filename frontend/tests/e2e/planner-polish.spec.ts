@@ -1,9 +1,10 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
-// SCRUM-303 evidence: the polished planner at desktop, tablet and 360px, the
-// Today view, the legend, a conflict fixed from the conflict list, a
-// keyboard-only run and the time-zone note. Screenshots are attached to the
-// Playwright report. Runs against the mocked Supabase (mock-planner.mjs);
+// SCRUM-303 evidence, with its follow-up (the calendar and the planner as two
+// windows): the planner's typical week at desktop, tablet and 360px, its
+// legend and section preview, a course clash fixed from the conflict list,
+// the calendar's Today view, a keyboard-only run and the time-zone note.
+// Screenshots are attached to the Playwright report. Runs against the mocked Supabase (mock-planner.mjs);
 // every test signs in as its own student. Section times are the mock's
 // synthetic ones, not AUB's.
 
@@ -60,93 +61,70 @@ async function planWithMath202(page: Page) {
   return new URL(page.url()).pathname;
 }
 
-test("the week view at desktop, tablet and 360px, its legend, and a conflict fixed from the conflict list", async ({ page }, testInfo) => {
+/** On a plan's page: copies the plan into the calendar (SCRUM-303 follow-up). */
+async function commit(page: Page) {
+  const panel = page.getByRole("region", { name: "Your calendar" });
+  await panel.getByRole("button", { name: "Add to calendar" }).click();
+  await expect(panel.getByText(/ is in your calendar\.$/)).toBeVisible({ timeout: 20_000 });
+}
+
+test("the planner's typical week at desktop, tablet and 360px, its legend, and a section preview", async ({ page }, testInfo) => {
   await logIn(page, "planner-polish@mail.aub.edu");
   const plan = await planWithMath202(page);
-  await page.goto(`${plan}?week=2027-02-15`);
+  const week = page.getByRole("region", { name: "Your week" });
 
-  await test.step("an item during a class is an overlap, with the fixes that apply to both", async () => {
-    await openDialog(page, () => page.getByRole("button", { name: "Add an item on Tue, 16 Feb 2027" }).click());
-    await dialog(page).getByLabel("Title").fill("Study group");
-    await dialog(page).getByLabel("Starts").fill("11:30");
-    await dialog(page).getByLabel("Ends").fill("12:30");
-    await dialog(page).getByRole("button", { name: "Save item" }).click();
-    await expect(dialog(page)).toBeHidden({ timeout: 15_000 });
-    await expect(page.getByRole("status").filter({ hasText: "Added to your calendar." })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "1 conflict found" })).toBeVisible();
-    const fixes = page.getByRole("list", { name: "Fixes for MATH 202 and Study group" });
-    await expect(fixes.getByRole("link", { name: "Change section of MATH 202" })).toBeVisible();
-    await expect(fixes.locator("summary", { hasText: "Remove from plan" })).toBeVisible();
-    await expect(fixes.getByRole("button", { name: "Edit times of Study group" })).toBeVisible();
+  await test.step("one typical week: every class on its weekday, named by day, with nothing to add", async () => {
+    // Section 2 meets Tue and Thu 11:00-12:15; its recitation Wed 16:00-16:50.
+    await expect(week.getByRole("link", { name: "MATH 202 11:00–12:15, Tuesday, class" })).toBeVisible();
+    await expect(week.getByRole("link", { name: "MATH 202 11:00–12:15, Thursday, class" })).toBeVisible();
+    await expect(week.getByRole("link", { name: /, \w{3}, \d+ \w{3} 20\d\d,/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Add an item/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Today", exact: true })).toHaveCount(0);
+    await expect(page.getByText("Planning only: your calendar changes when you add this plan.")).toBeVisible();
   });
 
-  await test.step("the legend explains every kind in words and icons", async () => {
+  await test.step("the legend explains every kind on it in words and icons", async () => {
     const key = page.getByRole("list", { name: "Key" });
-    for (const text of ["Class: from AUB's schedule (Resis)", "Tentative, entered by you", "Your item", "Event you're going to", "Overlap"]) {
+    for (const text of ["Class: from AUB's schedule (Resis)", "Tentative, entered by you", "Overlap"]) {
       await expect(key.getByText(text, { exact: true })).toBeVisible();
     }
-    await expect(key.locator("svg")).toHaveCount(5);
-    await expect(page.getByText(/^No times yet: choose a section for the course\./)).toBeVisible();
+    await expect(key.getByText("Your item", { exact: true })).toHaveCount(0);
+    await expect(key.locator("svg")).toHaveCount(3);
     await testInfo.attach("legend", { body: await key.screenshot(), contentType: "image/png" });
   });
 
-  await test.step("the week fits and is marked at every width", async () => {
+  await test.step("the week fits at every width", async () => {
     await expect(page.getByText("Times are Beirut time.")).toBeVisible();
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);
       await expectFits(page);
-      await attach(testInfo, page, `week-conflict-${viewport.name}`);
+      await attach(testInfo, page, `planner-week-${viewport.name}`);
     }
-    // The phone list shows each entry's marks in words.
-    await expect(page.getByRole("list", { name: "Your week" }).getByRole("link", { name: /^11:00–12:15 MATH 202 Overlap, / })).toBeVisible();
+    // The phone list names each day.
+    await expect(page.getByRole("list", { name: "Classes by weekday" }).getByRole("heading", { name: "Tuesday" })).toBeVisible();
     await page.setViewportSize(VIEWPORTS[0]);
-  });
-
-  await test.step("Edit times fixes it in place, then says so and takes focus", async () => {
-    await openDialog(page, () => page.getByRole("button", { name: "Edit times of Study group" }).click());
-    await dialog(page).getByLabel("Starts").fill("13:00");
-    await dialog(page).getByLabel("Ends").fill("14:00");
-    await dialog(page).getByRole("button", { name: "Save changes" }).click();
-    await expect(dialog(page)).toBeHidden({ timeout: 15_000 });
-    const resolved = page.getByText("Overlap resolved: MATH 202 and Study group no longer overlap.");
-    await expect(resolved).toBeVisible();
-    await expect(resolved).toBeFocused();
-    await expect(page.getByRole("heading", { name: "No conflicts" })).toBeVisible();
-    await attach(testInfo, page, "conflict-resolved-desktop-1280");
   });
 
   const card = page.getByRole("article", { name: /^MATH 202 / });
   const planCourseId = ((await card.getAttribute("id")) ?? "").replace(/^course-/, "");
   const picker = page.getByRole("region", { name: "Choose a section of MATH 202" });
-  const previews = page.locator("#calendar").getByRole("link", { name: /, class, preview, not saved/ });
-  const heading = page.getByRole("heading", { level: 2, name: /20\d\d$/ });
+  const previews = week.getByRole("link", { name: /, class, preview, not saved/ });
 
-  await test.step("selecting a section previews it on the calendar at once, in place of the saved one, with what it overlaps", async () => {
-    await openDialog(page, () => page.getByRole("button", { name: "Add an item on Mon, 15 Feb 2027" }).click());
-    await dialog(page).getByLabel("Title").fill("Office hours");
-    await dialog(page).getByLabel("Starts").fill("09:30");
-    await dialog(page).getByLabel("Ends").fill("10:30");
-    await dialog(page).getByRole("button", { name: "Save item" }).click();
-    await expect(dialog(page)).toBeHidden({ timeout: 15_000 });
-
-    await page.goto(`${plan}?week=2027-02-15&sections=${planCourseId}#course-${planCourseId}`);
+  await test.step("selecting a section previews it on the week at once, in place of the saved one", async () => {
+    await page.goto(`${plan}?sections=${planCourseId}#course-${planCourseId}`);
     // The saved choice (Section 2 and its recitation) is previewed as soon as the picker opens.
     await expect(previews.filter({ hasText: "11:00" }).first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("list", { name: "Key" }).getByText("Preview", { exact: true })).toBeVisible();
 
-    const sectionOne = picker.getByLabel(/^Section 1 · CRN 90011/);
-    await sectionOne.check();
-    await expect(page.getByRole("link", { name: /^MATH 202 09:00–09:50, Mon, 15 Feb 2027, class, preview, not saved, overlaps something else$/ })).toBeVisible();
-    // Section 2 would be replaced: its Tuesday class is off the calendar while previewing.
-    await expect(page.locator("#calendar").getByRole("link", { name: /^MATH 202 11:00–12:15, Tue, 16 Feb 2027/ })).toHaveCount(0);
-    await expect(sectionOne).toHaveAccessibleDescription("Overlaps Office hours · 15 Feb");
-    // Beside the calendar the overlap shows there, not as a line in the picker.
-    await expect(picker.getByText("Overlaps Office hours · 15 Feb", { exact: true })).toBeHidden();
+    await picker.getByLabel(/^Section 1 · CRN 90011/).check();
+    await expect(week.getByRole("link", { name: "MATH 202 09:00–09:50, Monday, class, preview, not saved" })).toBeVisible();
+    await expect(week.getByRole("link", { name: "MATH 202 09:00–09:50, Friday, class, preview, not saved" })).toBeVisible();
+    // Section 2 would be replaced: its Tuesday class is off the week while previewing.
+    await expect(week.getByRole("link", { name: /^MATH 202 11:00–12:15, Tuesday/ })).toHaveCount(0);
     await attach(testInfo, page, "section-preview-desktop-1280");
 
     await page.setViewportSize(VIEWPORTS[2]);
-    await expect(picker.getByText("Overlaps Office hours · 15 Feb", { exact: true })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Your week" }).getByRole("link", { name: /^09:00–09:50 MATH 202 Preview Overlap, / })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Classes by weekday" }).getByRole("link", { name: /^09:00–09:50 MATH 202 Preview, Monday/ })).toBeVisible();
     await expectFits(page);
     await attach(testInfo, page, "section-preview-phone-360");
     await page.setViewportSize(VIEWPORTS[0]);
@@ -157,30 +135,40 @@ test("the week view at desktop, tablet and 360px, its legend, and a conflict fix
     await expect(picker).toHaveCount(0);
     await expect(previews).toHaveCount(0);
     await expect(page.getByRole("list", { name: "Key" }).getByText("Preview", { exact: true })).toHaveCount(0);
-    await expect(page.locator("#calendar").getByRole("link", { name: /^MATH 202 11:00–12:15, .+, class$/ }).first()).toBeVisible();
-  });
-
-  await test.step("a preview not on the shown view moves the calendar to the nearest week that has it, without reloading", async () => {
-    await page.goto(`${plan}?view=today`);
-    await expect(page.getByRole("heading", { level: 2, name: /^Today, / })).toBeVisible();
-    await page.evaluate(() => Object.assign(window, { samePage: true }));
-    // Today (29 Nov 2026 or later in the tests' runs) has no classes; the first week of classes does.
-    await expect(async () => {
-      if (!(await picker.isVisible())) await card.getByRole("link", { name: "Change section of MATH 202" }).click();
-      await expect(picker).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 20_000 });
-    await expect(heading).toHaveText("11–17 Jan 2027");
-    await expect(page).toHaveURL(/[?&]week=2027-01-11/);
-    await expect(previews.first()).toBeVisible();
-    expect(await page.evaluate(() => (window as Window & { samePage?: boolean }).samePage)).toBe(true);
+    await expect(week.getByRole("link", { name: "MATH 202 11:00–12:15, Tuesday, class" })).toBeVisible();
   });
 });
-test("Today lists the Beirut day in time order, with Now, Next and the week's conflict marks", async ({ page }, testInfo) => {
-  await logIn(page, "planner-today@mail.aub.edu");
-  // /planner's Today link goes through /calendar, which keeps ?view=today.
+
+test("a course clash in the planner is fixed from the conflict list, which says so and takes focus", async ({ page }, testInfo) => {
+  // The mock's plan for this student has typed (tentative) times: CMPS 240 all day, MATH 201 at 09:00 and 15:00.
+  await logIn(page, "planner-fix@mail.aub.edu");
   await page.goto("/planner");
+  await page.getByRole("link", { name: /Fall 2026/ }).click();
+  await expect(page).toHaveURL(/\/planner\/[0-9a-f-]{36}$/, { timeout: 20_000 });
+
+  await expect(page.getByRole("heading", { level: 2, name: /conflicts? found/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your week" }).getByRole("link", { name: /^MATH 201 09:00–10:15, Monday, class, tentative, entered by you, overlaps something else$/ })).toBeVisible();
+  await attach(testInfo, page, "planner-conflict-desktop-1280");
+
+  const fixes = page.getByRole("list", { name: /^Fixes for CMPS 240 and MATH 201/ }).first();
+  await fixes.locator("summary", { hasText: "Remove from plan (MATH 201)" }).click();
+  await fixes.getByRole("button", { name: "Remove MATH 201", exact: true }).click();
+  const resolved = page.getByText(/^Overlap resolved: CMPS 240 and MATH 201 no longer overlap\./);
+  await expect(resolved).toBeVisible({ timeout: 20_000 });
+  await expect(resolved).toBeFocused();
+  await expect(page.getByRole("heading", { level: 2, name: "No conflicts" })).toBeVisible();
+  await attach(testInfo, page, "planner-conflict-resolved-desktop-1280");
+});
+
+test("Today on the calendar lists the Beirut day in time order, with Now, Next and the day's overlap marks", async ({ page }, testInfo) => {
+  await logIn(page, "planner-today@mail.aub.edu");
+  await page.goto("/planner");
+  await page.getByRole("link", { name: /Fall 2026/ }).click();
+  await expect(page).toHaveURL(/\/planner\/[0-9a-f-]{36}$/, { timeout: 20_000 });
+  await commit(page);
+  await page.goto("/calendar");
   await page.getByRole("link", { name: "Today", exact: true }).click();
-  await expect(page).toHaveURL(/\/planner\/[0-9a-f-]{36}\?view=today#calendar$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/calendar\?view=today$/, { timeout: 20_000 });
 
   const beirut = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Beirut", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
@@ -233,7 +221,7 @@ test("Today lists the Beirut day in time order, with Now, Next and the week's co
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);
       await expectFits(page);
-      await attach(testInfo, page, `week-today-marked-${viewport.name}`);
+      await attach(testInfo, page, `calendar-week-${viewport.name}`);
     }
   });
 });
@@ -241,15 +229,17 @@ test("Today lists the Beirut day in time order, with Now, Next and the week's co
 test.describe("on a device set to another time zone", () => {
   test.use({ timezoneId: "Europe/Paris" });
 
-  test("the plan says times are Beirut time, and names the device's zone", async ({ page, browser }, testInfo) => {
+  test("the calendar and the planner say times are Beirut time, and name the device's zone", async ({ page, browser }, testInfo) => {
     await logIn(page, "planner-tz@mail.aub.edu");
     await page.goto("/calendar");
-    await expect(page).toHaveURL(/\/planner\/[0-9a-f-]{36}#calendar$/, { timeout: 20_000 });
-    await expect(page.getByText("Times are Beirut time.")).toBeVisible();
+    await expect(page.getByText("Times are Beirut time.")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(/Your device is set to UTC\+[12] \(Europe\/Paris\); times here are Beirut time\./)).toBeVisible();
     await attach(testInfo, page, "time-zone-note-paris");
+    await page.goto("/planner");
+    await page.getByRole("link", { name: /Fall 2026/ }).click();
+    await expect(page.getByText(/Your device is set to UTC\+[12] \(Europe\/Paris\)/)).toBeVisible({ timeout: 20_000 });
 
-    // The same plan in a browser on Beirut time: no device note.
+    // The same calendar in a browser on Beirut time: no device note.
     const beirut = await browser.newContext({ timezoneId: "Asia/Beirut" });
     const local = await beirut.newPage();
     await logIn(local, "planner-tz@mail.aub.edu");
@@ -260,7 +250,7 @@ test.describe("on a device set to another time zone", () => {
   });
 });
 
-test("keyboard only: add a course, choose its section and resolve a conflict", async ({ page }, testInfo) => {
+test("keyboard only: add a course, choose its section, add the plan to the calendar and fix an overlap there", async ({ page }, testInfo) => {
   await logIn(page, "planner-kbd@mail.aub.edu");
   await page.goto("/planner");
   const term = page.getByLabel("Term");
@@ -274,7 +264,6 @@ test("keyboard only: add a course, choose its section and resolve a conflict", a
   await expect(page.getByRole("button", { name: "Create plan" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/planner\/[0-9a-f-]{36}$/, { timeout: 20_000 });
-  const plan = new URL(page.url()).pathname;
 
   await test.step("add MATH 202 and choose its section", async () => {
     await page.getByLabel("Search the catalogue").focus();
@@ -296,8 +285,14 @@ test("keyboard only: add a course, choose its section and resolve a conflict", a
     await expect(page.getByRole("article", { name: /^MATH 202 / }).getByText("Section saved.")).toBeVisible();
   });
 
-  await test.step("an item during the class makes a conflict", async () => {
-    await page.goto(`${plan}?week=2027-02-15`);
+  await test.step("add the plan to the calendar", async () => {
+    await page.getByRole("button", { name: "Add to calendar" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("link", { name: "Open calendar" })).toBeVisible({ timeout: 20_000 });
+  });
+
+  await test.step("an item during the class is an overlap, and moving it clears it", async () => {
+    await page.goto("/calendar?week=2027-02-15");
     await openDialog(page, async () => {
       await page.getByRole("button", { name: "Add an item on Tue, 16 Feb 2027" }).focus();
       await page.keyboard.press("Enter");
@@ -309,12 +304,11 @@ test("keyboard only: add a course, choose its section and resolve a conflict", a
     await dialog(page).getByRole("button", { name: "Save item" }).focus();
     await page.keyboard.press("Enter");
     await expect(dialog(page)).toBeHidden({ timeout: 15_000 });
-    await expect(page.getByRole("heading", { name: "1 conflict found" })).toBeVisible();
-  });
+    const item = page.getByRole("button", { name: /^Edit Tutoring / }).first();
+    await expect(item).toHaveAccessibleName(/overlaps something else$/);
 
-  await test.step("resolve it from the conflict list, and focus comes back with a confirmation", async () => {
     await openDialog(page, async () => {
-      await page.getByRole("button", { name: "Edit times of Tutoring" }).focus();
+      await item.focus();
       await page.keyboard.press("Enter");
     });
     await dialog(page).getByLabel("Starts").fill("13:00");
@@ -322,9 +316,7 @@ test("keyboard only: add a course, choose its section and resolve a conflict", a
     await dialog(page).getByRole("button", { name: "Save changes" }).focus();
     await page.keyboard.press("Enter");
     await expect(dialog(page)).toBeHidden({ timeout: 15_000 });
-    const resolved = page.getByText("Overlap resolved: MATH 202 and Tutoring no longer overlap.");
-    await expect(resolved).toBeFocused();
-    await expect(page.getByRole("heading", { name: "No conflicts" })).toBeVisible();
-    await attach(testInfo, page, "keyboard-conflict-resolved");
+    await expect(page.getByRole("button", { name: /^Edit Tutoring / }).first()).toHaveAccessibleName(/, your item$/);
+    await attach(testInfo, page, "keyboard-calendar-overlap-fixed");
   });
 });

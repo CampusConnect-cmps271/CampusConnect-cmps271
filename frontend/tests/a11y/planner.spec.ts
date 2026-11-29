@@ -2,9 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * SCRUM-303: axe scans of the planner's views that accessibility.spec.ts
- * doesn't reach: a plan's week with an overlap, its Today view, and the
- * section picker with its calendar preview, plus /planner with plans.
+ * SCRUM-303 (and its follow-up, the calendar and the planner as two windows):
+ * axe scans of what accessibility.spec.ts doesn't reach: /planner with plans,
+ * a plan's typical week, its section picker with the preview, and the
+ * calendar with a committed plan: a week with an overlap, and Today.
  * WCAG 2.0-2.2 A and AA, at a 360px phone, a tablet and a desktop; any
  * serious or critical finding fails.
  * Chromium and Firefox run one after the other against the same mocked
@@ -29,7 +30,22 @@ async function logIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/(home|profile)$/, { timeout: 30_000 });
 }
 
-/** A Spring 2027 plan with MATH 202's Section 2 and an item overlapping it; made once, then reused. */
+/** On a plan's page: adds it to the calendar unless it is already there. */
+async function commitIfNeeded(page: Page) {
+  const panel = page.getByRole("region", { name: "Your calendar" });
+  // Wait for the page itself: the address changes before it is drawn.
+  await expect(panel).toBeVisible({ timeout: 20_000 });
+  const add = panel.getByRole("button", { name: "Add to calendar" });
+  if (await add.count()) {
+    await add.click();
+    await expect(panel.getByText(/ is in your calendar\.$/)).toBeVisible({ timeout: 20_000 });
+  }
+}
+
+/**
+ * A Spring 2027 plan with MATH 202's Section 2, added to the calendar, with a
+ * calendar item overlapping its Tuesday class; made once, then reused.
+ */
 async function preparedPlan(page: Page): Promise<{ plan: string; planCourseId: string }> {
   await page.goto("/planner");
   const existing = page.getByRole("link", { name: /^Spring 2027/ });
@@ -48,7 +64,10 @@ async function preparedPlan(page: Page): Promise<{ plan: string; planCourseId: s
     await picker.getByLabel(/^Section 2 · CRN 90012 · Lecture/).check();
     await picker.getByRole("button", { name: "Use this section" }).click();
     await expect(page).toHaveURL(/done=/, { timeout: 20_000 });
-    await page.goto(`${new URL(page.url()).pathname}?week=2027-02-15`);
+    await commitIfNeeded(page);
+    const plan = new URL(page.url()).pathname;
+
+    await page.goto("/calendar?week=2027-02-15");
     const dialog = page.getByRole("dialog");
     await expect(async () => {
       if (!(await dialog.isVisible())) await page.getByRole("button", { name: "Add an item on Tue, 16 Feb 2027" }).click();
@@ -59,6 +78,7 @@ async function preparedPlan(page: Page): Promise<{ plan: string; planCourseId: s
     await dialog.getByLabel("Ends").fill("12:30");
     await dialog.getByRole("button", { name: "Save item" }).click();
     await expect(dialog).toBeHidden({ timeout: 15_000 });
+    await page.goto(plan);
   }
   const article = page.getByRole("article", { name: /^MATH 202 / });
   const planCourseId = ((await article.getAttribute("id")) ?? "").replace(/^course-/, "");
@@ -79,25 +99,28 @@ async function expectNoSeriousIssues(page: Page, path: string, ready: () => Prom
   }
 }
 
-test("the planner's week, Today, section picker and plan list have no serious or critical issues", async ({ page }) => {
+test("the planner, its section preview, and the calendar's week and Today have no serious or critical issues", async ({ page }) => {
   await logIn(page, "planner-a11y@mail.aub.edu");
   const { plan, planCourseId } = await preparedPlan(page);
 
   await expectNoSeriousIssues(page, "/planner", () => expect(page.getByRole("heading", { level: 1, name: "Semester planner" })).toBeVisible());
-  await expectNoSeriousIssues(page, `${plan}?week=2027-02-15`, () => expect(page.getByRole("heading", { name: "1 conflict found" })).toBeVisible());
-  await expectNoSeriousIssues(page, `${plan}?view=today`, () => expect(page.getByRole("heading", { level: 2, name: /^Today, / })).toBeVisible());
-
-  // The section picker open on the study group's week: its choice previewed on the calendar, overlapping the study group.
-  await expectNoSeriousIssues(page, `${plan}?week=2027-02-15&sections=${planCourseId}#course-${planCourseId}`, () =>
-    expect(page.locator("#calendar").getByRole("link", { name: /, class, preview, not saved, overlaps something else$/ }).first()).toBeVisible({ timeout: 20_000 }),
+  await expectNoSeriousIssues(page, plan, () => expect(page.getByRole("region", { name: "Your week" }).getByRole("link", { name: /MATH 202.*, Tuesday, class/ }).first()).toBeVisible());
+  // The section picker open: its choice previewed on the typical week.
+  await expectNoSeriousIssues(page, `${plan}?sections=${planCourseId}#course-${planCourseId}`, () =>
+    expect(page.locator("#calendar").getByRole("link", { name: /, class, preview, not saved/ }).first()).toBeVisible({ timeout: 20_000 }),
   );
+  await expectNoSeriousIssues(page, "/calendar?week=2027-02-15", () =>
+    expect(page.getByRole("button", { name: /^Edit .*Study group.*overlaps something else$/ }).first()).toBeVisible(),
+  );
+  await expectNoSeriousIssues(page, "/calendar?view=today", () => expect(page.getByRole("heading", { level: 2, name: /^Today, / })).toBeVisible());
 });
 
 test("Today with entries on it has no serious or critical issues", async ({ page }) => {
   // This student starts with a plan around today (mock-planner.mjs), with entries that overlap.
   await logIn(page, "planner-tz@mail.aub.edu");
-  await page.goto("/calendar?view=today");
-  await expect(page).toHaveURL(/\?view=today#calendar$/, { timeout: 20_000 });
-  const path = new URL(page.url()).pathname + "?view=today";
-  await expectNoSeriousIssues(page, path, () => expect(page.getByRole("list", { name: "Today" })).toBeVisible());
+  await page.goto("/planner");
+  await page.getByRole("link", { name: /Fall 2026/ }).click();
+  await expect(page).toHaveURL(/\/planner\/[0-9a-f-]{36}$/, { timeout: 20_000 });
+  await commitIfNeeded(page);
+  await expectNoSeriousIssues(page, "/calendar?view=today", () => expect(page.getByRole("list", { name: "Today" })).toBeVisible());
 });
