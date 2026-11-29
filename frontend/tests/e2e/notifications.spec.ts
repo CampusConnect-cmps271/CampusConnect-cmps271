@@ -38,7 +38,7 @@ test.beforeAll(async ({ request }) => {
   );
 });
 
-test("several messages make one notification for the recipient", async ({ page }) => {
+test("several messages make one notification for the recipient", { tag: ["@critical", "@desktop"] }, async ({ page }) => {
   await logIn(page, lina.email);
   await page.goto(`/profile/${karim.id}`);
   await page.getByRole("button", { name: `Message ${karim.name}` }).click();
@@ -53,7 +53,7 @@ test("several messages make one notification for the recipient", async ({ page }
   await expect(bell(page)).toHaveAccessibleName("Notifications");
 });
 
-test("the bell shows the count, opens a panel and lands in the conversation", async ({ page }) => {
+test("the bell shows the count, opens a panel and lands in the conversation", { tag: ["@critical", "@desktop"] }, async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await logIn(page, karim.email);
@@ -100,6 +100,30 @@ test("Mark all as read clears the badge", async ({ page, browser }) => {
   await expect(bell(page)).toHaveAccessibleName("Notifications");
 });
 
+// SCRUM-308: the panel's Today and Earlier, and its times, count from the
+// device's clock (page.clock here), but always say Beirut time, whatever zone
+// the device is in: playwright.timezones.config.ts runs this in UTC and Beirut.
+test("a day after a message the panel files it under Earlier as yesterday, in Beirut time", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await logIn(page, karim.email);
+  const panel = page.getByRole("dialog", { name: "Notifications" });
+  const beirutTime = (instant: Date) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Beirut", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(instant);
+
+  await bell(page).click();
+  const newest = panel.getByRole("list", { name: "Today" }).locator("time").first();
+  await expect(newest).toBeVisible({ timeout: 20_000 });
+  const sentAt = new Date((await newest.getAttribute("datetime")) ?? "");
+  await expect(newest).toHaveText(beirutTime(sentAt));
+  await page.keyboard.press("Escape");
+
+  await page.clock.setFixedTime(new Date(sentAt.getTime() + 24 * 3_600_000));
+  await bell(page).click();
+  const earlier = panel.getByRole("list", { name: "Earlier" });
+  await expect(earlier.locator(`time[datetime="${sentAt.toISOString()}"]`)).toHaveText(`Yesterday, ${beirutTime(sentAt)}`);
+  await expect(panel.getByRole("list", { name: "Today" })).toHaveCount(0);
+});
+
 test("on a phone the bell opens the notifications page", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await logIn(page, karim.email);
@@ -115,7 +139,7 @@ test("on a phone the bell opens the notifications page", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("another student sees none of them", async ({ page }) => {
+test("another student sees none of them", { tag: ["@critical", "@desktop"] }, async ({ page }) => {
   await logIn(page, nadia.email);
   await expect(bell(page)).toHaveAccessibleName("Notifications");
 

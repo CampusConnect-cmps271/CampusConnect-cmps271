@@ -158,8 +158,13 @@ function requestedIds(url) {
   return [];
 }
 
+// SCRUM-308: post-edits.spec.ts signs in a new author per test
+// (posts-<8 hex>@mail.aub.edu), so reruns never meet the posting rate limit.
+const freshAuthor = (email) => /^posts-([0-9a-f]{8})@mail\.aub\.edu$/.exec(email)?.[1];
+
 function sessionFor(email, confirmed) {
-  const id = confirmed ? (profileAccounts[email] ?? user.id) : "00000000-0000-4000-8000-000000000002";
+  const fresh = freshAuthor(email);
+  const id = confirmed ? (profileAccounts[email] ?? (fresh ? `00000000-0000-4000-9000-0000${fresh}` : user.id)) : "00000000-0000-4000-8000-000000000002";
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const access_token = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: id, aud: "authenticated", role: "authenticated", email, exp: Math.floor(Date.now() / 1000) + 3600 })}.test-signature`;
   return signedSession({ access_token, refresh_token: "test-refresh-token", expires_in: 3600, token_type: "bearer", user: { ...user, id, email, email_confirmed_at: confirmed ? user.email_confirmed_at : null } });
@@ -192,6 +197,17 @@ createServer(async (request, response) => {
     account.used = false;
     recoveryAccounts.set(email, account);
     return response.end("{}");
+  }
+  // SCRUM-308: sign-up. Supabase answers an address that already has an
+  // account with a user without identities; any other gets a new, unconfirmed
+  // user and no session (the code is emailed).
+  if (path === "/auth/v1/signup" && request.method === "POST") {
+    let raw = "";
+    for await (const chunk of request) raw += chunk;
+    const { email, data } = JSON.parse(raw);
+    const id = "00000000-0000-4000-8000-0000000000c1";
+    const identities = email.startsWith("taken-") ? [] : [{ id, user_id: id, provider: "email", identity_data: { email } }];
+    return response.end(JSON.stringify({ id, aud: "authenticated", role: "authenticated", email, email_confirmed_at: null, user_metadata: data ?? {}, identities, created_at: new Date().toISOString() }));
   }
   if (path === "/auth/v1/verify" && request.method === "POST") {
     let raw = "";
