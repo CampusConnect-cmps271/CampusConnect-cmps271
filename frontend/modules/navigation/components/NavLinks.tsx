@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
+  CalendarCheck,
   CalendarDays,
   MessageCircle,
   Repeat2,
@@ -73,6 +74,8 @@ export function NavLinks({ messagesBadge, notifications, menuIndicator, logout }
 
   const inPlanner =
     pathname === "/planner" || pathname.startsWith("/planner/");
+
+  const inCalendar = pathname === "/calendar";
 
   const inEvents =
     pathname === "/events" || pathname.startsWith("/events/");
@@ -200,6 +203,7 @@ export function NavLinks({ messagesBadge, notifications, menuIndicator, logout }
 
         <ul className="flex flex-col gap-1">
           {item("/courses", inCourses, BookOpen, "Browse courses", firstLink)}
+          {item("/calendar", inCalendar, CalendarCheck, "Calendar")}
           {item("/planner", inPlanner, CalendarDays, "Plan your semester")}
           {item("/events", inEvents, CalendarDays, "Events")}
           {item("/communities", inCommunities, UsersRound, "Communities")}

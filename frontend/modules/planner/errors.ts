@@ -10,7 +10,8 @@ export type PlannerOperation =
   | "removeItem"
   | "going"
   | "linkSemester"
-  | "chooseSections";
+  | "chooseSections"
+  | "commit";
 
 export const PLAN_NOT_FOUND = "This plan no longer exists, or it isn't yours.";
 
@@ -25,6 +26,7 @@ const FALLBACK: Record<PlannerOperation, string> = {
   going: "We couldn't update the event. Please try again.",
   linkSemester: "We couldn't change the plan's schedule. Please try again.",
   chooseSections: "We couldn't save the sections. Please try again.",
+  commit: "We couldn't update your calendar. Please try again.",
 };
 
 /**
@@ -60,10 +62,13 @@ export function plannerErrorMessage(operation: PlannerOperation, code: string | 
       if (code === "42501") return "That course isn't in one of your plans.";
       break;
     case "saveItem":
-      if (code === "23514") return "Check the date and times: the date must be near the plan's term, and the item must end after it starts.";
-      if (code === "23503") return "That course is no longer in this plan.";
-      if (code === "54000") return `A plan can hold up to ${PLANNER_LIMITS.itemsPerPlan} items.`;
-      if (code === "42501") return PLAN_NOT_FOUND;
+      if (code === "23514") return "Check the date and times: the item must end after it starts.";
+      if (code === "54000") return `Your calendar can hold up to ${PLANNER_LIMITS.calendarItems} items.`;
+      if (code === "42501") return "That item isn't yours.";
+      break;
+    case "commit":
+      if (code === "P0002" || code === "42501") return PLAN_NOT_FOUND;
+      if (code === "22023") return "That's too many class times for one semester.";
       break;
     case "going":
       if (code === "23503") return "Save this event first, then mark it as going.";
@@ -71,8 +76,10 @@ export function plannerErrorMessage(operation: PlannerOperation, code: string | 
       break;
     case "deletePlan":
     case "removeCourse":
-    case "removeItem":
       if (code === "42501") return PLAN_NOT_FOUND;
+      break;
+    case "removeItem":
+      if (code === "42501") return "That item isn't yours.";
       break;
   }
   return FALLBACK[operation];

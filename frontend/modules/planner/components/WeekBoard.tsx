@@ -16,6 +16,11 @@ type WeekBoardProps = {
   today: string;
   /** weekEntries: seven days, Monday first. */
   days: readonly CalendarEntry[][];
+  /**
+   * The planner's typical week: days named, not dated, no Today, and nothing
+   * to add (items live on the calendar).
+   */
+  typical?: boolean;
 };
 
 type Block = CalendarEntry & { start: number; end: number; lane: number; lanes: number };
@@ -53,16 +58,17 @@ export function rowText(entry: CalendarEntry): string {
 }
 
 /** One entry as a row (phone list and Today): times, title, course and marks, in words and icons. */
-export function EntryRow({ entry }: { entry: CalendarEntry }) {
+export function EntryRow({ entry, typical = false }: { entry: CalendarEntry; typical?: boolean }) {
   return (
     <CalendarEntryControl
       entry={entry}
+      typical={typical}
       visible={rowText(entry)}
       className={`flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border-l-[3px] px-2.5 py-1.5 text-left text-sm ${entryStyle(entry)} ${FOCUS}`}
       style={entry.conflict ? CONFLICT_STYLE : undefined}
     >
       {/* Real spaces between the pieces: flex layout ignores them, but the visible text (and axe) reads them. */}
-      <EntryIcons entry={entry} /> <EntryTime entry={entry} className="tabular-nums" /> <span className="font-semibold">{entry.label}</span>
+      <EntryIcons entry={entry} /> <EntryTime entry={entry} typical={typical} className="tabular-nums" /> <span className="font-semibold">{entry.label}</span>
       {entry.detail ? <> <span className="opacity-80">{entry.detail}</span></> : null}
       {entry.tentative ? <> <span className="text-xs font-semibold">Tentative</span></> : null}
       {entry.preview ? <> <span className="text-xs font-semibold">Preview</span></> : null}
@@ -72,15 +78,17 @@ export function EntryRow({ entry }: { entry: CalendarEntry }) {
 }
 
 /**
- * The plan's week: a time grid on wider screens, a day-by-day list on
- * phones. A day's + (or an empty square) adds an item there; an item opens
- * for editing. Classes link to their course, events to their row.
+ * A week: a time grid on wider screens, a day-by-day list on phones. On the
+ * calendar, a day's + (or an empty square) adds an item there and an item
+ * opens for editing; classes link to their course, events to their row. In
+ * the planner (`typical`) it is just the week's classes, by weekday.
  */
-export function WeekBoard({ dates, today, days }: WeekBoardProps) {
+export function WeekBoard({ dates, today, days, typical = false }: WeekBoardProps) {
+  const shownToday = typical ? "" : today;
   return (
     <>
-      <WeekGrid dates={dates} today={today} days={days} />
-      <WeekList dates={dates} today={today} days={days} />
+      <WeekGrid dates={dates} today={shownToday} days={days} typical={typical} />
+      <WeekList dates={dates} today={shownToday} days={days} typical={typical} />
     </>
   );
 }
@@ -100,7 +108,7 @@ function AddButton({ date, className = "" }: { date: string; className?: string 
   );
 }
 
-function WeekGrid({ dates, today, days }: WeekBoardProps) {
+function WeekGrid({ dates, today, days, typical }: WeekBoardProps) {
   const page = usePlanPage();
   const usable = (date: string) => page?.usable(date) ?? false;
   const blocks = days.map(assignLanes);
@@ -130,12 +138,16 @@ function WeekGrid({ dates, today, days }: WeekBoardProps) {
               aria-current={isToday ? "date" : undefined}
               className={`flex items-center justify-between gap-1 border-b border-l border-[var(--border)] py-0.5 pl-1.5 ${isToday ? "bg-[var(--maroon-50)]" : ""}`}
             >
-              <time dateTime={date} className="flex min-w-0 flex-col leading-tight">
-                <span className={`font-semibold ${isToday ? "text-[var(--maroon)]" : "text-[var(--ink-soft)]"}`}>
-                  {WEEKDAYS[index].short} <span className={`text-sm font-bold ${isToday ? "text-[var(--maroon)]" : "text-[var(--ink)]"}`}>{Number(date.slice(8))}</span>
-                </span>
-                {isToday ? <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--maroon)]">Today</span> : null}
-              </time>
+              {typical ? (
+                <span className="py-1 text-sm font-semibold text-[var(--ink)]">{WEEKDAYS[index].short}</span>
+              ) : (
+                <time dateTime={date} className="flex min-w-0 flex-col leading-tight">
+                  <span className={`font-semibold ${isToday ? "text-[var(--maroon)]" : "text-[var(--ink-soft)]"}`}>
+                    {WEEKDAYS[index].short} <span className={`text-sm font-bold ${isToday ? "text-[var(--maroon)]" : "text-[var(--ink)]"}`}>{Number(date.slice(8))}</span>
+                  </span>
+                  {isToday ? <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--maroon)]">Today</span> : null}
+                </time>
+              )}
               <AddButton date={date} className="shrink-0" />
             </div>
           );
@@ -160,6 +172,7 @@ function WeekGrid({ dates, today, days }: WeekBoardProps) {
                 <CalendarEntryControl
                   key={entry.key}
                   entry={entry}
+                  typical={typical}
                   visible={entry.label}
                   className={`relative flex items-center gap-1 truncate rounded border-l-[3px] px-1.5 py-0.5 text-left font-medium ${entryStyle(entry)} ${FOCUS}`}
                 >
@@ -209,6 +222,7 @@ function WeekGrid({ dates, today, days }: WeekBoardProps) {
                 <CalendarEntryControl
                   key={block.key}
                   entry={block}
+                  typical={typical}
                   visible={short ? block.label : `${block.label} ${entryTimes(block)}`}
                   className={`absolute z-10 flex flex-col overflow-hidden rounded-lg border-l-[3px] px-1.5 py-0.5 text-left leading-tight shadow-sm hover:z-20 hover:shadow-md focus-visible:z-20 ${entryStyle(block)} ${FOCUS}`}
                   style={{
@@ -224,7 +238,7 @@ function WeekGrid({ dates, today, days }: WeekBoardProps) {
                     <EntryIcons entry={block} className="h-3 w-3 shrink-0" />
                     <span className="truncate">{block.label}</span>
                   </span>{" "}
-                  {short ? null : <EntryTime entry={block} className="truncate text-[10px] tabular-nums opacity-80" />}
+                  {short ? null : <EntryTime entry={block} typical={typical} className="truncate text-[10px] tabular-nums opacity-80" />}
                 </CalendarEntryControl>
               );
             })}
@@ -235,9 +249,9 @@ function WeekGrid({ dates, today, days }: WeekBoardProps) {
   );
 }
 
-function WeekList({ dates, today, days }: WeekBoardProps) {
+function WeekList({ dates, today, days, typical }: WeekBoardProps) {
   return (
-    <ol aria-label="Your week" className="flex flex-col gap-3 sm:hidden">
+    <ol aria-label={typical ? "Classes by weekday" : "Your week"} className="flex flex-col gap-3 sm:hidden">
       {dates.map((date, index) => {
         const isToday = date === today;
         return (
@@ -248,7 +262,7 @@ function WeekList({ dates, today, days }: WeekBoardProps) {
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className={`text-sm font-semibold ${isToday ? "text-[var(--maroon)]" : "text-[var(--ink)]"}`}>
-                <time dateTime={date}>{formatTermDate(date)}</time>
+                {typical ? WEEKDAYS[index].long : <time dateTime={date}>{formatTermDate(date)}</time>}
                 {isToday ? <span className="ml-2 rounded-full bg-[var(--maroon)] px-2 py-0.5 text-xs text-white">Today</span> : null}
               </h3>
               <AddButton date={date} />
@@ -257,12 +271,12 @@ function WeekList({ dates, today, days }: WeekBoardProps) {
               <ul className="flex flex-col gap-1">
                 {days[index].map((entry) => (
                   <li key={entry.key}>
-                    <EntryRow entry={entry} />
+                    <EntryRow entry={entry} typical={typical} />
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-[var(--ink-soft)]">Nothing planned.</p>
+              <p className="text-xs text-[var(--ink-soft)]">{typical ? "No classes." : "Nothing planned."}</p>
             )}
           </li>
         );

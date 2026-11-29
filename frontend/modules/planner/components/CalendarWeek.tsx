@@ -5,25 +5,16 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import type { CalendarView, CalendarWeekData } from "../calendar";
 import { previewDay, previewKey, previewSlots, previewWeeks, showsPreview } from "../preview";
 import { todayAgenda as agendaOf, type TodayAgenda } from "../today";
+import { CalendarLegend } from "./CalendarLegend";
 import { usePlanPage } from "./PlanPageContext";
 import motion from "./planner.module.css";
-import {
-  CONFLICT_ICON,
-  CONFLICT_STYLE,
-  FOCUS,
-  KIND_ICON,
-  KIND_STYLE,
-  PREVIEW_ICON,
-  PREVIEW_STYLE,
-  TARGET,
-  TENTATIVE_ICON,
-  TENTATIVE_STYLE,
-} from "./styles";
+import { FOCUS, TARGET } from "./styles";
 import { TodayList } from "./TodayList";
 import { WeekBoard } from "./WeekBoard";
 
 type CalendarWeekProps = {
-  planId: string;
+  /** The page the week and Today links load without JavaScript: "/calendar". */
+  basePath: string;
   /** Week (the default) or Today, as the page was asked for. */
   view: CalendarView;
   /** Every week the calendar can show, in order. */
@@ -46,71 +37,15 @@ const TAB = `inline-flex ${TARGET} items-center rounded-full px-4 text-sm font-s
 /** A plain click: anything with a modifier key opens the link as usual (new tab, and so on). */
 const plainClick = (event: MouseEvent) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0);
 
-/** The key: every kind and status in words and an icon, not colour alone; Preview only while there is one. */
-function CalendarLegend({ preview }: { preview: boolean }) {
-  const swatch = "inline-flex h-5 w-6 shrink-0 items-center justify-center rounded-md border-l-[3px]";
-  const ClassIcon = KIND_ICON.class;
-  const ItemIcon = KIND_ICON.item;
-  const EventIcon = KIND_ICON.event;
-  return (
-    <div className="flex flex-col gap-1 text-xs text-[var(--ink-soft)]">
-      <ul aria-label="Key" className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`${swatch} ${KIND_STYLE.class}`}>
-            <ClassIcon className="h-3 w-3" />
-          </span>
-          Class: from AUB&apos;s schedule (Resis)
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`${swatch} ${TENTATIVE_STYLE}`}>
-            <TENTATIVE_ICON className="h-3 w-3" />
-          </span>
-          Tentative, entered by you
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`${swatch} ${KIND_STYLE.item}`}>
-            <ItemIcon className="h-3 w-3" />
-          </span>
-          Your item
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`${swatch} ${KIND_STYLE.event}`}>
-            <EventIcon className="h-3 w-3" />
-          </span>
-          Event you&apos;re going to
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`${swatch} border border-[var(--danger)] text-[var(--danger)]`} style={CONFLICT_STYLE}>
-            <CONFLICT_ICON className="h-3 w-3" />
-          </span>
-          Overlap
-        </li>
-        {preview ? (
-          <li className={`flex items-center gap-1.5 ${motion.popIn}`}>
-            <span aria-hidden="true" className={`${swatch} ${PREVIEW_STYLE} shadow-none`}>
-              <PREVIEW_ICON className="h-3 w-3" />
-            </span>
-            Preview
-          </li>
-        ) : null}
-      </ul>
-      <p>
-        No times yet: choose a section for the course. Saved events join the calendar once you mark them as going.
-        <span className="hidden sm:inline"> Select + or an empty square to add an item.</span>
-      </p>
-    </div>
-  );
-}
-
 /**
- * The plan's calendar: Week or Today, its title and navigation, the key, and
- * the entries. Every week is already here, so moving between weeks and views
+ * The student's calendar: Week or Today, its title and navigation, the key,
+ * and the entries. Every week is already here, so moving between weeks and views
  * happens at once, without reloading or jumping, and the address keeps
  * ?week= or ?view=today. Without JavaScript the links load those addresses.
  * While the section picker is open, its choice is previewed on every week
  * and on Today.
  */
-export function CalendarWeek({ planId, view: initialView, weeks: saved, monday: initialMonday, thisWeek, today, todayAgenda, term }: CalendarWeekProps) {
+export function CalendarWeek({ basePath, view: initialView, weeks: saved, monday: initialMonday, thisWeek, today, todayAgenda, term }: CalendarWeekProps) {
   const preview = usePlanPage()?.preview ?? null;
   const key = previewKey(preview);
   const slots = useMemo(() => (preview ? previewSlots(term, preview) : []), [preview, term]);
@@ -127,7 +62,7 @@ export function CalendarWeek({ planId, view: initialView, weeks: saved, monday: 
   const previous = weeks[index - 1];
   const next = weeks[index + 1];
   const thisWeekShown = weeks.some((data) => data.monday === thisWeek);
-  const hrefFor = (target: string) => `/planner/${planId}?week=${target}`;
+  const hrefFor = (target: string) => `${basePath}?week=${target}`;
 
   // Set when the student moves the calendar (or a preview does), so the address follows;
   // never on load, which would drop ?done= and rewrite a link the student opened.
@@ -207,7 +142,7 @@ export function CalendarWeek({ planId, view: initialView, weeks: saved, monday: 
           >
             Week
           </a>
-          <a href={`/planner/${planId}?view=today`} onClick={goToday} aria-current={view === "today" ? "page" : undefined} className={tabClass(view === "today")}>
+          <a href={`${basePath}?view=today`} onClick={goToday} aria-current={view === "today" ? "page" : undefined} className={tabClass(view === "today")}>
             Today
           </a>
         </nav>
@@ -240,7 +175,7 @@ export function CalendarWeek({ planId, view: initialView, weeks: saved, monday: 
         </nav>
       ) : null}
 
-      <CalendarLegend preview={preview !== null} />
+      <CalendarLegend />
 
       {view === "today" ? (
         <div key="today" className={moved ? motion.fadeIn : undefined}>

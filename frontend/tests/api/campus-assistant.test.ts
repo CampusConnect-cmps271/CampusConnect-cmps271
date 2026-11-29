@@ -215,8 +215,9 @@ const plan = {
   starts_on: '2026-01-01',
   ends_on: '2099-12-20',
   plan_courses: [{ position: 1, courses: { code: 'CMPS 271', name: 'Software Engineering' }, plan_meetings: [{ weekday: 1, start_minute: 540, end_minute: 615 }] }],
-  plan_items: [{ title: 'Dentist appointment', on_date: '2099-01-01', start_minute: null, end_minute: null }],
 }
+// The student's own items live on their calendar (calendar_items), listed with the plan they fall in.
+const items = [{ title: 'Dentist appointment', on_date: '2099-01-01', start_minute: null, end_minute: null }]
 
 describe('POST /api/campus-assistant with the student\'s private context', () => {
   const ask = (question: string, history: unknown[] = []) => POST(postRequest(URL, { question, history }) as never)
@@ -285,7 +286,7 @@ describe('POST /api/campus-assistant with the student\'s private context', () =>
   })
 
   it('never logs what the student typed into their plan, or the question', async () => {
-    studentData({ semester_plans: [plan] })
+    studentData({ semester_plans: [plan], calendar_items: items })
     modelReplies(reply('You have a dentist appointment.', [`me:plan:${PLAN_ID}`]))
 
     await ask('When is my dentist appointment this week?')

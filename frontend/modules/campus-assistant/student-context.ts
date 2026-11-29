@@ -79,8 +79,15 @@ type PlanRow = {
     /** Sections chosen from AUB's imported schedule; their numbers name the section times. */
     plan_course_sections?: { crn: string; section: string }[] | null;
   }[] | null;
-  plan_items: { title: string; on_date: string; start_minute: number | null; end_minute: number | null }[] | null;
 };
+
+/** One of the student's own calendar items (SCRUM-303 follow-up: items live on the calendar, not in plans). */
+type CalendarItemRow = { title: string; on_date: string; start_minute: number | null; end_minute: number | null };
+
+/** Calendar items within this many days of a plan's classes are listed with that plan, as they once were. */
+const PLAN_ITEM_DAYS = 30;
+
+const shiftDate = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 const meetingText = (meeting: Meeting) =>
   `${WEEKDAYS[meeting.weekday] ?? "?"} ${clock(meeting.start_minute)}-${clock(meeting.end_minute)}${zoneNote(meeting.timezone)}`;
@@ -117,15 +124,17 @@ type SavedEventRow = {
 type PostRow = { id: string; title: string; category: string };
 type SavedPostRow = { posts: (PostRow & { status: string }) | null };
 
-function planChunk(plan: PlanRow, now: Date, today: string): EvidenceChunk {
+function planChunk(plan: PlanRow, calendarItems: readonly CalendarItemRow[], now: Date, today: string): EvidenceChunk {
   const courses = [...(plan.plan_courses ?? [])]
     .sort((a, b) => a.position - b.position)
     .map((planned) => {
       const name = planned.courses ? `${clean(planned.courses.code, 20)} ${clean(planned.courses.name)}` : "Unavailable course";
       return `- ${name}: ${courseTimes(planned)}`;
     });
-  const items = [...(plan.plan_items ?? [])]
-    .filter((item) => item.on_date >= today)
+  const first = shiftDate(plan.starts_on, -PLAN_ITEM_DAYS);
+  const last = shiftDate(plan.ends_on, PLAN_ITEM_DAYS);
+  const items = calendarItems
+    .filter((item) => item.on_date >= today && item.on_date >= first && item.on_date <= last)
     .sort((a, b) => a.on_date.localeCompare(b.on_date) || (a.start_minute ?? -1) - (b.start_minute ?? -1))
     .slice(0, MAX_ITEMS)
     .map((item) => {
@@ -208,7 +217,7 @@ export async function loadStudentContext(client: Client, userId: string, now: Da
         await client
           .from("semester_plans")
           .select(
-            "id, term, starts_on, ends_on, plan_courses(position, courses(code, name), plan_meetings(weekday, start_minute, end_minute, timezone, source, crn), plan_course_sections(crn, section)), plan_items(title, on_date, start_minute, end_minute)",
+            "id, term, starts_on, ends_on, plan_courses(position, courses(code, name), plan_meetings(weekday, start_minute, end_minute, timezone, source, crn), plan_course_sections(crn, section))",
           )
           .eq("student_id", userId)
           .gte("ends_on", today)
@@ -216,7 +225,17 @@ export async function loadStudentContext(client: Client, userId: string, now: Da
           .limit(MAX_PLANS)
           .returns<PlanRow[]>(),
       );
-      return rows.map((plan) => planChunk(plan, now, today));
+      const items = check(
+        await client
+          .from("calendar_items")
+          .select("title, on_date, start_minute, end_minute")
+          .eq("student_id", userId)
+          .gte("on_date", today)
+          .order("on_date", { ascending: true })
+          .limit(MAX_ITEMS * MAX_PLANS)
+          .returns<CalendarItemRow[]>(),
+      );
+      return rows.map((plan) => planChunk(plan, items, now, today));
     }),
     part("events", async () => {
       const rows = check(

@@ -101,7 +101,6 @@ export function occurrenceEntries(
   const meetings = new Map(
     (plan?.courses ?? []).flatMap((planned) => planned.meetings.map((meeting) => [meeting.id, { planned, meeting }] as const)),
   );
-  const codes = new Map((plan?.courses ?? []).map((planned) => [planned.plan_course_id, planned.code]));
   const items = new Map((plan?.items ?? []).map((item) => [item.id, item]));
   const eventInfo = new Map(events.map((event) => [event.id, event]));
 
@@ -149,7 +148,7 @@ export function occurrenceEntries(
           title: item?.title ?? "An item",
           plan_id: plan?.id ?? null,
           href: plan ? `/planner/${plan.id}#${anchor}` : "/planner",
-          course_code: item?.plan_course_id ? codes.get(item.plan_course_id) : undefined,
+          course_code: item?.course_code ?? undefined,
         },
       ];
     }
@@ -172,7 +171,6 @@ export function occurrenceEntries(
 
 /** The plan's all-day items as entries. */
 export function allDayItemEntries(plan: PlanDetails): CalendarDataEntry[] {
-  const codes = new Map(plan.courses.map((planned) => [planned.plan_course_id, planned.code]));
   return plan.items
     .filter((item) => item.start_minute === null || item.end_minute === null)
     .map((item) => ({
@@ -187,7 +185,7 @@ export function allDayItemEntries(plan: PlanDetails): CalendarDataEntry[] {
       href: `/planner/${plan.id}#item-${item.id}`,
       anchor: `item-${item.id}`,
       side: null,
-      course_code: item.plan_course_id ? codes.get(item.plan_course_id) : undefined,
+      course_code: item.course_code ?? undefined,
     }));
 }
 

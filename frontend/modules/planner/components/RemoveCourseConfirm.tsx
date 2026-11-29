@@ -47,7 +47,7 @@ export function RemoveCourseConfirm({ planId, planCourseId, code, variant, fix }
           variant === "icon" ? "absolute top-full right-0 z-30 mt-1 w-64 shadow-[var(--shadow-md)]" : "mt-2"
         }`}
       >
-        <p>Remove {code} from this plan? Its section and times go too; items you linked to it stay.</p>
+        <p>Remove {code} from this plan? Its section and times go too.</p>
         <div data-fix={fix?.key} data-fix-names={fix?.names}>
           <PlannerButton
             action={removeCourse}

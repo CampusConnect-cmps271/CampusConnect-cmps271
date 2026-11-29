@@ -77,14 +77,19 @@ export type PlannedCourse = {
   meetings: Meeting[];
   /** Sections chosen from AUB's imported schedule; empty for typed times. */
   sections?: ChosenSection[];
+  /**
+   * On the calendar, which holds several committed terms: this course's own
+   * first and last day of classes. A plan's courses use the plan's dates.
+   */
+  starts_on?: string;
+  ends_on?: string;
 };
 
-/** Something the student added to a plan's calendar: an exam, a meeting, anything. */
+/** Something the student added to their calendar: an exam, a meeting, anything. */
 export type PlanItem = {
   id: string;
-  plan_id: string;
-  /** The planned course it belongs to, if any. */
-  plan_course_id: string | null;
+  /** The course it belongs to, by code (a midterm), or null. */
+  course_code: string | null;
   title: string;
   /** A Beirut calendar date, YYYY-MM-DD. */
   on_date: string;
@@ -95,6 +100,7 @@ export type PlanItem = {
 
 export type PlanDetails = SemesterPlan & {
   courses: PlannedCourse[];
+  /** The student's own items. Only the calendar has them; a plan's are always empty. */
   items: PlanItem[];
   /** The imported semester whose sections give class times, or null. */
   semester?: ImportedSemester | null;

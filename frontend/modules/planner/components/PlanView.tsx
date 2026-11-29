@@ -1,7 +1,8 @@
 import { ChevronDown, ChevronUp, CircleDashed, GraduationCap, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { addCourse, deletePlan, moveCourse, updateSectionTimes } from "../actions";
-import { classWeekLabel, itemWindow, mondayOf, type CalendarEntry, type CalendarView, type CalendarWeekData } from "../calendar";
+import { weekDates, type CalendarWeekData } from "../calendar";
+import type { CommitStatus } from "../commit";
 import type { ConflictReport } from "../conflicts";
 import { invalidMeetingHelp } from "../conflict-text";
 import { courseCreditLabel, creditLabel, creditSummary, unknownCreditsLabel } from "../credits";
@@ -9,41 +10,31 @@ import type { PlanSectionState, SectionPicker as SectionPickerData } from "../qu
 import { importedOn, sectionCountLabel, sectionNoticeText, type SectionNotice } from "../sections";
 import { AUB_CALENDAR_SOURCE, formatTermDate, resisSemesterName } from "../terms";
 import { timeFromMinutes, weekdayLabel } from "../time";
-import type { TodayAgenda } from "../today";
-import type { CourseSearchResult, ImportedSemester, Meeting, PlanDetails, PlannedCourse, PlannerEvent, SectionChange } from "../types";
-import { CalendarWeek } from "./CalendarWeek";
+import type { CourseSearchResult, ImportedSemester, Meeting, PlanDetails, PlannedCourse, SectionChange } from "../types";
+import { CommitPanel } from "./CommitPanel";
 import { ConflictPanel, type SectionFix } from "./ConflictPanel";
-import { EventsSection } from "./EventsSection";
 import { PlannerButton } from "./PlannerButton";
+import { PlannerTabs } from "./PlannerTabs";
 import { PlanPageProvider } from "./PlanPageContext";
 import { RemoveCourseConfirm } from "./RemoveCourseConfirm";
 import { ScheduleLink } from "./ScheduleLink";
 import { SectionPicker } from "./SectionPicker";
 import { FOCUS, PANEL, PANEL_HEADING, PRIMARY_ACTION, SMALL_ACTION, TARGET } from "./styles";
 import { TimeZoneNote } from "./TimeZoneNote";
+import { TypicalWeek } from "./TypicalWeek";
 
 type PlanViewProps = {
   plan: PlanDetails;
-  /** The conflict engine's report on the saved plan and going events. */
+  /** The conflict engine's report on the saved plan's classes. */
   report: ConflictReport;
   /** The catalogue search text from ?q=. */
   query: string;
   /** Search results; null when the search failed. */
   results: readonly CourseSearchResult[] | null;
-  /** Saved events near the term; null when they couldn't be read. */
-  events: readonly PlannerEvent[] | null;
-  /** The week the calendar shows first, and every week it can show. */
-  calendar: {
-    monday: string;
-    range: { first: string; last: string };
-    today: string;
-    days: readonly CalendarEntry[][];
-    weeks: readonly CalendarWeekData[];
-  };
-  /** Week (the default) or Today, from ?view=. */
-  view?: CalendarView;
-  /** The Today view's agenda, as of a Beirut minute. */
-  todayAgenda: { agenda: TodayAgenda; asOf: number };
+  /** The planner's typical week: every class on its weekday (typicalWeek). */
+  week: CalendarWeekData;
+  /** Where the plan stands with the student's calendar; null when that couldn't be read. */
+  commit: CommitStatus | null;
   /** Imported semesters, section changes and offered courses (SCRUM-243). */
   sectionState?: PlanSectionState;
   /** The open section picker, from ?sections=. */
@@ -62,19 +53,21 @@ type Notes = {
 
 const pickerHref = (planId: string, planCourseId: string) => `/planner/${planId}?sections=${planCourseId}#course-${planCourseId}`;
 
+/** A plan adds no items: they live on the calendar. */
+const NO_ITEM_DATES = { first: "9999-12-31", last: "0000-01-01" };
+
 /**
- * One plan on one screen: the plan's courses and events in a sidebar, and
- * its calendar beside them. Items are added from the calendar.
+ * One plan on one screen: its courses in a sidebar, and its typical week
+ * beside them. Planning changes nothing on the student's calendar until
+ * they add the plan to it.
  */
 export function PlanView({
   plan,
   report,
   query,
   results,
-  events,
-  calendar,
-  view = "week",
-  todayAgenda,
+  week,
+  commit,
   sectionState = NO_SECTION_STATE,
   picker = null,
   done = null,
@@ -95,8 +88,9 @@ export function PlanView({
       ),
     ),
   };
-  const courseOptions = plan.courses.map((planned) => ({ planCourseId: planned.plan_course_id, code: planned.code }));
-  const term = { starts_on: plan.starts_on, ends_on: plan.ends_on };
+  // The typical week's dates, where the section picker previews a choice.
+  const dates = weekDates(week.monday);
+  const term = { starts_on: dates[0], ends_on: dates[6] };
   // How each course's section can be changed from the conflict list.
   const sectionFixes = new Map<string, SectionFix>();
   if (plan.semester) {
@@ -108,10 +102,11 @@ export function PlanView({
   }
 
   return (
-    <PlanPageProvider planId={plan.id} items={plan.items} courses={courseOptions} dateRange={itemWindow(plan)}>
+    <PlanPageProvider items={[]} courses={[]} dateRange={NO_ITEM_DATES}>
       <div className="mx-auto grid w-full max-w-[96rem] gap-6 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)] lg:items-start">
-        <aside aria-label="Courses and events" className="flex min-w-0 flex-col gap-4">
+        <aside aria-label="Courses" className="flex min-w-0 flex-col gap-4">
           <header className="flex flex-col gap-1">
+            <PlannerTabs current="planner" />
             <Link href="/planner" className={`inline-flex ${TARGET} items-center self-start text-sm font-medium text-[var(--maroon)] hover:underline ${FOCUS}`}>
               ← All plans
             </Link>
@@ -171,7 +166,7 @@ export function PlanView({
                     offered={sectionState.offered.get(planned.course_id) ?? null}
                     changes={sectionState.changes.filter((change) => change.plan_course_id === planned.plan_course_id)}
                     picker={picker?.planned.plan_course_id === planned.plan_course_id ? picker : null}
-                    calendar={{ weeks: calendar.weeks, term }}
+                    calendar={{ weeks: [week], term }}
                     done={done?.planCourseId === planned.plan_course_id ? done.what : null}
                   />
                 ))}
@@ -179,14 +174,12 @@ export function PlanView({
             )}
           </section>
 
-          <EventsSection events={events} conflicting={notes.conflicting} />
-
           <details className="px-1 text-sm">
             <summary className={`inline-flex ${TARGET} cursor-pointer items-center text-[var(--ink-soft)] hover:text-[var(--danger)] ${FOCUS}`}>
               Delete this plan
             </summary>
             <div className="mt-2 flex flex-col gap-2">
-              <p className="text-[var(--ink-soft)]">Its courses and items go too; saved events stay. This can&apos;t be undone.</p>
+              <p className="text-[var(--ink-soft)]">Its courses go too; your calendar keeps what you added to it. This can&apos;t be undone.</p>
               <PlannerButton action={deletePlan} fields={{ planId: plan.id }} variant="danger" className="self-start">
                 Delete {plan.term} plan
               </PlannerButton>
@@ -195,17 +188,9 @@ export function PlanView({
         </aside>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <ConflictPanel plan={plan} events={events ?? []} report={report} sectionFixes={sectionFixes} />
-          <CalendarWeek
-            planId={plan.id}
-            view={view}
-            weeks={calendar.weeks}
-            monday={calendar.monday}
-            thisWeek={mondayOf(calendar.today)}
-            today={{ date: calendar.today, title: formatTermDate(calendar.today), classWeek: classWeekLabel(mondayOf(calendar.today), plan) }}
-            todayAgenda={todayAgenda}
-            term={term}
-          />
+          <CommitPanel planId={plan.id} term={plan.term} status={commit} />
+          <ConflictPanel plan={plan} events={[]} report={report} sectionFixes={sectionFixes} />
+          <TypicalWeek week={week} />
         </div>
       </div>
     </PlanPageProvider>
@@ -380,10 +365,10 @@ function PlannedCourseCard({
             {planned.meetings.length > 0 ? (
               <Link
                 href={`/planner/${planId}#calendar`}
-                aria-label={`View on calendar: ${planned.code}`}
+                aria-label={`View in week: ${planned.code}`}
                 className={`inline-flex ${TARGET} items-center text-xs font-semibold text-[var(--maroon)] underline ${FOCUS}`}
               >
-                View on calendar
+                View in week
               </Link>
             ) : null}
           </div>

@@ -14,7 +14,11 @@ export const PLANNER_LIMITS = {
   coursesPerPlan: 12,
   meetingsPerCourse: 7,
   itemsPerPlan: 100,
+  /** A calendar holds at most this many items (calendar_check_item). */
+  calendarItems: 500,
   itemTitleLength: 120,
+  /** A course code an item belongs to, as calendar_items stores it. */
+  itemCourseLength: 20,
   searchLength: 80,
   searchResults: 10,
 } as const;
@@ -72,10 +76,11 @@ export function itemSchema(window: { first: string; last: string }) {
       ),
       start: optionalTimeField("Enter the start time as HH:MM."),
       end: optionalTimeField("Enter the end time as HH:MM."),
-      planCourseId: formText.pipe(
+      course: formText.pipe(
         z
           .string()
-          .refine((value) => value === "" || plannerIdSchema.safeParse(value).success, "Choose a course from the list.")
+          .transform((value) => value.replace(/\s+/g, " ").trim())
+          .refine((value) => value.length <= PLANNER_LIMITS.itemCourseLength, "Choose a course from the list.")
           .transform((value) => value || null),
       ),
     })
@@ -95,11 +100,11 @@ export function itemSchema(window: { first: string; last: string }) {
 export type ItemInput = z.output<ReturnType<typeof itemSchema>>;
 
 /** The item form's raw text, echoed back so a failed save keeps it. */
-export type ItemFormValues = { title: string; date: string; start: string; end: string; planCourseId: string };
+export type ItemFormValues = { title: string; date: string; start: string; end: string; course: string };
 
 export type ItemFieldErrors = Partial<Record<keyof ItemFormValues, string>>;
 
-export const EMPTY_ITEM_FORM: ItemFormValues = { title: "", date: "", start: "", end: "", planCourseId: "" };
+export const EMPTY_ITEM_FORM: ItemFormValues = { title: "", date: "", start: "", end: "", course: "" };
 
 export function readItemForm(formData: FormData): ItemFormValues {
   const text = (name: string) => {
@@ -112,7 +117,7 @@ export function readItemForm(formData: FormData): ItemFormValues {
     date: text("date"),
     start: text("start"),
     end: text("end"),
-    planCourseId: text("planCourseId"),
+    course: text("course"),
   };
 }
 

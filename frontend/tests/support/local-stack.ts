@@ -77,7 +77,8 @@ export async function seedPrivateData(service: SupabaseClient, student: Student,
   const as = student.client;
   // student_id is not an insertable column on plans or going marks: the database fills it from the session.
   const [plan] = await insertAs<{ id: string }>(as, "semester_plans", { term: "Fall 2035", starts_on: "2035-09-01", ends_on: "2035-12-20" });
-  await insertAs(as, "plan_items", { plan_id: plan.id, title: `${label}-SECRET exam prep`, on_date: "2035-10-01" });
+  // Items live on the student's calendar, not in a plan (SCRUM-303 follow-up).
+  await insertAs(as, "calendar_items", { title: `${label}-SECRET exam prep`, on_date: "2035-10-01" });
 
   // A real catalogue course with a weekly meeting, so the nested plan -> courses -> meetings read is exercised too.
   const course = await service.from("courses").select("id").eq("code", "CMPS 240").single();
