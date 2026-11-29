@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byCampusDay, inboxTitle, initialOf, messagePreview, PREVIEW_LENGTH, unreadText } from "./format";
+import { byCampusDay, countBadge, inboxTitle, initialOf, messagePreview, PREVIEW_LENGTH, unreadMessagesText, unreadText } from "./format";
 
 describe("messagePreview", () => {
   it("keeps a short message as it is", () => {
@@ -42,12 +42,19 @@ describe("inbox words", () => {
   });
 
   it("says how many conversations are unread, the same everywhere", () => {
-    expect(unreadText(2)).toBe("2 unread");
-    expect(unreadText(1)).toBe("1 unread");
+    expect(unreadText(2)).toBe("2 unread conversations");
+    expect(unreadText(1)).toBe("1 unread conversation");
     expect(unreadText(0)).toBe("");
     expect(unreadText(null)).toBe("");
     expect(inboxTitle(2)).toBe("(2) Messages · CampusConnect");
     expect(inboxTitle(0)).toBe("Messages · CampusConnect");
+  });
+
+  it("says how many messages of a conversation are unread", () => {
+    expect(unreadMessagesText(1)).toBe("1 unread message");
+    expect(unreadMessagesText(3)).toBe("3 unread messages");
+    expect(countBadge(3)).toBe("3");
+    expect(countBadge(120)).toBe("99+");
   });
 
   it("groups a thread by Beirut day, so a late-night message is on the next day", () => {

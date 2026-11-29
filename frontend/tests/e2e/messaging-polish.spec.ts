@@ -105,13 +105,17 @@ test("the inbox, a conversation, the bell and /notifications agree on what is un
   await logIn(page, yara.email);
   await page.goto("/messages");
   // One count, said the same way above the inbox, in the title and in the header.
-  await expect(page.getByRole("main").getByText("1 unread", { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByText("1 unread conversation", { exact: true })).toBeVisible();
   await expect(page).toHaveTitle("(1) Messages · CampusConnect");
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await expect(page.getByRole("banner").getByRole("link", { name: "Messages (1 unread)" })).toBeVisible();
+  // The Menu button carries a dot, described for screen readers, so the count isn't only inside the menu.
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await expect(menu).toHaveAccessibleDescription("1 unread conversation");
+  await menu.click();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Messages (1 unread conversation)" })).toBeVisible();
   await page.keyboard.press("Escape");
   const row = page.getByRole("list", { name: "Conversations" }).getByRole("link", { name: new RegExp(hala.name) });
-  await expect(row).toContainText("Unread: Library, third floor, after 4?");
+  // How many of Hala's messages are unread, on the row and for screen readers.
+  await expect(row).toContainText("2 unread messages: Library, third floor, after 4?");
   await expect(row.locator("time")).toHaveText(/^\d\d:\d\d$/);
   await atEveryWidth(page, testInfo, "inbox-unread");
 
@@ -143,6 +147,7 @@ test("the inbox, a conversation, the bell and /notifications agree on what is un
   await page.goto("/messages");
   await expect(page).toHaveTitle("Messages · CampusConnect");
   await expect(bell(page)).toHaveAccessibleName("Notifications");
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toHaveAccessibleDescription("");
 });
 
 test("keyboard only: open the bell, follow a notification, reply with Ctrl+Enter, go back to the inbox", async ({ page }, testInfo) => {

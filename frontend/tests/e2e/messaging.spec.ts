@@ -112,12 +112,13 @@ test("the recipient sees it unread in the inbox until they open it", async ({ pa
   await logIn(page, omar.email);
 
   await openMenu(page);
-  await expect(header(page).getByRole("link", { name: "Messages (1 unread)" })).toBeVisible();
+  await expect(header(page).getByRole("link", { name: "Messages (1 unread conversation)" })).toBeVisible();
 
   await header(page).getByRole("link", { name: /^Messages/ }).click();
   await expect(page).toHaveURL(/\/messages$/, { timeout: 20_000 });
   const row = page.getByRole("list", { name: "Conversations" }).getByRole("link", { name: new RegExp(maya.name) });
-  await expect(row).toContainText("Unread");
+  // Maya's three messages, counted on the row (SCRUM-304).
+  await expect(row).toContainText("3 unread messages");
   await expect(row).toContainText("z".repeat(10));
   // Today's messages show their Beirut time, e.g. "14:05".
   await expect(row.locator("time")).toHaveText(/^\d\d:\d\d$/);
@@ -133,7 +134,7 @@ test("the recipient sees it unread in the inbox until they open it", async ({ pa
   await page.goto("/messages");
   await expect(
     page.getByRole("list", { name: "Conversations" }).getByRole("link", { name: new RegExp(maya.name) }),
-  ).not.toContainText("Unread");
+  ).not.toContainText(/unread/);
 });
 
 test("a third student cannot open the conversation and has an empty inbox", async ({ page }) => {

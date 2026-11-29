@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { formatListTime } from "@/lib/campus-time";
-import { initialOf, messagePreview } from "../format";
+import { countBadge, initialOf, messagePreview, unreadMessagesText } from "../format";
 import type { ConversationSummary } from "../types";
 import { AVATAR, CARD, FOCUS_INSET, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./styles";
 
@@ -13,7 +13,8 @@ type InboxListProps = {
 
 /**
  * The inbox: one row per conversation, newest first. An unread one is bold,
- * has a dot, and starts its preview with "Unread" for screen readers.
+ * shows how many messages are unread on a badge, and starts its preview with
+ * "2 unread messages" for screen readers.
  */
 export function InboxList({ conversations, now }: InboxListProps) {
   if (conversations.length === 0) return <InboxEmpty />;
@@ -21,7 +22,7 @@ export function InboxList({ conversations, now }: InboxListProps) {
   return (
     <ul aria-label="Conversations" className={`divide-y divide-[var(--border)] ${CARD}`}>
       {conversations.map((conversation) => {
-        const { unread, otherStudent } = conversation;
+        const { unread, unreadCount, otherStudent } = conversation;
         return (
           <li key={conversation.id}>
             <Link
@@ -45,10 +46,17 @@ export function InboxList({ conversations, now }: InboxListProps) {
 
                 <span className="flex items-center gap-2">
                   <span className={`min-w-0 flex-1 truncate text-sm ${unread ? "font-semibold text-[var(--ink)]" : "text-[var(--ink-soft)]"}`}>
-                    {unread ? <span className="sr-only">Unread: </span> : null}
+                    {unread ? <span className="sr-only">{unreadMessagesText(Math.max(1, unreadCount))}: </span> : null}
                     {messagePreview(conversation.lastMessagePreview)}
                   </span>
-                  {unread ? <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[var(--maroon)]" /> : null}
+                  {unread ? (
+                    <span
+                      aria-hidden="true"
+                      className="min-w-5 shrink-0 rounded-full bg-[var(--maroon)] px-1.5 text-center text-xs font-semibold leading-5 text-white tabular-nums"
+                    >
+                      {countBadge(Math.max(1, unreadCount))}
+                    </span>
+                  ) : null}
                 </span>
               </span>
             </Link>

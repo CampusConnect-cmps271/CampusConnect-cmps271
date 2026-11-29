@@ -14,6 +14,8 @@ const migrationFiles = [
   "20261011160000_fix_deleted_post_visibility.sql",
   "20261014100000_create_profiles.sql",
   "20261018160000_create_messaging.sql",
+  // SCRUM-304: list_my_conversations also says how many are unread.
+  "20261129141500_inbox_unread_counts.sql",
 ];
 
 const migrations = await Promise.all(
@@ -499,6 +501,26 @@ describe("SP2-36 conversation data storage", () => {
 
       assert.equal(row.unread, true);
       assert.equal(row.last_message_preview, "Are you there?");
+    });
+
+    it("counts the unread messages: only the other student's, only since the last read", async () => {
+      // SCRUM-304. One unread from the test above; two more make three.
+      await send(database, cam, camConversation, "Hello?");
+      await send(database, cam, camConversation, "Call me when you can");
+      assert.equal((await inboxOf(database, dee))[0].unread_count, 3);
+
+      // The sender's own messages never count for them, and a reply counts for Cam only.
+      assert.equal((await inboxOf(database, cam))[0].unread_count, 0);
+      await send(database, dee, camConversation, "On my way");
+      assert.equal((await inboxOf(database, cam))[0].unread_count, 1);
+
+      await markRead(database, dee, camConversation);
+      const [row] = await inboxOf(database, dee);
+      assert.equal(row.unread_count, 0);
+      assert.equal(row.unread, false);
+
+      await markRead(database, cam, camConversation);
+      await send(database, cam, camConversation, "Are you there?");
     });
 
     it("lists only the student's own conversations, newest first", async () => {

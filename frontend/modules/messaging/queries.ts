@@ -19,6 +19,8 @@ type InboxRow = {
   last_message_preview: string;
   last_message_at: string;
   unread: boolean;
+  /** Absent until 20261129141500_inbox_unread_counts.sql is on the database. */
+  unread_count?: number | null;
 };
 
 /** Where a page of older messages starts: just before this message. */
@@ -174,6 +176,8 @@ export const listMyConversations = cache(async (): Promise<ConversationSummary[]
     lastMessagePreview: row.last_message_preview,
     lastMessageAt: row.last_message_at,
     unread: row.unread,
+    // Before the count migration, an unread conversation counts as one.
+    unreadCount: typeof row.unread_count === "number" ? row.unread_count : row.unread ? 1 : 0,
   }));
 });
 

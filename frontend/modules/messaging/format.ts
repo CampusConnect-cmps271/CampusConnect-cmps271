@@ -27,11 +27,24 @@ export function initialOf(name: string): string {
 }
 
 /**
- * How many conversations are unread, in words: "2 unread", or "" for none.
- * The same text in the header badge, above the inbox and in the page title.
+ * How many conversations are unread, in words: "2 unread conversations", or
+ * "" for none. The same words in the header and above the inbox; the page
+ * title carries the same number.
  */
 export function unreadText(count: number | null | undefined): string {
-  return count && count > 0 ? `${Math.floor(count)} unread` : "";
+  if (!count || count <= 0) return "";
+  const n = Math.floor(count);
+  return `${n} unread ${n === 1 ? "conversation" : "conversations"}`;
+}
+
+/** How many messages of one conversation are unread: "2 unread messages". */
+export function unreadMessagesText(count: number): string {
+  return `${count} unread ${count === 1 ? "message" : "messages"}`;
+}
+
+/** The number on an unread row's badge: "3", or "99+". */
+export function countBadge(count: number): string {
+  return count > 99 ? "99+" : String(count);
 }
 
 /** The inbox's page title: "(2) Messages · CampusConnect" while some are unread. */
