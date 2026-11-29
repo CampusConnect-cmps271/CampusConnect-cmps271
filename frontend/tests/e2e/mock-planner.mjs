@@ -24,6 +24,13 @@ export const plannerTestAccounts = {
   "planner-calendar@mail.aub.edu": "00000000-0000-4000-8000-00000000030b",
   // SCRUM-243: class times from sections of the imported schedule.
   "planner-sections@mail.aub.edu": "00000000-0000-4000-8000-00000000030c",
+  // SCRUM-303: the polish evidence, the Today view, the time-zone note and the axe scans.
+  "planner-polish@mail.aub.edu": "00000000-0000-4000-8000-00000000030d",
+  "planner-today@mail.aub.edu": "00000000-0000-4000-8000-00000000030e",
+  "planner-tz@mail.aub.edu": "00000000-0000-4000-8000-00000000030f",
+  "planner-a11y@mail.aub.edu": "00000000-0000-4000-8000-000000000310",
+  "planner-kbd@mail.aub.edu": "00000000-0000-4000-8000-000000000311",
+  "planner-other@mail.aub.edu": "00000000-0000-4000-8000-000000000312",
 };
 
 // SCRUM-243. New plans link themselves to an imported semester, as the
@@ -168,6 +175,35 @@ function deletePlanCourses(predicate) {
 }
 
 const addDays = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+// SCRUM-303: the Today view needs a plan whose dates cover the real today,
+// which moves, so these students start with one. Its dates and typed
+// (tentative) class times are synthetic, not AUB's: CMPS 240 all day, every
+// day, so something is always on "Now", and MATH 201 at 09:00 and 15:00, so
+// the day has an order and, before 15:00, a "Next". The two overlap.
+const beirutToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Beirut" }).format(new Date());
+for (const email of ["planner-today@mail.aub.edu", "planner-tz@mail.aub.edu"]) {
+  const plan = {
+    id: randomUUID(),
+    student_id: plannerTestAccounts[email],
+    term: "Fall 2026",
+    starts_on: addDays(beirutToday, -20),
+    ends_on: addDays(beirutToday, 40),
+    resis_semester_id: null,
+  };
+  plans.push(plan);
+  const typed = (code, position, times) => {
+    const planned = { id: randomUUID(), plan_id: plan.id, course_id: courses.find((course) => course.code === code).id, position };
+    planCourses.push(planned);
+    for (let weekday = 1; weekday <= 7; weekday += 1) {
+      for (const [start, end] of times) {
+        meetings.push({ id: randomUUID(), plan_course_id: planned.id, weekday, start_minute: start, end_minute: end, timezone: "Asia/Beirut", source: "manual", crn: null });
+      }
+    }
+  };
+  typed("CMPS 240", 0, [[0, 23 * 60 + 59]]);
+  typed("MATH 201", 1, [[9 * 60, 10 * 60 + 15], [15 * 60, 16 * 60 + 15]]);
+}
 
 /** The item checks from the calendar migration; returns an error code or null. */
 function itemProblem(item) {
