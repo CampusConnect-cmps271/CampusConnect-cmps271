@@ -234,7 +234,7 @@ supabase/
 - **Second entries.** Where a Client Component needs part of a module whose
   barrel is server-only, that part is exported from **`@/modules/<name>/client`**
   too: `auth/client`, `courses/client`, `logging/client`, `messaging/client`,
-  `moderation/client`, `planner/client` and `posts/client`. They are public entries, not reaches into private files, and
+  `moderation/client`, `planner/client`, `posts/client` and `skillswap/client`. They are public entries, not reaches into private files, and
   server code may use them as well. `comments` and `saved` export only server
   actions, so their main barrels are client-safe.
 - CSS modules (`@/modules/<name>/<file>.module.css`) may be imported directly.

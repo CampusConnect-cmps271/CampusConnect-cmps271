@@ -1,7 +1,8 @@
 import "server-only";
+import { cache } from "react";
 import { requireUser } from "@/modules/auth";
 import { log } from "@/modules/logging";
-import { getDisplayNames } from "@/modules/profiles";
+import { getProfilePreviews } from "@/modules/profiles";
 import { createClient } from "@/lib/supabase/server";
 import { MEETING_METHODS, skillSwapPostIdSchema, type MeetingMethod } from "./schema";
 import { BOARD_PAGE_SIZE, escapeLikePattern, type BoardSearch } from "./search";
@@ -74,9 +75,10 @@ export async function getSkillSwapDetails(postId: string): Promise<SkillSwapPost
 
 /**
  * A SkillSwap post the signed-in student may edit: their own, still
- * published. Null for anything else, so the edit page can 404.
+ * published. Null for anything else, so the edit page can 404. Memoised per
+ * request: the edit layout checks it and the page reads it.
  */
-export async function getSkillSwapForEdit(postId: string): Promise<SkillSwapPostDetails | null> {
+export const getSkillSwapForEdit = cache(async (postId: string): Promise<SkillSwapPostDetails | null> => {
   if (!skillSwapPostIdSchema.safeParse(postId).success) return null;
 
   const user = await requireUser();
@@ -100,7 +102,7 @@ export async function getSkillSwapForEdit(postId: string): Promise<SkillSwapPost
   }
 
   return data ? toDetails(data) : null;
-}
+});
 
 /**
  * Published SkillSwap posts for the board, newest first: the first
@@ -141,13 +143,18 @@ export async function listSkillSwapPosts({
   }
 
   const rows = ((data ?? []) as unknown as CardRow[]).slice(0, shown);
-  const names = await getDisplayNames(rows.map((row) => row.posts.author_id));
+  const previews = await getProfilePreviews(rows.map((row) => row.posts.author_id));
 
   return {
     cards: rows.map((row) => ({
       postId: row.post_id,
-      authorId: row.posts.author_id,
-      authorName: names[row.posts.author_id] ?? "CampusConnect student",
+      author: previews[row.posts.author_id] ?? {
+        id: row.posts.author_id,
+        fullName: "CampusConnect student",
+        major: null,
+        graduationYear: null,
+        interests: [],
+      },
       canTeach: row.can_teach,
       wantsToLearn: row.wants_to_learn,
       meetingMethod: asMeetingMethod(row.meeting_method),

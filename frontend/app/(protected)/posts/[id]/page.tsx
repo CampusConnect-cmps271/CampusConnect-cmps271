@@ -7,7 +7,7 @@ import { requireUser } from "@/modules/auth";
 import { PostedIn } from "@/modules/communities";
 import { MessageButton } from "@/modules/messaging";
 import { getProfile, PinPostButton } from "@/modules/profiles";
-import { SkillSwapDetails } from "@/modules/skillswap";
+import { PosterFacts, SkillSwapDetails } from "@/modules/skillswap";
 import { createClient } from "@/lib/supabase/server";
 import DeletePostButton from "./delete-post-button";
 import UpvoteButton from "./upvote-button";
@@ -51,10 +51,10 @@ export default async function PostPage({
   if (post.status === "removed") {
     return (
       <main id="main-content" className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
-        <Link href="/home" className="mb-8 inline-block text-sm text-blue-700 hover:underline dark:text-blue-300">
+        <Link href="/home" className="mb-8 inline-block text-sm text-[var(--maroon)] hover:underline">
           ← Back to feed
         </Link>
-        <article className="rounded-xl border border-red-700/30 p-6">
+        <article className="rounded-xl border border-[var(--danger-100)] p-6">
           <h1 className="text-2xl font-bold">Removed by a moderator</h1>
           <p className="mt-3 text-sm opacity-75">
             This post violated the CampusConnect community guidelines and is no longer available.
@@ -120,33 +120,37 @@ export default async function PostPage({
             {post.category}
           </span>
 
-          <time className="text-xs text-[var(--ink-soft)]">
+          <time dateTime={post.created_at} className="text-xs text-[var(--ink-soft)]">
             Posted{" "}
             {new Date(post.created_at).toLocaleString("en-US", { timeZone: "Asia/Beirut" })}
           </time>
         </div>
 
-        <h1 className="mb-4 text-3xl font-bold">
+        <h1 className="mb-4 text-3xl font-bold [overflow-wrap:anywhere]">
           {post.title}
         </h1>
 
         <div className="mb-6 flex flex-wrap items-center gap-3">
-          <p className="text-sm text-[var(--ink-soft)]">
-            Author:{" "}
-            {isAuthor ? (
-              "You"
-            ) : author ? (
-              <Link
-                href={`/profile/${author.id}`}
-                className="font-medium text-[var(--maroon)] underline-offset-2 hover:underline"
-              >
-                {author.fullName}
-              </Link>
-            ) : (
-              "CampusConnect student"
-            )}
-            <PostedIn postId={post.id} />
-          </p>
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-sm text-[var(--ink-soft)]">
+              Author:{" "}
+              {isAuthor ? (
+                "You"
+              ) : author ? (
+                <Link
+                  href={`/profile/${author.id}`}
+                  className="font-medium text-[var(--maroon)] underline-offset-2 hover:underline"
+                >
+                  {author.fullName}
+                </Link>
+              ) : (
+                "CampusConnect student"
+              )}
+              <PostedIn postId={post.id} />
+            </p>
+            {/* SCRUM-305: a SkillSwap poster's public profile in brief. */}
+            {post.category === "SkillSwap" && author ? <PosterFacts profile={author} /> : null}
+          </div>
 
           {author ? (
             <MessageButton studentId={author.id} studentName={author.fullName} />
@@ -191,13 +195,16 @@ export default async function PostPage({
         {isAuthor && (
           <div className="mt-6 flex flex-wrap gap-3 border-t border-[var(--border)] pt-5">
             <Link
-              href={`/posts/${post.id}/edit`}
-              className="inline-block rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--maroon-dark)]"
+              href={post.category === "SkillSwap" ? `/skillswap/${post.id}/edit` : `/posts/${post.id}/edit`}
+              className="inline-flex min-h-11 items-center rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
             >
               Edit post
             </Link>
 
-            <DeletePostButton postId={post.id} />
+            <DeletePostButton
+              postId={post.id}
+              afterDelete={post.category === "SkillSwap" ? "/skillswap?notice=deleted" : undefined}
+            />
 
             <PinPostButton postId={post.id} />
           </div>

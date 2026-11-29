@@ -77,9 +77,9 @@ beforeEach(() => {
 });
 
 describe("createSkillSwapPost", () => {
-  it("creates the post through the database function and opens it", async () => {
+  it("creates the post through the database function and opens it, saying it was posted", async () => {
     await expect(createSkillSwapPost(undefined, form(filled))).rejects.toThrow(
-      `NEXT_REDIRECT /posts/${postId}`,
+      `NEXT_REDIRECT /posts/${postId}?notice=posted`,
     );
 
     expect(mocks.rpc).toHaveBeenCalledWith("create_skillswap_post", {
@@ -158,9 +158,9 @@ describe("createSkillSwapPost", () => {
 });
 
 describe("updateSkillSwapPost", () => {
-  it("saves through the database function and opens the post", async () => {
+  it("saves through the database function and opens the post, saying it was saved", async () => {
     await expect(updateSkillSwapPost(postId, undefined, form(filled))).rejects.toThrow(
-      `NEXT_REDIRECT /posts/${postId}`,
+      `NEXT_REDIRECT /posts/${postId}?notice=saved`,
     );
 
     expect(mocks.rpc).toHaveBeenCalledWith("update_skillswap_post", {

@@ -3,6 +3,7 @@ import {
   EMPTY_SKILLSWAP_FORM,
   MEETING_METHOD_OPTIONS,
   meetingMethodLabel,
+  prefillSkillSwapForm,
   readSkillSwapForm,
   validateSkillSwapForm,
 } from "./schema";
@@ -107,5 +108,18 @@ describe("meeting method labels", () => {
 
   it("labels the form's choices", () => {
     expect(MEETING_METHOD_OPTIONS).toEqual({ online: "Online", in_person: "In person", either: "Either" });
+  });
+});
+
+describe("prefillSkillSwapForm", () => {
+  it("asks for what a search found nobody offering, or offers what nobody asked for", () => {
+    expect(prefillSkillSwapForm({ learn: "  python   basics " })).toEqual({ ...EMPTY_SKILLSWAP_FORM, wantsToLearn: "python basics" });
+    expect(prefillSkillSwapForm({ teach: "اللغة العربية" })).toEqual({ ...EMPTY_SKILLSWAP_FORM, canTeach: "اللغة العربية" });
+  });
+
+  it("starts empty without a search, takes the first value and keeps to the limits", () => {
+    expect(prefillSkillSwapForm({})).toEqual(EMPTY_SKILLSWAP_FORM);
+    expect(prefillSkillSwapForm({ learn: ["first", "second"] }).wantsToLearn).toBe("first");
+    expect(prefillSkillSwapForm({ teach: "x".repeat(500) }).canTeach).toHaveLength(300);
   });
 });

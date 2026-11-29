@@ -5,7 +5,7 @@ import { log } from "@/modules/logging";
 import { createClient } from "@/lib/supabase/server";
 import { excerpt } from "./pinned-post";
 import { profileIdSchema } from "./schema";
-import type { PinnedPost, Profile } from "./types";
+import type { PinnedPost, Profile, ProfilePreview } from "./types";
 
 const PROFILE_COLUMNS =
   "id, full_name, major, graduation_year, bio, interests, pinned_post_id";
@@ -141,6 +141,57 @@ export async function getDisplayNames(
     (data as { id: string; full_name: string }[]).map((row) => [
       row.id,
       row.full_name,
+    ]),
+  );
+}
+
+type PreviewRow = {
+  id: string;
+  full_name: string;
+  major: string | null;
+  graduation_year: number | null;
+  interests: string[] | null;
+};
+
+/**
+ * Public previews for a list of students, keyed by id, for cards such as the
+ * SkillSwap board: name, major, graduation year and interests, as their
+ * profile page shows them. Like getDisplayNames, ids without a profile are
+ * left out and a failed lookup returns none rather than breaking the list.
+ */
+export async function getProfilePreviews(
+  ids: readonly string[],
+): Promise<Record<string, ProfilePreview>> {
+  const unique = [...new Set(ids)].filter(
+    (id) => profileIdSchema.safeParse(id).success,
+  );
+
+  if (unique.length === 0) return {};
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, full_name, major, graduation_year, interests")
+    .in("id", unique);
+
+  if (error || !data) {
+    log.error("profiles.previews.read_failure", {
+      count: unique.length,
+      code: error?.code ?? null,
+    });
+    return {};
+  }
+
+  return Object.fromEntries(
+    (data as PreviewRow[]).map((row) => [
+      row.id,
+      {
+        id: row.id,
+        fullName: row.full_name,
+        major: row.major,
+        graduationYear: row.graduation_year,
+        interests: row.interests ?? [],
+      },
     ]),
   );
 }

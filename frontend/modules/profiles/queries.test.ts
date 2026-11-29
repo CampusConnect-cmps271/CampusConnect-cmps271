@@ -15,7 +15,7 @@ vi.mock("@/modules/auth", () => ({ requireUser: mocks.requireUser }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: mocks.from }) }));
 vi.mock("@/modules/logging", () => ({ log: { error: mocks.error } }));
 
-import { getDisplayNames, getPinnedPost, getProfile } from "./queries";
+import { getDisplayNames, getPinnedPost, getProfile, getProfilePreviews } from "./queries";
 
 const studentId = "00000000-0000-4000-8000-000000000001";
 const otherId = "00000000-0000-4000-8000-000000000002";
@@ -100,6 +100,30 @@ describe("getDisplayNames", () => {
 
     expect(await getDisplayNames([studentId])).toEqual({});
     expect(mocks.error).toHaveBeenCalledWith("profiles.display_names.read_failure", { count: 1, code: "57014" });
+  });
+});
+
+describe("getProfilePreviews", () => {
+  it("reads only public fields, once per valid id, keyed by id", async () => {
+    mocks.in.mockResolvedValue({
+      data: [{ id: studentId, full_name: "Test Student", major: "Computer Science", graduation_year: 2027, interests: null }],
+      error: null,
+    });
+
+    expect(await getProfilePreviews([studentId, studentId, "bogus"])).toEqual({
+      [studentId]: { id: studentId, fullName: "Test Student", major: "Computer Science", graduationYear: 2027, interests: [] },
+    });
+    expect(mocks.select).toHaveBeenCalledWith("id, full_name, major, graduation_year, interests");
+    expect(mocks.in).toHaveBeenCalledWith("id", [studentId]);
+  });
+
+  it("skips the query for an empty list, and returns none when the lookup fails", async () => {
+    expect(await getProfilePreviews([])).toEqual({});
+    expect(mocks.from).not.toHaveBeenCalled();
+
+    mocks.in.mockResolvedValue({ data: null, error: { code: "57014", message: "timeout" } });
+    expect(await getProfilePreviews([studentId])).toEqual({});
+    expect(mocks.error).toHaveBeenCalledWith("profiles.previews.read_failure", { count: 1, code: "57014" });
   });
 });
 
