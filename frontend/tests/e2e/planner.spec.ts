@@ -501,11 +501,17 @@ test("the calendar shows classes, own items and events you're going to, and flag
     await expect(itemOnCalendar(page, "Essay due")).toHaveCount(0);
   });
 
-  await test.step("the week links move through the term", async () => {
+  await test.step("the week links move through the term at once, without reloading the page", async () => {
+    // SCRUM-303: every week is already on the page; the address still records the week.
+    await page.evaluate(() => Object.assign(window, { samePage: true }));
     await page.getByRole("link", { name: /^Next week/ }).click();
-    await expect(page).toHaveURL(/\?week=2027-02-22#calendar$/);
     await expect(calendarHeading(page)).toHaveText("22–28 Feb 2027");
+    await expect(page).toHaveURL(/\?week=2027-02-22$/);
     await expect(page.getByText("Week 7 of classes")).toBeVisible();
+    expect(await page.evaluate(() => (window as Window & { samePage?: boolean }).samePage)).toBe(true);
+    // The address works on its own too.
+    await page.reload();
+    await expect(calendarHeading(page)).toHaveText("22–28 Feb 2027");
   });
 });
 

@@ -113,6 +113,47 @@ test("the week view at desktop, tablet and 360px, its legend, and a conflict fix
     await expect(page.getByRole("heading", { name: "No conflicts" })).toBeVisible();
     await attach(testInfo, page, "conflict-resolved-desktop-1280");
   });
+
+  const card = page.getByRole("article", { name: /^MATH 202 / });
+  const lit = page.locator('#calendar [data-highlighted="true"]:visible');
+  const heading = page.getByRole("heading", { level: 2, name: /20\d\d$/ });
+
+  await test.step("selecting a section lights up its times, dims the rest and says so", async () => {
+    const lab = card.getByRole("button", { name: /^Section E1 · CRN 90013/ });
+    await lab.click();
+    await expect(lab).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("MATH 202, CRN 90013: 1 time this week.", { exact: false })).toBeVisible();
+    await expect(lit).toHaveCount(1);
+    await attach(testInfo, page, "highlight-section-desktop-1280");
+    await page.setViewportSize(VIEWPORTS[2]);
+    await expect(lit).toHaveCount(1);
+    await expectFits(page);
+    await attach(testInfo, page, "highlight-section-phone-360");
+    await page.setViewportSize(VIEWPORTS[0]);
+  });
+
+  await test.step("a class on the calendar lights up its own section, and Escape clears it", async () => {
+    await page.getByRole("link", { name: /^MATH 202 11:00–12:15, Tue, 16 Feb 2027/ }).click();
+    await expect(page.getByText("MATH 202, CRN 90012: 2 times this week.", { exact: false })).toBeVisible();
+    await expect(lit).toHaveCount(2);
+    await page.keyboard.press("Escape");
+    await expect(lit).toHaveCount(0);
+    await expect(page.getByText(/^Highlighting/)).toHaveCount(0);
+  });
+
+  await test.step("a section not in the shown week moves the calendar to the nearest week that has it, without reloading", async () => {
+    await page.goto(`${plan}?week=2027-04-26`);
+    await expect(heading).toHaveText("26 Apr – 2 May 2027");
+    await page.evaluate(() => Object.assign(window, { samePage: true }));
+    // The lab meets on Wednesdays; classes end on Tue 27 Apr.
+    await card.getByRole("button", { name: /^Section E1 · CRN 90013/ }).click();
+    await expect(heading).toHaveText("19–25 Apr 2027");
+    await expect(page).toHaveURL(/\?week=2027-04-19$/);
+    await expect(lit).toHaveCount(1);
+    expect(await page.evaluate(() => (window as Window & { samePage?: boolean }).samePage)).toBe(true);
+    await page.getByRole("button", { name: "Show all" }).click();
+    await expect(lit).toHaveCount(0);
+  });
 });
 
 test("Today lists the Beirut day in time order, with Now, Next and the week's conflict marks", async ({ page }, testInfo) => {
