@@ -1,7 +1,7 @@
 /*
- * The planner's motion (SCRUM-303): short fades and a soft glow, never
- * longer than a quarter second apart from the one-off glow. Everything here
- * stops for people who ask their system for reduced motion.
+ * The planner's motion (SCRUM-303): short fades, never longer than a
+ * quarter second. Everything here stops for people who ask their system for
+ * reduced motion.
  */
 
 @keyframes fade-in {
@@ -35,15 +35,6 @@
   }
 }
 
-@keyframes glow {
-  from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--maroon) 45%, transparent);
-  }
-  to {
-    box-shadow: 0 0 0 7px color-mix(in srgb, var(--maroon) 0%, transparent);
-  }
-}
-
 /* A week or the Today list as it appears. */
 .fadeIn {
   animation: fade-in 220ms ease-out both;
@@ -63,22 +54,9 @@
   animation: backdrop-in 180ms ease-out;
 }
 
-/* A highlighted calendar entry glows once as it lights up. */
-.glow {
-  animation: glow 900ms ease-out 1;
-}
-
-/*
- * Everything else while a section is highlighted: neutral rather than faded,
- * so its text keeps full contrast (it is still a link). Overrides the entry's
- * kind colours and overlap stripes.
- */
-.dimmed {
-  background-color: var(--white) !important;
-  background-image: none !important;
-  border-color: var(--border) !important;
-  color: var(--ink-soft) !important;
-  box-shadow: none !important;
+/* A section picker's preview times as they appear on the calendar. */
+.previewIn {
+  animation: pop-in 180ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -86,7 +64,7 @@
   .popIn,
   .dialog[open],
   .dialog[open]::backdrop,
-  .glow {
+  .previewIn {
     animation: none;
   }
 }

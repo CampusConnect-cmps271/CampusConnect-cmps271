@@ -2,17 +2,11 @@
 
 import { CircleCheck } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { SectionPreview } from "../preview";
 import type { PlanItem } from "../types";
 import { ItemDialog, type ItemCourseOption, type ItemDateRange, type ItemDialogTarget } from "./ItemForms";
 import motion from "./planner.module.css";
 import { FOCUS, SMALL_ACTION } from "./styles";
-
-/**
- * What the calendar is highlighting: one chosen section, or every time of a
- * course. `groups` are CalendarEntry.group values; `key` says which control
- * turned it on, so that control shows as pressed.
- */
-export type Highlight = { key: string; label: string; groups: readonly string[] };
 
 type PlanPageContextValue = {
   /** Opens the item dialog for a new item on a date (and at a time). */
@@ -26,11 +20,10 @@ type PlanPageContextValue = {
    * (its card was removed), focus moves to the message instead of the body.
    */
   announce: (message: string, trigger?: Element | null) => void;
-  /** The section or course lit up on the calendar, if any. */
-  highlight: Highlight | null;
-  /** Lights up a section or course, or turns it off when it is already lit. */
-  toggleHighlight: (next: Highlight) => void;
-  clearHighlight: () => void;
+  /** The sections being chosen in the open section picker, previewed on the calendar. */
+  preview: SectionPreview | null;
+  /** Set by the section picker as the choice changes; null when it closes. */
+  setPreview: (next: SectionPreview | null) => void;
 };
 
 const PlanPageContext = createContext<PlanPageContextValue | null>(null);
@@ -44,7 +37,8 @@ type Announcement = { id: number; text: string; trigger: Element | null };
 
 /**
  * Everything on one plan page that must outlive a re-render: the item dialog
- * (opened from the week, Today and the conflict list) and the status line.
+ * (opened from the week, Today and the conflict list), the status line and
+ * the section picker's calendar preview.
  */
 export function PlanPageProvider({
   planId,
@@ -62,18 +56,8 @@ export function PlanPageProvider({
   const [target, setTarget] = useState<ItemDialogTarget | null>(null);
   const [openCount, setOpenCount] = useState(0);
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
-  const [highlight, setHighlight] = useState<Highlight | null>(null);
+  const [preview, setPreview] = useState<SectionPreview | null>(null);
   const dismissAnnouncement = useCallback(() => setAnnouncement(null), []);
-
-  // Escape clears the highlight, unless a dialog is open (Escape closes that instead).
-  useEffect(() => {
-    if (!highlight) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector("dialog[open]")) setHighlight(null);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [highlight]);
   const itemsRef = useRef(items);
   useEffect(() => {
     itemsRef.current = items;
@@ -93,11 +77,10 @@ export function PlanPageProvider({
       },
       usable: (date) => date >= dateRange.first && date <= dateRange.last,
       announce: (text, trigger = null) => setAnnouncement((current) => ({ id: (current?.id ?? 0) + 1, text, trigger })),
-      highlight,
-      toggleHighlight: (next) => setHighlight((current) => (current?.key === next.key ? null : next)),
-      clearHighlight: () => setHighlight(null),
+      preview,
+      setPreview,
     }),
-    [open, dateRange.first, dateRange.last, highlight],
+    [open, dateRange.first, dateRange.last, preview],
   );
 
   return (

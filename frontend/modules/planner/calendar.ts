@@ -113,9 +113,12 @@ export type CalendarEntry = {
   conflict: boolean;
   /** A class time the student typed (before sections replaced typing): tentative, not AUB's. */
   tentative?: boolean;
+  /** A time of the section being chosen in the section picker, not saved yet. */
+  preview?: boolean;
   /**
-   * What a class belongs to, for highlighting: "section:<crn>" for a chosen
-   * section's times, "course:<plan course>" for typed ones.
+   * What a class belongs to, so a section picker's preview can replace it:
+   * "section:<crn>" for a chosen section's times, "course:<plan course>" for
+   * typed ones.
    */
   group?: string;
   /** The item's id, so the calendar can open it for editing. */
@@ -159,7 +162,7 @@ export function weekEntries({
   const typedMeetings = new Set(
     plan.courses.flatMap((planned) => planned.meetings.filter((meeting) => meeting.source !== "resis").map((meeting) => meeting.id)),
   );
-  // Each class time's section (or course, when typed), so the calendar can highlight one.
+  // Each class time's section (or course, when typed), so a section preview can replace it.
   const groups = new Map(
     plan.courses.flatMap((planned) =>
       planned.meetings.map((meeting) => [meeting.id, meeting.crn ? `section:${meeting.crn}` : `course:${planned.plan_course_id}`] as const),

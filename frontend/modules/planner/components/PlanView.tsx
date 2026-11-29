@@ -14,7 +14,6 @@ import type { CourseSearchResult, ImportedSemester, Meeting, PlanDetails, Planne
 import { CalendarWeek } from "./CalendarWeek";
 import { ConflictPanel, type SectionFix } from "./ConflictPanel";
 import { EventsSection } from "./EventsSection";
-import { SectionHighlightButton, ViewOnCalendarLink } from "./HighlightControls";
 import { PlannerButton } from "./PlannerButton";
 import { PlanPageProvider } from "./PlanPageContext";
 import { RemoveCourseConfirm } from "./RemoveCourseConfirm";
@@ -97,6 +96,7 @@ export function PlanView({
     ),
   };
   const courseOptions = plan.courses.map((planned) => ({ planCourseId: planned.plan_course_id, code: planned.code }));
+  const term = { starts_on: plan.starts_on, ends_on: plan.ends_on };
   // How each course's section can be changed from the conflict list.
   const sectionFixes = new Map<string, SectionFix>();
   if (plan.semester) {
@@ -171,6 +171,7 @@ export function PlanView({
                     offered={sectionState.offered.get(planned.course_id) ?? null}
                     changes={sectionState.changes.filter((change) => change.plan_course_id === planned.plan_course_id)}
                     picker={picker?.planned.plan_course_id === planned.plan_course_id ? picker : null}
+                    calendar={{ weeks: calendar.weeks, term }}
                     done={done?.planCourseId === planned.plan_course_id ? done.what : null}
                   />
                 ))}
@@ -203,6 +204,7 @@ export function PlanView({
             thisWeek={mondayOf(calendar.today)}
             today={{ date: calendar.today, title: formatTermDate(calendar.today), classWeek: classWeekLabel(mondayOf(calendar.today), plan) }}
             todayAgenda={todayAgenda}
+            term={term}
           />
         </div>
       </div>
@@ -335,6 +337,7 @@ function PlannedCourseCard({
   offered,
   changes,
   picker,
+  calendar,
   done,
 }: {
   planId: string;
@@ -349,6 +352,8 @@ function PlannedCourseCard({
   /** Its chosen sections that a newer snapshot changed or dropped. */
   changes: readonly SectionChange[];
   picker: SectionPickerData | null;
+  /** Every calendar week and the class dates, for the picker's preview. */
+  calendar: { weeks: readonly CalendarWeekData[]; term: { starts_on: string; ends_on: string } };
   /** What was just done to its sections, if anything. */
   done: SectionNotice | null;
 }) {
@@ -373,16 +378,13 @@ function PlannedCourseCard({
             </h3>
             <p className="text-xs text-[var(--ink-soft)]">{courseCreditLabel(planned.credits)}</p>
             {planned.meetings.length > 0 ? (
-              <ViewOnCalendarLink
+              <Link
                 href={`/planner/${planId}#calendar`}
-                code={planned.code}
-                highlight={{
-                  key: `course:${planned.plan_course_id}:all`,
-                  label: planned.code,
-                  groups: [`course:${planned.plan_course_id}`, ...sections.map((section) => `section:${section.crn}`)],
-                }}
+                aria-label={`View on calendar: ${planned.code}`}
                 className={`inline-flex ${TARGET} items-center text-xs font-semibold text-[var(--maroon)] underline ${FOCUS}`}
-              />
+              >
+                View on calendar
+              </Link>
             ) : null}
           </div>
           <div className="flex shrink-0 items-start">
@@ -417,12 +419,10 @@ function PlannedCourseCard({
               {sections.map((section) => {
                 const meetings = planned.meetings.filter((meeting) => meeting.crn === section.crn);
                 return (
-                  <li key={section.crn} className="rounded-lg bg-[var(--maroon-50)] px-2.5 py-1 text-xs text-[var(--ink)]">
-                    <SectionHighlightButton
-                      highlight={{ key: `section:${section.crn}`, label: `${planned.code}, CRN ${section.crn}`, groups: [`section:${section.crn}`] }}
-                    >
+                  <li key={section.crn} className="rounded-lg bg-[var(--maroon-50)] px-2.5 py-1.5 text-xs text-[var(--ink)]">
+                    <p className="font-medium">
                       Section {section.section} · CRN {section.crn}
-                    </SectionHighlightButton>
+                    </p>
                     {meetings.length === 0 ? (
                       <p className="text-[var(--ink-soft)]">Times to be announced</p>
                     ) : (
@@ -442,18 +442,11 @@ function PlannedCourseCard({
         {typed.length > 0 && sections.length === 0 ? (
           <div className="flex flex-col gap-1">
             <TimesSource tentative />
-            <div className="rounded-lg border border-dashed border-[var(--maroon)] bg-white px-2.5 py-1 text-xs text-[var(--ink)]">
-              <SectionHighlightButton
-                highlight={{ key: `course:${planned.plan_course_id}`, label: `${planned.code} (tentative times)`, groups: [`course:${planned.plan_course_id}`] }}
-              >
-                Typed times
-              </SectionHighlightButton>
-              <ul>
-                {typed.map((meeting) => (
-                  <MeetingLine key={meeting.id} meeting={meeting} notes={notes} />
-                ))}
-              </ul>
-            </div>
+            <ul className="rounded-lg border border-dashed border-[var(--maroon)] bg-white px-2.5 py-1.5 text-xs text-[var(--ink)]">
+              {typed.map((meeting) => (
+                <MeetingLine key={meeting.id} meeting={meeting} notes={notes} />
+              ))}
+            </ul>
           </div>
         ) : null}
 
@@ -486,6 +479,7 @@ function PlannedCourseCard({
             options={picker.options}
             chosen={picker.chosen}
             typedMeetings={picker.typedMeetings}
+            calendar={calendar}
           />
         ) : null}
       </article>
