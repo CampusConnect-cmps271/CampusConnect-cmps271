@@ -106,6 +106,8 @@ async function openDialog(page: Page, click: () => Promise<void>) {
  */
 async function clickSquare(page: Page, date: string, time: string) {
   const target = square(page, date, time);
+  // boundingBox() doesn't wait: the week may still be drawing after a move.
+  await expect(target).toBeVisible({ timeout: 20_000 });
   const box = await target.boundingBox();
   if (!box) throw new Error(`No square for ${date} ${time}`);
   await openDialog(page, () => target.click({ position: { x: box.width - 4, y: 4 } }));
