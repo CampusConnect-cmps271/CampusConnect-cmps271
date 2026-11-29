@@ -11,7 +11,8 @@ async function logIn(page: Page, password: string, address = email) {
 test("the teammate's login sends an unverified student to code entry without automatically resending", async ({ page, context, request }) => {
   const before = (await (await request.get("http://127.0.0.1:3101/test/resends")).json()).resends;
   await logIn(page, "test-unverified-password", " STUDENT+test@MAIL.AUB.EDU ");
-  await expect(page).toHaveURL(/\/verify-email\?email=student%2Btest%40mail.aub.edu$/);
+  // The first visit to /verify-email compiles it in dev, which can outlast 5s on CI.
+  await expect(page).toHaveURL(/\/verify-email\?email=student%2Btest%40mail.aub.edu$/, { timeout: 20_000 });
   await expect(page.getByLabel("University email", { exact: true })).toHaveValue("student+test@mail.aub.edu");
   await expect(page.getByLabel("Verification code")).toBeVisible();
   expect((await context.cookies()).some((cookie) => cookie.name.startsWith("sb-127-auth-token"))).toBe(false);
