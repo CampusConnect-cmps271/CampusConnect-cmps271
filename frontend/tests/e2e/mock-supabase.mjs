@@ -40,6 +40,9 @@ const profileAccounts = {
   "polish-hala@mail.aub.edu": "00000000-0000-4000-8000-0000000000e1",
   "polish-yara@mail.aub.edu": "00000000-0000-4000-8000-0000000000e2",
   "polish-ziad@mail.aub.edu": "00000000-0000-4000-8000-0000000000e3",
+  // The a11y keyboard check's author, so its posts don't count against the
+  // default student's 3 posts per 5 minutes, which the a11y scans also use.
+  "a11y-author@mail.aub.edu": "00000000-0000-4000-8000-0000000000f8",
   // SP2-46/52: isolated students for course-review and reporting tests.
   "reviews-journey@mail.aub.edu": "00000000-0000-4000-8000-000000000106",
   "reviews-validation@mail.aub.edu": "00000000-0000-4000-8000-000000000107",
