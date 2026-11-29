@@ -50,7 +50,7 @@ export default async function PostPage({
 
   if (post.status === "removed") {
     return (
-      <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
+      <main id="main-content" className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
         <Link href="/home" className="mb-8 inline-block text-sm text-blue-700 hover:underline dark:text-blue-300">
           ← Back to feed
         </Link>
@@ -106,7 +106,7 @@ export default async function PostPage({
 
   return (
     <AppShell>
-<main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
+<main id="main-content" className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
       <Link
         href="/home"
         className="mb-8 inline-block text-sm text-[var(--maroon)] hover:underline"

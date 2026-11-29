@@ -67,7 +67,7 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
 
   return (
     <AppShell>
-      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-10">
+      <main id="main-content" className="flex-1 px-4 py-6 sm:px-6 sm:py-10">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-10">
           <section id="find" aria-labelledby="communities-heading" className="flex scroll-mt-24 flex-col gap-4">
             <header className="flex flex-wrap items-center justify-between gap-3">

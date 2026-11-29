@@ -23,7 +23,7 @@ export default function AppError({
   }, [error]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-100 p-6">
+    <main id="main-content" className="flex min-h-screen items-center justify-center bg-gray-100 p-6">
       <section className="w-full max-w-lg rounded-xl bg-white p-8 text-center shadow">
         <h1 className="text-2xl font-bold text-gray-900">Something went wrong</h1>
         <p className="mt-3 text-gray-600">

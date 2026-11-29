@@ -15,7 +15,7 @@ export default function SavedError({ error, retry }: SavedErrorProps) {
   }, [error]);
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
+    <main id="main-content" className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
       <section role="alert" className="flex flex-col gap-3 rounded-xl border border-[var(--border)] p-6 text-center">
         <h1 className="text-xl font-bold text-[var(--ink)]">Your saved posts couldn&apos;t be loaded</h1>
         <p className="text-sm text-[var(--ink-soft)]">This is usually temporary. Your saved posts are safe.</p>

@@ -39,7 +39,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   return (
     <AppShell>
-      <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-7 px-4 py-7 sm:px-6 sm:py-9 lg:px-10">
+      <main id="main-content" className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-7 px-4 py-7 sm:px-6 sm:py-9 lg:px-10">
         <header className="space-y-1">
           <p className="text-sm font-medium text-[var(--maroon)]">CampusConnect</p>
           <h1 className="break-words text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">

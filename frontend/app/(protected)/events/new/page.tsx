@@ -4,7 +4,7 @@ import { EventCreateForm } from "@/modules/events";
 
 export default function NewEventPage() {
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
+    <main id="main-content" className="mx-auto max-w-3xl px-5 py-10">
       <Link
         href="/"
         className="text-sm text-blue-600 hover:underline"

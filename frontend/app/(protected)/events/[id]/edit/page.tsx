@@ -64,7 +64,7 @@ export default async function EditEventPage({
   const event = data as EditableEvent;
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
+    <main id="main-content" className="mx-auto max-w-3xl px-5 py-10">
       <Link
         href="/events/manage"
         className="text-sm text-blue-600 hover:underline"

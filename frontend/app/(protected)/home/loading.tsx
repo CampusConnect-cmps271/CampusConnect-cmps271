@@ -5,7 +5,7 @@ const skeleton = "animate-pulse rounded-md bg-[var(--maroon-100)]";
 export default function Loading() {
   return (
     <AppShell>
-      <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-7 px-4 py-7 sm:px-6 sm:py-9 lg:px-10" aria-busy="true" aria-label="Loading campus feed">
+      <main id="main-content" className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-7 px-4 py-7 sm:px-6 sm:py-9 lg:px-10" aria-busy="true" aria-label="Loading campus feed">
         <header className="space-y-3" aria-hidden="true">
           <div className={`${skeleton} h-4 w-28`} />
           <div className={`${skeleton} h-8 w-64 max-w-full`} />

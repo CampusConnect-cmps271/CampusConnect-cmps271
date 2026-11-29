@@ -37,7 +37,7 @@ export default function GlobalError({
           padding: "24px",
         }}
       >
-        <main style={{ maxWidth: "520px", textAlign: "center" }}>
+        <main id="main-content" style={{ maxWidth: "520px", textAlign: "center" }}>
           <title>CampusConnect error</title>
           <h1>CampusConnect could not load</h1>
           <p>The error was recorded so the team can investigate it.</p>

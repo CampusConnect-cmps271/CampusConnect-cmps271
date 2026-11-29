@@ -17,7 +17,7 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<"/veri
     : "";
 
   return (
-    <main className={styles.page}>
+    <main id="main-content" className={styles.page}>
       <section className={styles.card} aria-labelledby="verification-title">
         <p className={styles.brand}>CampusConnect</p>
         <div className={styles.icon} aria-hidden="true">✉</div>

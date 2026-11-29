@@ -26,7 +26,7 @@ export default async function SkillSwapBoardPage({ searchParams }: SkillSwapBoar
 
   return (
     <AppShell>
-<main className="flex-1 px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
+<main id="main-content" className="flex-1 px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
       <div className="flex w-full flex-col gap-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

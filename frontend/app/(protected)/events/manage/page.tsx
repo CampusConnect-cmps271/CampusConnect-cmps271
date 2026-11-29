@@ -28,7 +28,7 @@ export default async function ManageEventsPage() {
 
   if (!user) {
     return (
-      <main className="mx-auto max-w-4xl p-6">
+      <main id="main-content" className="mx-auto max-w-4xl p-6">
         <h1 className="text-2xl font-bold">My Events</h1>
         <p className="mt-4">
           Please sign in to manage your events.
@@ -42,7 +42,7 @@ export default async function ManageEventsPage() {
 
   if (permissionError || canManage !== true) {
     return (
-      <main className="mx-auto max-w-4xl p-6">
+      <main id="main-content" className="mx-auto max-w-4xl p-6">
         <h1 className="text-2xl font-bold">My Events</h1>
         <p className="mt-4 text-gray-600">
           Your account does not have permission to
@@ -64,7 +64,7 @@ export default async function ManageEventsPage() {
   const events = (data ?? []) as ManagedEvent[];
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-10">
+    <main id="main-content" className="mx-auto max-w-4xl px-5 py-10">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">My Events</h1>

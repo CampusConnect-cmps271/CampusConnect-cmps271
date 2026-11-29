@@ -58,7 +58,7 @@ export default async function CommunityPage({ params, searchParams }: CommunityP
 
   return (
     <AppShell>
-      <main className="flex-1 px-4 py-6 sm:py-10">
+      <main id="main-content" className="flex-1 px-4 py-6 sm:py-10">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
           <Link href="/communities" className="text-sm font-medium text-[var(--maroon)] hover:underline">
             ← Communities

@@ -23,7 +23,7 @@ export default async function NewPostPage({ searchParams }: { searchParams: Prom
 
   return (
     <AppShell>
-<main className="mx-auto max-w-2xl px-4 py-10">
+<main id="main-content" className="mx-auto max-w-2xl px-4 py-10">
       <Link
         href="/home"
         className="mb-8 inline-block text-sm text-[var(--maroon)] hover:underline"

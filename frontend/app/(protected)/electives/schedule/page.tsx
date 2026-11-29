@@ -15,7 +15,7 @@ export default async function ScheduleElectivePage({searchParams}: {searchParams
   const plans = await listMyPlans();
   const matching = plans.filter(plan => plan.semester?.id === course.semester_id);
   const terms = OFFICIAL_TERMS.filter(term => resisSemesterName(term.term) === course.semester_name && !plans.some(plan => plan.term === term.term));
-  return <AppShell><main className={styles.page}>
+  return <AppShell><main id="main-content" className={styles.page}>
     <Link href="/electives/preferences">← Back to electives</Link>
     <h1>Add elective to your schedule</h1>
     <h2>{course.code} · {course.name}</h2>

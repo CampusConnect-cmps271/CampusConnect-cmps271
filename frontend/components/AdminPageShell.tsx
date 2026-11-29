@@ -43,7 +43,7 @@ export function AdminPageShell({
 
   return (
     <AppShell>
-      <main className="min-h-screen bg-[var(--maroon-50)] px-4 py-6 text-[var(--ink)] sm:px-6 sm:py-10">
+      <main id="main-content" className="min-h-screen bg-[var(--maroon-50)] px-4 py-6 text-[var(--ink)] sm:px-6 sm:py-10">
         <div className={`mx-auto flex w-full ${maxWidth} flex-col gap-6`}>
           <header className="overflow-hidden rounded-2xl border border-[var(--maroon-200)] bg-white shadow-[var(--shadow-md)]">
             <div className="bg-[linear-gradient(135deg,var(--maroon-deep),var(--maroon))] px-5 py-6 text-white sm:px-7">

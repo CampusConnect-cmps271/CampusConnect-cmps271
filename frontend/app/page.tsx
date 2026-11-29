@@ -31,7 +31,7 @@ export default async function Home() {
   return (
     <div className="cc-page">
       <Navbar signedIn={signedIn} />
-      <main>
+      <main id="main-content">
         <Hero signedIn={signedIn} />
         <TrustBar />
         <HowItWorks />
