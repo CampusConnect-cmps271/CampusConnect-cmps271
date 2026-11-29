@@ -2,8 +2,14 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // SCRUM-67: the planner's date and time code must not depend on the
-// machine's zone, so its tests also run under UTC and Asia/Beirut.
-const plannerTests = ["modules/planner/**/*.test.ts"];
+// machine's zone, so its tests also run under UTC and Asia/Beirut. So do the
+// Beirut times of messages and notifications (SCRUM-304).
+const plannerTests = [
+  "modules/planner/**/*.test.ts",
+  "lib/campus-time.test.ts",
+  "modules/messaging/format.test.ts",
+  "modules/notifications/format.test.ts",
+];
 
 export default defineConfig({
   test: {

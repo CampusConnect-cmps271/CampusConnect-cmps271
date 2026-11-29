@@ -196,6 +196,7 @@ frontend/
     *.test.ts         unit tests (Vitest), next to the code they test
   lib/
     headers.ts        request headers the proxy adds
+    campus-time.ts    Beirut dates and times for messages and notifications
     supabase/         client.ts, server.ts, proxy.ts, config.ts
     auth/             password-reset logic behind /api/auth/*
   components/         landing-page sections and shared shells (AppShell, AdminPageShell, SkipLink)
@@ -232,8 +233,8 @@ supabase/
   directly.
 - **Second entries.** Where a Client Component needs part of a module whose
   barrel is server-only, that part is exported from **`@/modules/<name>/client`**
-  too: `auth/client`, `courses/client`, `logging/client`, `moderation/client` and
-  `posts/client`. They are public entries, not reaches into private files, and
+  too: `auth/client`, `courses/client`, `logging/client`, `messaging/client`,
+  `moderation/client`, `planner/client` and `posts/client`. They are public entries, not reaches into private files, and
   server code may use them as well. `comments` and `saved` export only server
   actions, so their main barrels are client-safe.
 - CSS modules (`@/modules/<name>/<file>.module.css`) may be imported directly.

@@ -1,21 +1,21 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { markAllNotificationsRead, markNotificationRead } from "../actions";
-import { NOTIFICATIONS_CHANGED_EVENT } from "../events";
+import { useState } from "react";
 import type { NotificationItem } from "../types";
-import { NotificationList } from "./NotificationList";
+import { NotificationFeedbackLine, NotificationList } from "./NotificationList";
+import { useNotificationActions } from "./useNotificationActions";
 
-const announceChange = () => window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
+const MARK_ALL = "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-[var(--maroon)] hover:bg-[var(--maroon-50)] disabled:cursor-not-allowed disabled:text-[var(--ink-soft)] disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
 
-/** The /notifications page's list, with "Mark all as read". */
-export function NotificationCenter({ initialItems }: { initialItems: NotificationItem[] }) {
-  const router = useRouter();
+type NotificationCenterProps = {
+  initialItems: NotificationItem[];
+  /** When the page was rendered (ISO), so the server and browser group alike. */
+  renderedAt: string;
+};
+
+/** The /notifications page's list, grouped Today / Earlier, with "Mark all as read". */
+export function NotificationCenter({ initialItems, renderedAt }: NotificationCenterProps) {
   const [items, setItems] = useState(initialItems);
-  const [openingId, setOpeningId] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [pending, startTransition] = useTransition();
 
   // A refresh re-renders the page with the server's list.
   const [serverItems, setServerItems] = useState(initialItems);
@@ -25,61 +25,27 @@ export function NotificationCenter({ initialItems }: { initialItems: Notificatio
   }
 
   const unread = items.filter((item) => !item.read).length;
-
-  function openItem(item: NotificationItem, href: string) {
-    setOpeningId(item.id);
-    startTransition(async () => {
-      if (!item.read) {
-        await markNotificationRead(item.id).catch(() => null);
-        announceChange();
-      }
-      setOpeningId(null);
-      router.push(href);
-    });
-  }
-
-  function markAllRead() {
-    setError("");
-    const before = items;
-    setItems((current) => current.map((item) => ({ ...item, read: true })));
-
-    startTransition(async () => {
-      const result = await markAllNotificationsRead().catch(() => ({ ok: false }));
-      if (result.ok) {
-        announceChange();
-      } else {
-        setItems(before);
-        setError("We couldn't mark your notifications as read. Please try again.");
-      }
-    });
-  }
+  const { open, markAll, openingId, pending, feedback } = useNotificationActions({
+    unread,
+    onRead: (id) => setItems((current) => current.map((item) => (id === null || item.id === id ? { ...item, read: true } : item))),
+  });
 
   return (
     <section
       aria-labelledby="notifications-heading"
-      className="overflow-hidden rounded-lg bg-white text-gray-900 shadow-md"
+      className="overflow-hidden rounded-xl border border-[var(--border)] bg-white text-[var(--ink)] shadow-[var(--shadow-sm)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-2">
         <h2 id="notifications-heading" className="text-base font-semibold">
           {unread > 0 ? `${unread} unread` : "All read"}
         </h2>
-        <button
-          type="button"
-          onClick={markAllRead}
-          disabled={unread === 0 || pending}
-          className="rounded-md px-2 py-1 text-sm font-medium text-[var(--maroon)] hover:bg-[var(--maroon-50)] disabled:cursor-not-allowed disabled:text-gray-400 disabled:hover:bg-transparent"
-        >
-          Mark all as read
+        <button type="button" onClick={markAll} disabled={unread === 0 || pending} className={MARK_ALL}>
+          {pending && openingId === null ? "Marking…" : "Mark all as read"}
         </button>
       </div>
 
-      {error ? (
-        <p role="alert" className="px-4 pt-3 text-sm text-red-600">
-          {error}
-        </p>
-      ) : null}
-
-      <NotificationList items={items} onOpen={openItem} openingId={openingId} />
+      <NotificationFeedbackLine feedback={feedback} />
+      <NotificationList items={items} onOpen={open} openingId={openingId} now={new Date(renderedAt)} />
     </section>
   );
 }

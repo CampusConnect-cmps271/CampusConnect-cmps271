@@ -4,25 +4,18 @@ import { MessageButtonForm } from "./MessageButtonForm";
 
 type MessageButtonProps = {
   studentId: string;
-  /** Read by screen readers after "Message", so the button names who. */
+  /** Shown on the button: "Message Maya Saleh". */
   studentName: string;
-  /** Visible text instead of "Message", e.g. "Message Ali to arrange a swap". */
-  label?: string;
 };
 
 /**
- * "Message" for another student's profile or post: opens the conversation
- * with them, creating it the first time. Renders nothing for your own.
+ * "Message <name>" for another student's profile or post: opens the
+ * conversation with them, creating it the first time. Renders nothing for
+ * your own.
  */
-export async function MessageButton({ studentId, studentName, label }: MessageButtonProps) {
+export async function MessageButton({ studentId, studentName }: MessageButtonProps) {
   const user = await requireUser();
   if (studentId.toLowerCase() === user.id) return null;
 
-  return (
-    <MessageButtonForm
-      action={startConversation.bind(null, studentId)}
-      studentName={studentName}
-      label={label}
-    />
-  );
+  return <MessageButtonForm action={startConversation.bind(null, studentId)} studentName={studentName} />;
 }

@@ -62,7 +62,8 @@ test("a student starts a conversation from a profile and sends a message", async
   const send = page.getByRole("button", { name: "Send", exact: true });
   await expect(send).toBeDisabled();
   await box.fill("Hi Omar, are you joining the study group?");
-  await expect(page.getByText("41/2000")).toBeVisible();
+  // The count appears only near the 2000 limit (SCRUM-304), as on the comment box.
+  await expect(page.getByText("41/2000")).toHaveCount(0);
   await box.press("Enter");
   await expect(log.getByText("Hi Omar, are you joining the study group?")).toBeVisible();
   await expect(box).toHaveValue("");
@@ -111,14 +112,16 @@ test("the recipient sees it unread in the inbox until they open it", async ({ pa
   await logIn(page, omar.email);
 
   await openMenu(page);
-  await expect(header(page).getByRole("link", { name: "Messages (1 unread)" })).toBeVisible();
+  await expect(header(page).getByRole("link", { name: "Messages (1 unread conversation)" })).toBeVisible();
 
   await header(page).getByRole("link", { name: /^Messages/ }).click();
   await expect(page).toHaveURL(/\/messages$/, { timeout: 20_000 });
   const row = page.getByRole("list", { name: "Conversations" }).getByRole("link", { name: new RegExp(maya.name) });
-  await expect(row).toContainText("Unread");
+  // Maya's three messages, counted on the row (SCRUM-304).
+  await expect(row).toContainText("3 unread messages");
   await expect(row).toContainText("z".repeat(10));
-  await expect(row).toContainText("just now");
+  // Today's messages show their Beirut time, e.g. "14:05".
+  await expect(row.locator("time")).toHaveText(/^\d\d:\d\d$/);
 
   await row.click();
   await expect(page).toHaveURL(new RegExp(`${conversationPath}$`), { timeout: 20_000 });
@@ -131,7 +134,7 @@ test("the recipient sees it unread in the inbox until they open it", async ({ pa
   await page.goto("/messages");
   await expect(
     page.getByRole("list", { name: "Conversations" }).getByRole("link", { name: new RegExp(maya.name) }),
-  ).not.toContainText("Unread");
+  ).not.toContainText(/unread/);
 });
 
 test("a third student cannot open the conversation and has an empty inbox", async ({ page }) => {
@@ -139,6 +142,8 @@ test("a third student cannot open the conversation and has an empty inbox", asyn
 
   const response = await page.goto(conversationPath);
   expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "This conversation isn't available" })).toBeVisible();
+  await expect(page.getByText("Hi Omar")).toHaveCount(0);
 
   await page.goto("/messages");
   await expect(page.getByText("No conversations yet.")).toBeVisible();

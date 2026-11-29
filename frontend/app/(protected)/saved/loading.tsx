@@ -3,7 +3,7 @@ import { AppShell } from "@/components/AppShell";
 export default function Loading() {
   return (
     <AppShell>
-      <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6" aria-busy="true">
+      <main id="main-content" className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6" aria-busy="true">
         <div className="mb-8 h-5 w-32 animate-pulse rounded bg-[var(--maroon-100)]" />
         <div className="mb-6 h-8 w-44 animate-pulse rounded-lg bg-[var(--maroon-100)]" />
         <ul className="space-y-4" aria-label="Loading saved posts">

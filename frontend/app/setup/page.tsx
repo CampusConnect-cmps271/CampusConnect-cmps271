@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default function Home() {
   return (
-    <main className={styles.page}>
+    <main id="main-content" className={styles.page}>
       <p className={styles.eyebrow}>CampusConnect</p>
       <h1 className={styles.title}>Development setup</h1>
       <p className={styles.intro}>Check your project connection before starting university email verification.</p>

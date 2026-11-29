@@ -18,7 +18,7 @@ export default function EventsError({
   }, [error]);
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-12">
+    <main id="main-content" className="mx-auto max-w-3xl px-5 py-12">
       <section
         role="alert"
         className="rounded-2xl border border-red-300 p-6 sm:p-8"

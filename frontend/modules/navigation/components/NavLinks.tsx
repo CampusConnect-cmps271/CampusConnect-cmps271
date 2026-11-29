@@ -16,12 +16,15 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { MENU_UNREAD_ID } from "./menu";
 
 type NavLinksProps = {
   /** Rendered after "Messages"; comes from the messaging module. */
   messagesBadge: ReactNode;
   /** The notification bell; comes from the notifications module. */
   notifications: ReactNode;
+  /** A dot on the Menu button while messages are unread, with words for screen readers at MENU_UNREAD_ID. */
+  menuIndicator?: ReactNode;
   /** The log-out control; comes from the auth module. */
   logout: ReactNode;
 };
@@ -39,7 +42,7 @@ const DRAWER_ID = "main-menu";
  * the header does not re-render on navigation, so only the client knows the
  * current path.
  */
-export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps) {
+export function NavLinks({ messagesBadge, notifications, menuIndicator, logout }: NavLinksProps) {
   const pathname = usePathname();
 
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -140,10 +143,11 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
         ref={button}
         type="button"
         aria-label="Menu"
+        aria-describedby={menuIndicator ? MENU_UNREAD_ID : undefined}
         aria-expanded={open}
         aria-controls={DRAWER_ID}
         onClick={() => setOpenOn(open ? null : pathname)}
-        className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--ink)] shadow-sm transition-colors duration-150 hover:border-[var(--maroon-200)] hover:bg-[var(--maroon-50)] hover:text-[var(--maroon)] ${FOCUS}`}
+        className={`relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--ink)] shadow-sm transition-colors duration-150 hover:border-[var(--maroon-200)] hover:bg-[var(--maroon-50)] hover:text-[var(--maroon)] ${FOCUS}`}
       >
         <svg
           width="20"
@@ -157,6 +161,7 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
         >
           <path d="M3 5h14M3 10h14M3 15h14" />
         </svg>
+        {menuIndicator}
       </button>
 
       <div
@@ -187,7 +192,7 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
               setOpenOn(null);
               button.current?.focus();
             }}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/90 transition-colors duration-150 hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white/90 transition-colors duration-150 hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <X size={16} strokeWidth={2.25} aria-hidden="true" />
           </button>

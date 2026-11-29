@@ -1,5 +1,3 @@
-import { MessageButton } from "@/modules/messaging";
-import { getProfile } from "@/modules/profiles";
 import { getSkillSwapDetails } from "../queries";
 import { meetingMethodLabel } from "../schema";
 
@@ -14,8 +12,9 @@ const BOX_TEXT_CLASS = "mt-1 whitespace-pre-wrap leading-7 [overflow-wrap:anywhe
 
 /**
  * A SkillSwap post's two boxes, meeting method, availability and extra
- * details, in place of the plain body, with a way to message the author.
- * Uses the page's own colours so it fits the post page in light and dark.
+ * details, in place of the plain body. The post page's own "Message <name>"
+ * reaches the author (SCRUM-304: one Message button per page). Uses the
+ * page's own colours so it fits the post page in light and dark.
  */
 export async function SkillSwapDetails({ postId, body }: SkillSwapDetailsProps) {
   const swap = await getSkillSwapDetails(postId);
@@ -23,9 +22,6 @@ export async function SkillSwapDetails({ postId, body }: SkillSwapDetailsProps) 
   if (!swap) {
     return <div className="whitespace-pre-wrap break-words leading-7">{body}</div>;
   }
-
-  const author = await getProfile(swap.authorId);
-  const authorName = author?.fullName ?? "the author";
 
   return (
     <section aria-label="Skill swap" className="flex flex-col gap-4">
@@ -57,13 +53,6 @@ export async function SkillSwapDetails({ postId, body }: SkillSwapDetailsProps) 
           <p className={BOX_TEXT_CLASS}>{swap.details}</p>
         </div>
       ) : null}
-
-      {/* Renders nothing on the author's own post. */}
-      <MessageButton
-        studentId={swap.authorId}
-        studentName={authorName}
-        label={`Message ${authorName} to arrange a swap`}
-      />
     </section>
   );
 }

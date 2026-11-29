@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { markAllNotificationsRead, markNotificationRead } from "../actions";
 import { NOTIFICATIONS_CHANGED_EVENT } from "../events";
 import { badgeText, bellLabel } from "../format";
 import type { NotificationItem, NotificationSummary } from "../types";
-import { NotificationList } from "./NotificationList";
+import { NotificationFeedbackLine, NotificationList } from "./NotificationList";
+import { useNotificationActions } from "./useNotificationActions";
 
 /** Where the bell re-reads its count and list; see app/api/notifications. */
 const SUMMARY_URL = "/api/notifications";
@@ -18,9 +18,15 @@ const SUMMARY_URL = "/api/notifications";
 const RELOAD_DELAY_MS = 300;
 
 // No display here: the phone link and the wider-screen button each set
-// their own, so exactly one of them shows.
+// their own, so exactly one of them shows. 44px, the team's minimum target.
 const BUTTON_CLASS =
-  "relative items-center rounded-md p-1.5 text-[var(--ink-soft)] hover:bg-[var(--maroon-50)] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
+  "relative size-11 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--maroon-50)] hover:text-[var(--ink)] aria-expanded:bg-[var(--maroon-50)] aria-expanded:text-[var(--maroon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
+
+const MARK_ALL =
+  "inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-[var(--maroon)] hover:bg-[var(--maroon-50)] disabled:cursor-not-allowed disabled:text-[var(--ink-soft)] disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
+
+const TRY_AGAIN =
+  "inline-flex min-h-11 items-center rounded-md px-1 font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
 
 type NotificationBellProps = {
   userId: string;
@@ -35,14 +41,11 @@ type NotificationBellProps = {
  * phones it links to /notifications.
  */
 export function NotificationBell({ userId, initialCount }: NotificationBellProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const [count, setCount] = useState(initialCount ?? 0);
   const [items, setItems] = useState<NotificationItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
-  const [openingId, setOpeningId] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
 
   // A refresh re-renders the header with a fresh count from the server.
   const [serverCount, setServerCount] = useState(initialCount);
@@ -145,42 +148,18 @@ export function NotificationBell({ userId, initialCount }: NotificationBellProps
     setOpen(!open);
   }
 
-  // A reload already in flight predates this change; let it be discarded,
-  // then re-read once the server has the change.
-  const discardPendingReloads = () => {
-    requestRef.current += 1;
-  };
-
-  function openItem(item: NotificationItem, href: string) {
-    setOpeningId(item.id);
-    if (!item.read) {
-      discardPendingReloads();
-      setCount((current) => Math.max(0, current - 1));
-      setItems((current) =>
-        current?.map((other) => (other.id === item.id ? { ...other, read: true } : other)) ?? null,
-      );
-    }
-
-    startTransition(async () => {
-      if (!item.read) {
-        await markNotificationRead(item.id).catch(() => null);
-        reloadRef.current();
-      }
-      setOpeningId(null);
-      setOpen(false);
-      router.push(href);
-    });
-  }
-
-  function markAllRead() {
-    discardPendingReloads();
-    setCount(0);
-    setItems((current) => current?.map((item) => ({ ...item, read: true })) ?? null);
-    startTransition(async () => {
-      await markAllNotificationsRead().catch(() => null);
-      reloadRef.current();
-    });
-  }
+  // Opening one or marking all waits for the server. A reload already in
+  // flight predates the change, so it is discarded; the change event then
+  // schedules a fresh one.
+  const { open: openItem, markAll, openingId, pending, feedback } = useNotificationActions({
+    unread: count,
+    onRead: (id) => {
+      requestRef.current += 1;
+      setCount((current) => (id === null ? 0 : Math.max(0, current - 1)));
+      setItems((current) => current?.map((item: NotificationItem) => (id === null || item.id === id ? { ...item, read: true } : item)) ?? null);
+    },
+    onNavigate: () => setOpen(false),
+  });
 
   const badge = badgeText(count);
   const icon = (
@@ -222,34 +201,41 @@ export function NotificationBell({ userId, initialCount }: NotificationBellProps
           role="dialog"
           aria-labelledby="notifications-panel-heading"
           tabIndex={-1}
-          className="absolute right-0 top-full z-50 mt-2 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-gray-200 bg-white text-gray-900 shadow-lg focus:outline-none"
+          className="absolute right-0 top-full z-50 mt-2 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[var(--border)] bg-white text-[var(--ink)] shadow-[var(--shadow-md)] focus:outline-none"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] py-1 pr-2 pl-4">
             <h2 id="notifications-panel-heading" className="text-sm font-semibold">
               Notifications
             </h2>
-            <button
-              type="button"
-              onClick={markAllRead}
-              disabled={count === 0}
-              className="rounded-md px-2 py-1 text-xs font-medium text-[var(--maroon)] hover:bg-[var(--maroon-50)] disabled:cursor-not-allowed disabled:text-gray-400 disabled:hover:bg-transparent"
-            >
+            <button type="button" onClick={markAll} disabled={count === 0 || pending} className={MARK_ALL}>
               Mark all as read
             </button>
           </div>
 
+          <NotificationFeedbackLine feedback={feedback} />
+
           <div className="max-h-[60vh] overflow-y-auto">
-            {items === null ? (
-              <p className="px-4 py-6 text-center text-sm text-gray-600" role="status">
-                {failed ? "Notifications are unavailable right now." : "Loading…"}
+            {items === null && failed ? (
+              <p role="alert" className="flex flex-wrap items-center justify-center gap-x-2 px-4 py-6 text-center text-sm text-[var(--danger)]">
+                Notifications are unavailable right now.
+                <button type="button" onClick={() => reloadRef.current()} className={TRY_AGAIN}>
+                  Try again
+                </button>
+              </p>
+            ) : items === null ? (
+              <p className="px-4 py-6 text-center text-sm text-[var(--ink-soft)]" role="status">
+                Loading…
               </p>
             ) : (
-              <NotificationList items={items} onOpen={openItem} openingId={openingId} />
+              <NotificationList items={items} onOpen={openItem} openingId={openingId} now={new Date()} />
             )}
           </div>
 
-          <div className="border-t border-gray-200 px-4 py-2 text-center">
-            <Link href="/notifications" className="text-sm font-medium text-blue-700 hover:underline">
+          <div className="border-t border-[var(--border)] px-4 py-1 text-center">
+            <Link
+              href="/notifications"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--maroon)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
+            >
               See all notifications
             </Link>
           </div>

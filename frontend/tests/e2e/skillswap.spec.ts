@@ -43,7 +43,7 @@ test("a student offers a skill swap, and another finds it and can message them",
     await expect(swap).toContainText("Conversational French");
     await expect(swap).toContainText("In person");
     // No Message button on your own post.
-    await expect(author.getByRole("button", { name: /to arrange a swap/ })).toHaveCount(0);
+    await expect(author.getByRole("button", { name: /^Message / })).toHaveCount(0);
   });
 
   await test.step("the board finds it by what the author can teach", async () => {
@@ -66,7 +66,9 @@ test("a student offers a skill swap, and another finds it and can message them",
     await reader.getByRole("link", { name: `View skill swap from ${sami.name}` }).click();
     await expect(reader).toHaveURL(/\/posts\/[0-9a-f-]{36}$/, { timeout: 20_000 });
 
-    await reader.getByRole("button", { name: `Message ${sami.name} to arrange a swap` }).click();
+    // One "Message <name>" per page (SCRUM-304), in the post's header.
+    await expect(reader.getByRole("button", { name: /^Message / })).toHaveCount(1);
+    await reader.getByRole("button", { name: `Message ${sami.name}`, exact: true }).click();
     await expect(reader).toHaveURL(/\/messages\/[0-9a-f-]{36}$/, { timeout: 20_000 });
     await expect(reader.getByRole("heading", { level: 1, name: sami.name })).toBeVisible();
   });

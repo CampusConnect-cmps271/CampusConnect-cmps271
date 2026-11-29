@@ -36,6 +36,10 @@ const profileAccounts = {
   "notify-lina@mail.aub.edu": "00000000-0000-4000-8000-000000000009",
   "notify-karim@mail.aub.edu": "00000000-0000-4000-8000-00000000000a",
   "notify-nadia@mail.aub.edu": "00000000-0000-4000-8000-00000000000b",
+  // SCRUM-304: three students for the messaging and notifications polish evidence.
+  "polish-hala@mail.aub.edu": "00000000-0000-4000-8000-0000000000e1",
+  "polish-yara@mail.aub.edu": "00000000-0000-4000-8000-0000000000e2",
+  "polish-ziad@mail.aub.edu": "00000000-0000-4000-8000-0000000000e3",
   // SP2-46/52: isolated students for course-review and reporting tests.
   "reviews-journey@mail.aub.edu": "00000000-0000-4000-8000-000000000106",
   "reviews-validation@mail.aub.edu": "00000000-0000-4000-8000-000000000107",
@@ -84,6 +88,9 @@ for (const [id, fullName] of [
   ["00000000-0000-4000-8000-00000000000b", "Nadia Khalil"],
   ["00000000-0000-4000-8000-00000000000c", "Sami Haddad"],
   ["00000000-0000-4000-8000-00000000000d", "Dana Rizk"],
+  ["00000000-0000-4000-8000-0000000000e1", "Hala Mansour"],
+  ["00000000-0000-4000-8000-0000000000e2", "Yara Khoury"],
+  ["00000000-0000-4000-8000-0000000000e3", "Ziad Tamer"],
 ]) {
   profiles.set(id, { id, full_name: fullName, major: null, graduation_year: null, bio: null, interests: [], pinned_post_id: null });
 }

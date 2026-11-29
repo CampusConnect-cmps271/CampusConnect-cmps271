@@ -46,7 +46,7 @@ export default async function EditPostPage({
 
   return (
     <AppShell>
-<main className="mx-auto max-w-2xl px-4 py-10">
+<main id="main-content" className="mx-auto max-w-2xl px-4 py-10">
       <Link
         href={`/posts/${post.id}`}
         className="mb-6 inline-block text-sm text-[var(--maroon)] hover:underline"

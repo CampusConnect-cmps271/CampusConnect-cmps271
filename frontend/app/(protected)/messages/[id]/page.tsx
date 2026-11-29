@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/modules/auth";
-import { ConversationView, getConversation } from "@/modules/messaging";
+import { ConversationView, getConversation, initialOf } from "@/modules/messaging";
 
 type ConversationPageProps = {
   params: Promise<{ id: string }>;
@@ -37,39 +38,50 @@ export default async function ConversationPage({ params }: ConversationPageProps
 
   return (
     <AppShell>
-    <main className="flex-1 px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
-      <div className="flex w-full flex-col gap-4">
-        <Link href="/messages" className="text-sm font-medium text-[var(--maroon)] hover:underline">
-          ← All messages
-        </Link>
+      <main id="main-content" className="flex-1 px-4 py-4 sm:px-8 sm:py-8">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 sm:gap-4">
+          <Link
+            href="/messages"
+            className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-md text-sm font-semibold text-[var(--maroon)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Back to inbox
+          </Link>
 
-        <section
-          aria-labelledby="conversation-heading"
-          className="overflow-hidden rounded-lg border border-[var(--border)] bg-white text-[var(--ink)] shadow-sm"
-        >
-          <header className="border-b border-[var(--border)] px-4 py-3">
-            <h1 id="conversation-heading" className="break-words text-lg font-semibold">
-              <Link
-                href={`/profile/${otherStudent.id}`}
-                className="hover:underline focus-visible:underline"
+          <section
+            aria-labelledby="conversation-heading"
+            className="overflow-hidden rounded-xl border border-[var(--border)] bg-white text-[var(--ink)] shadow-[var(--shadow-sm)]"
+          >
+            <header className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3">
+              <span
+                aria-hidden="true"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--maroon-100)] font-[family-name:var(--font-heading)] text-base font-bold text-[var(--maroon)]"
               >
-                {otherStudent.name}
-              </Link>
-            </h1>
-          </header>
+                {initialOf(otherStudent.name)}
+              </span>
+              <h1 id="conversation-heading" className="min-w-0 break-words text-lg font-semibold">
+                <Link
+                  href={`/profile/${otherStudent.id}`}
+                  className="inline-flex min-h-11 items-center rounded-sm hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
+                >
+                  {otherStudent.name}
+                </Link>
+              </h1>
+            </header>
 
-          <ConversationView
-            key={conversation.id}
-            conversationId={conversation.id}
-            currentUserId={user.id}
-            otherStudentName={otherStudent.name}
-            initialMessages={conversation.messages}
-            initialHasEarlier={conversation.hasEarlier}
-            lastReadAt={conversation.lastReadAt}
-          />
-        </section>
-      </div>
-    </main>
+            <ConversationView
+              key={conversation.id}
+              conversationId={conversation.id}
+              currentUserId={user.id}
+              otherStudentName={otherStudent.name}
+              initialMessages={conversation.messages}
+              initialHasEarlier={conversation.hasEarlier}
+              lastReadAt={conversation.lastReadAt}
+              renderedAt={new Date().toISOString()}
+            />
+          </section>
+        </div>
+      </main>
     </AppShell>
   );
 }

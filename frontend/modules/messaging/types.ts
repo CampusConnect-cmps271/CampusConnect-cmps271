@@ -14,6 +14,8 @@ export type ConversationSummary = {
   lastMessagePreview: string;
   lastMessageAt: string;
   unread: boolean;
+  /** How many of the other student's messages are unread (SCRUM-304); 0 when read. */
+  unreadCount: number;
 };
 
 /** An open conversation: who it is with and its latest messages. */

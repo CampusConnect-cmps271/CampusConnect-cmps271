@@ -24,7 +24,7 @@ export default async function EditCommunityPage({ params }: EditCommunityPagePro
   const back = `/communities/${community.slug}`;
   return (
     <AppShell>
-      <main className="flex-1 px-4 py-6 sm:py-10">
+      <main id="main-content" className="flex-1 px-4 py-6 sm:py-10">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
           <Link href={back} className="text-sm font-medium text-[var(--maroon)] hover:underline">
             ← {community.name}

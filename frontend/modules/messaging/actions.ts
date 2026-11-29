@@ -16,7 +16,8 @@ import {
 import type { Message } from "./types";
 
 export type StartConversationState = { error: string } | null;
-export type SendMessageResult = { message: Message } | { error: string };
+/** A failed send says why; `retry` when trying again may work (not for a refusal or bad input). */
+export type SendMessageResult = { message: Message } | { error: string; retry?: boolean };
 export type EarlierMessagesResult =
   | { messages: Message[]; hasEarlier: boolean }
   | { error: string };
@@ -24,7 +25,7 @@ export type EarlierMessagesResult =
 const CANNOT_MESSAGE = "You can't message this student.";
 const START_FAILED = "We couldn't open the conversation. Please try again.";
 const CANNOT_SEND = "You can't send messages in this conversation.";
-const SEND_FAILED = "Your message wasn't sent. Please try again.";
+const SEND_FAILED = "Couldn't send.";
 const LOAD_FAILED = "We couldn't load earlier messages. Please try again.";
 
 /**
@@ -115,7 +116,7 @@ export async function sendMessage(
       { conversationId: id.data, code: error?.code ?? "no_row" },
       { userId: user.id },
     );
-    return { error: SEND_FAILED };
+    return { error: SEND_FAILED, retry: true };
   }
 
   log.info(

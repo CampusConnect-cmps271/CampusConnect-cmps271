@@ -99,7 +99,7 @@ export default async function SavedPage() {
 
   return (
     <AppShell>
-<main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
+<main id="main-content" className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
       <Link
         href="/home"
         className="mb-8 inline-flex min-h-11 items-center text-sm text-[var(--maroon)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"

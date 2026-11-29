@@ -295,7 +295,7 @@ export default async function EventDetailsPage({
     }
 
     return (
-      <main className="mx-auto max-w-3xl px-5 py-12">
+      <main id="main-content" className="mx-auto max-w-3xl px-5 py-12">
         <section
           role="alert"
           className="rounded-xl border border-red-300 p-6"
@@ -325,7 +325,7 @@ export default async function EventDetailsPage({
   const cancelled = event.status === "cancelled";
 
   return (
-    <main className="mx-auto w-full min-w-0 max-w-4xl px-4 py-8 sm:px-5 sm:py-10">
+    <main id="main-content" className="mx-auto w-full min-w-0 max-w-4xl px-4 py-8 sm:px-5 sm:py-10">
       <nav aria-label="Breadcrumb">
         <Link
           href="/events"

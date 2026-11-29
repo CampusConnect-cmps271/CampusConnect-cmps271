@@ -174,11 +174,12 @@ describe("sendMessage", () => {
     );
   });
 
-  it("reports any other failure without the message text", async () => {
+  it("reports any other failure as worth retrying, without the message text", async () => {
     mocks.single.mockResolvedValue({ data: null, error: { code: "08006" } });
 
     expect(await sendMessage(conversationId, "Secret plans")).toEqual({
-      error: "Your message wasn't sent. Please try again.",
+      error: "Couldn't send.",
+      retry: true,
     });
     expect(mocks.error).toHaveBeenCalledWith(
       "messaging.message.failure",

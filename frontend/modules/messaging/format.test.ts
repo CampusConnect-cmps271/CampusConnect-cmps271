@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatMessageTime,
-  formatRelativeTime,
-  messagePreview,
-  PREVIEW_LENGTH,
-} from "./format";
+import { byCampusDay, countBadge, inboxTitle, initialOf, messagePreview, PREVIEW_LENGTH, unreadMessagesText, unreadText } from "./format";
 
 describe("messagePreview", () => {
   it("keeps a short message as it is", () => {
@@ -39,40 +34,38 @@ describe("messagePreview", () => {
   });
 });
 
-describe("formatRelativeTime", () => {
-  const now = new Date("2026-10-18T12:00:00Z"); // 3 PM in Beirut
-
-  const ago = (seconds: number) => new Date(now.getTime() - seconds * 1000).toISOString();
-
-  it.each([
-    [0, "just now"],
-    [59, "just now"],
-    [60, "1 minute ago"],
-    [45 * 60, "45 minutes ago"],
-    [60 * 60, "1 hour ago"],
-    [23 * 60 * 60, "23 hours ago"],
-  ])("%i seconds ago reads %j", (seconds, expected) => {
-    expect(formatRelativeTime(ago(seconds), now)).toBe(expected);
+describe("inbox words", () => {
+  it("gives a name its initial", () => {
+    expect(initialOf("Maya Saleh")).toBe("M");
+    expect(initialOf("  omar")).toBe("O");
+    expect(initialOf("")).toBe("?");
   });
 
-  it("counts days by the campus calendar", () => {
-    expect(formatRelativeTime("2026-10-17T08:00:00Z", now)).toBe("yesterday");
-    expect(formatRelativeTime("2026-10-15T12:00:00Z", now)).toBe("3 days ago");
-    expect(formatRelativeTime("2026-10-12T12:00:00Z", now)).toBe("6 days ago");
+  it("says how many conversations are unread, the same everywhere", () => {
+    expect(unreadText(2)).toBe("2 unread conversations");
+    expect(unreadText(1)).toBe("1 unread conversation");
+    expect(unreadText(0)).toBe("");
+    expect(unreadText(null)).toBe("");
+    expect(inboxTitle(2)).toBe("(2) Messages · CampusConnect");
+    expect(inboxTitle(0)).toBe("Messages · CampusConnect");
   });
 
-  it("switches to a date after a week, with the year only when it differs", () => {
-    expect(formatRelativeTime("2026-10-11T09:00:00Z", now)).toBe("Oct 11");
-    expect(formatRelativeTime("2025-12-30T09:00:00Z", now)).toBe("Dec 30, 2025");
+  it("says how many messages of a conversation are unread", () => {
+    expect(unreadMessagesText(1)).toBe("1 unread message");
+    expect(unreadMessagesText(3)).toBe("3 unread messages");
+    expect(countBadge(3)).toBe("3");
+    expect(countBadge(120)).toBe("99+");
   });
 
-  it("treats a time slightly in the future as just now", () => {
-    expect(formatRelativeTime("2026-10-18T12:00:05Z", now)).toBe("just now");
-  });
-});
-
-describe("formatMessageTime", () => {
-  it("shows the date and time in the campus time zone", () => {
-    expect(formatMessageTime("2026-10-18T11:05:00Z")).toBe("Oct 18, 2:05 PM");
+  it("groups a thread by Beirut day, so a late-night message is on the next day", () => {
+    const groups = byCampusDay([
+      { id: "a", createdAt: "2026-11-27T20:00:00Z" }, // 22:00, 27 Nov
+      { id: "b", createdAt: "2026-11-27T22:30:00Z" }, // 00:30, 28 Nov
+      { id: "c", createdAt: "2026-11-28T09:00:00Z" },
+    ]);
+    expect(groups.map((group) => [group.day, group.messages.map((message) => message.id)])).toEqual([
+      ["2026-11-27", ["a"]],
+      ["2026-11-28", ["b", "c"]],
+    ]);
   });
 });

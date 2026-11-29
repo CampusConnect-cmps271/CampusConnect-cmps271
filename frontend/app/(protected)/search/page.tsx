@@ -16,7 +16,7 @@ export default async function PostSearchPage({ searchParams }: { searchParams: P
   await requireUser();
   const { query, page } = parsePostSearch(await searchParams);
   return <AppShell>
-<main className={styles.page}>
+<main id="main-content" className={styles.page}>
     <Link href="/home">← Back to feed</Link>
     <header className={styles.header}><h1>Search campus posts</h1><p>Find previous questions and useful information from your campus community.</p></header>
     <PostSearchForm key={query} query={query} showClear />
