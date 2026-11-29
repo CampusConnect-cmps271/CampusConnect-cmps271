@@ -49,7 +49,7 @@ export function ScheduleLink({ planId, semester, semesters, suggestedName }: Sch
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md border border-[var(--maroon)] bg-[var(--maroon)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
+        className="min-h-11 rounded-md border border-[var(--maroon)] bg-[var(--maroon)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
       >
         {pending ? "Saving…" : semester ? "Save" : "Link"}
       </button>
@@ -78,7 +78,7 @@ export function ScheduleLink({ planId, semester, semesters, suggestedName }: Sch
             {importedOn(semester.synced_at)}. Check AUB SIS before you register.
           </p>
           <details>
-            <summary className="cursor-pointer font-medium text-[var(--maroon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-[var(--maroon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]">
               Change schedule
             </summary>
             <div className="mt-2">{form}</div>

@@ -1,25 +1,21 @@
 "use client";
 
-import { Plus, TriangleAlert } from "lucide-react";
-import { useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { Plus } from "lucide-react";
+import type { MouseEvent } from "react";
 import type { CalendarEntry } from "../calendar";
 import { formatTermDate } from "../terms";
 import { timeFromMinutes, WEEKDAYS } from "../time";
-import type { PlanItem } from "../types";
-import { CONFLICT_STYLE, KIND_NAME, KIND_STYLE } from "./styles";
-import { ItemDialog, type ItemCourseOption, type ItemDateRange, type ItemDialogTarget } from "./ItemForms";
+import { CalendarEntryControl, EntryIcons, EntryTime, entryTimes } from "./CalendarEntryControl";
+import { usePlanPage } from "./PlanPageContext";
+import { CONFLICT_STYLE, entryStyle, FOCUS, ICON_TARGET } from "./styles";
 
 type WeekBoardProps = {
-  planId: string;
   /** The week's seven dates, Monday first. */
   dates: readonly string[];
   /** Beirut's date today. */
   today: string;
   /** weekEntries: seven days, Monday first. */
   days: readonly CalendarEntry[][];
-  items: readonly PlanItem[];
-  courses: readonly ItemCourseOption[];
-  dateRange: ItemDateRange;
 };
 
 type Block = CalendarEntry & { start: number; end: number; lane: number; lanes: number };
@@ -29,8 +25,6 @@ const HOUR_REM = 3;
 const DAY_START = 8 * 60;
 const DAY_END = 21 * 60;
 const FREE_STRIP = "14px";
-
-const CONFLICT_CLASS = "border-[var(--danger)] text-[var(--danger)]";
 
 /** Side-by-side lanes for blocks that overlap within one day. */
 function assignLanes(entries: readonly CalendarEntry[]): Block[] {
@@ -51,88 +45,63 @@ function assignLanes(entries: readonly CalendarEntry[]): Block[] {
   return placed.map((block) => ({ ...block, lanes: laneEnds.length }));
 }
 
-const times = (entry: CalendarEntry) =>
-  entry.start_minute === null || entry.end_minute === null
-    ? "All day"
-    : `${timeFromMinutes(entry.start_minute)}–${timeFromMinutes(entry.end_minute)}`;
-
-/** "MATH 202, Tue, 16 Feb 2027, 11:00–12:15, class, overlaps something else". */
-const entryName = (entry: CalendarEntry) =>
-  [entry.label, formatTermDate(entry.date), times(entry), KIND_NAME[entry.kind].toLowerCase(), entry.conflict ? "overlaps something else" : ""]
+/** What a row in the phone list or Today shows, in order: times, title, course, marks. */
+export function rowText(entry: CalendarEntry): string {
+  return [entryTimes(entry), entry.label, entry.detail, entry.tentative ? "Tentative" : "", entry.conflict ? "Overlap" : ""]
     .filter(Boolean)
-    .join(", ");
+    .join(" ");
+}
+
+/** One entry as a row (phone list and Today): times, title, course and marks, in words and icons. */
+export function EntryRow({ entry }: { entry: CalendarEntry }) {
+  return (
+    <CalendarEntryControl
+      entry={entry}
+      visible={rowText(entry)}
+      className={`flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border-l-[3px] px-2.5 py-1.5 text-left text-sm ${entryStyle(entry)} ${FOCUS}`}
+      style={entry.conflict ? CONFLICT_STYLE : undefined}
+    >
+      {/* Real spaces between the pieces: flex layout ignores them, but the visible text (and axe) reads them. */}
+      <EntryIcons entry={entry} /> <EntryTime entry={entry} className="tabular-nums" /> <span className="font-semibold">{entry.label}</span>
+      {entry.detail ? <> <span className="opacity-80">{entry.detail}</span></> : null}
+      {entry.tentative ? <> <span className="text-xs font-semibold">Tentative</span></> : null}
+      {entry.conflict ? <> <span className="text-xs font-semibold">Overlap</span></> : null}
+    </CalendarEntryControl>
+  );
+}
 
 /**
  * The plan's week: a time grid on wider screens, a day-by-day list on
- * phones. Clicking an empty square (or a day's +) adds an item there;
- * clicking an item opens it. Classes link to their course, events to their
- * row in the sidebar.
+ * phones. A day's + (or an empty square) adds an item there; an item opens
+ * for editing. Classes link to their course, events to their row.
  */
-export function WeekBoard({ planId, dates, today, days, items, courses, dateRange }: WeekBoardProps) {
-  const [target, setTarget] = useState<ItemDialogTarget | null>(null);
-  const [openCount, setOpenCount] = useState(0);
-  const itemsById = new Map(items.map((item) => [item.id, item]));
-
-  const open = (next: ItemDialogTarget) => {
-    setOpenCount((count) => count + 1);
-    setTarget(next);
-  };
-  const addAt = (date: string, start: number | null) => open({ mode: "add", date, start });
-  const edit = (itemId: string | undefined) => {
-    const item = itemId ? itemsById.get(itemId) : undefined;
-    if (item) open({ mode: "edit", item });
-  };
-  const usable = (date: string) => date >= dateRange.first && date <= dateRange.last;
-
+export function WeekBoard({ dates, today, days }: WeekBoardProps) {
   return (
     <>
-      <WeekGrid dates={dates} today={today} days={days} usable={usable} onAdd={addAt} onEdit={edit} />
-      <WeekList dates={dates} today={today} days={days} usable={usable} onAdd={addAt} onEdit={edit} />
-      <ItemDialog
-        target={target}
-        openCount={openCount}
-        onClose={() => setTarget(null)}
-        planId={planId}
-        courses={courses}
-        dateRange={dateRange}
-      />
+      <WeekGrid dates={dates} today={today} days={days} />
+      <WeekList dates={dates} today={today} days={days} />
     </>
   );
 }
 
-type ViewProps = {
-  dates: readonly string[];
-  today: string;
-  days: readonly CalendarEntry[][];
-  usable: (date: string) => boolean;
-  onAdd: (date: string, start: number | null) => void;
-  onEdit: (itemId: string | undefined) => void;
-};
-
-function EntryControl({ entry, onEdit, className, style, children }: {
-  entry: CalendarEntry;
-  onEdit: ViewProps["onEdit"];
-  className: string;
-  style?: CSSProperties;
-  children: ReactNode;
-}) {
-  if (entry.kind === "item") {
-    return (
-      <button type="button" onClick={() => onEdit(entry.item_id)} aria-label={`Edit ${entryName(entry)}`} className={className} style={style}>
-        {children}
-      </button>
-    );
-  }
+function AddButton({ date, className = "" }: { date: string; className?: string }) {
+  const page = usePlanPage();
+  if (!page?.usable(date)) return null;
   return (
-    <a href={entry.href} aria-label={entryName(entry)} className={className} style={style}>
-      {children}
-    </a>
+    <button
+      type="button"
+      onClick={() => page.openAdd(date, null)}
+      aria-label={`Add an item on ${formatTermDate(date)}`}
+      className={`${ICON_TARGET} rounded-md text-[var(--maroon)] hover:bg-[var(--maroon-50)] ${FOCUS} ${className}`}
+    >
+      <Plus aria-hidden="true" className="h-4 w-4" />
+    </button>
   );
 }
 
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--maroon)]";
-
-function WeekGrid({ dates, today, days, usable, onAdd, onEdit }: ViewProps) {
+function WeekGrid({ dates, today, days }: WeekBoardProps) {
+  const page = usePlanPage();
+  const usable = (date: string) => page?.usable(date) ?? false;
   const blocks = days.map(assignLanes);
   const timed = blocks.flat();
   const first = Math.min(DAY_START, ...timed.map((block) => Math.floor(block.start / 60) * 60));
@@ -145,36 +114,28 @@ function WeekGrid({ dates, today, days, usable, onAdd, onEdit }: ViewProps) {
   /** The half hour under the pointer within an hour's square. */
   const clickHour = (event: MouseEvent<HTMLButtonElement>, date: string, hour: number) => {
     const box = event.currentTarget.getBoundingClientRect();
-    onAdd(date, hour + (event.clientY - box.top >= box.height / 2 ? 30 : 0));
+    page?.openAdd(date, hour + (event.clientY - box.top >= box.height / 2 ? 30 : 0));
   };
 
   return (
-    <div className="hidden overflow-x-auto rounded-xl border border-[var(--border)] bg-white shadow-[var(--shadow-sm)] sm:block">
+    <div className="hidden overflow-x-auto rounded-2xl border border-[var(--border)] bg-white shadow-[var(--shadow-sm)] sm:block">
       <div className="grid min-w-[640px] grid-cols-[3.25rem_repeat(7,minmax(0,1fr))] text-xs text-[var(--ink)]">
         <div className="border-b border-[var(--border)]" />
         {dates.map((date, index) => {
           const isToday = date === today;
           return (
-            <div key={date} className="border-b border-l border-[var(--border)] p-1">
-              <button
-                type="button"
-                disabled={!usable(date)}
-                onClick={() => onAdd(date, null)}
-                aria-label={`Add an item on ${formatTermDate(date)}`}
-                className={`group flex w-full items-center justify-center gap-1.5 rounded-md py-1 hover:bg-[var(--maroon-50)] disabled:hover:bg-transparent ${FOCUS}`}
-              >
-                <span className={isToday ? "font-semibold text-[var(--maroon)]" : "font-semibold text-[var(--ink-soft)]"}>
-                  {WEEKDAYS[index].short}
+            <div
+              key={date}
+              aria-current={isToday ? "date" : undefined}
+              className={`flex items-center justify-between gap-1 border-b border-l border-[var(--border)] py-0.5 pl-1.5 ${isToday ? "bg-[var(--maroon-50)]" : ""}`}
+            >
+              <time dateTime={date} className="flex min-w-0 flex-col leading-tight">
+                <span className={`font-semibold ${isToday ? "text-[var(--maroon)]" : "text-[var(--ink-soft)]"}`}>
+                  {WEEKDAYS[index].short} <span className={`text-sm font-bold ${isToday ? "text-[var(--maroon)]" : "text-[var(--ink)]"}`}>{Number(date.slice(8))}</span>
                 </span>
-                <span
-                  className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-sm font-bold ${
-                    isToday ? "bg-[var(--maroon)] text-white" : "text-[var(--ink)]"
-                  }`}
-                >
-                  {Number(date.slice(8))}
-                </span>
-                <Plus aria-hidden="true" className="h-3.5 w-3.5 text-[var(--maroon)] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
-              </button>
+                {isToday ? <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--maroon)]">Today</span> : null}
+              </time>
+              <AddButton date={date} className="shrink-0" />
             </div>
           );
         })}
@@ -190,19 +151,20 @@ function WeekGrid({ dates, today, days, usable, onAdd, onEdit }: ViewProps) {
                   tabIndex={-1}
                   aria-hidden="true"
                   data-slot={`${date}T`}
-                  onClick={() => onAdd(date, null)}
+                  onClick={() => page?.openAdd(date, null)}
                   className="absolute inset-0 cursor-cell hover:bg-[var(--maroon-50)]"
                 />
               ) : null}
               {entries.map((entry) => (
-                <EntryControl
+                <CalendarEntryControl
                   key={entry.key}
                   entry={entry}
-                  onEdit={onEdit}
-                  className={`relative truncate rounded border-l-[3px] px-1.5 py-0.5 text-left font-medium ${KIND_STYLE[entry.kind]} ${FOCUS}`}
+                  visible={entry.label}
+                  className={`relative flex items-center gap-1 truncate rounded border-l-[3px] px-1.5 py-0.5 text-left font-medium ${entryStyle(entry)} ${FOCUS}`}
                 >
-                  {entry.label}
-                </EntryControl>
+                  <EntryIcons entry={entry} className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{entry.label}</span>
+                </CalendarEntryControl>
               ))}
             </div>
           );
@@ -234,7 +196,7 @@ function WeekGrid({ dates, today, days, usable, onAdd, onEdit }: ViewProps) {
                 disabled={!usable(date)}
                 data-slot={`${date}T${timeFromMinutes(hour)}`}
                 onClick={(event) => clickHour(event, date, hour)}
-                className="group absolute inset-x-0 flex items-start justify-end border-t border-[var(--border)] p-1 first:border-t-0 enabled:cursor-cell enabled:hover:bg-[var(--maroon-50)]"
+                className="group absolute inset-x-0 flex items-start justify-end border-t border-[var(--border)]/60 p-1 transition-colors duration-150 first:border-t-0 enabled:cursor-cell enabled:hover:bg-[var(--maroon-50)]"
                 style={{ top: percent(hour), height: `${HOUR_REM}rem` }}
               >
                 {usable(date) ? <Plus className="h-3.5 w-3.5 text-[var(--maroon)] opacity-0 group-hover:opacity-100" /> : null}
@@ -243,13 +205,11 @@ function WeekGrid({ dates, today, days, usable, onAdd, onEdit }: ViewProps) {
             {blocks[index].map((block) => {
               const short = block.end - block.start < 45;
               return (
-                <EntryControl
+                <CalendarEntryControl
                   key={block.key}
                   entry={block}
-                  onEdit={onEdit}
-                  className={`absolute z-10 flex flex-col overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left leading-tight shadow-sm hover:z-20 hover:shadow-md ${
-                    block.conflict ? `border ${CONFLICT_CLASS}` : KIND_STYLE[block.kind]
-                  } ${FOCUS}`}
+                  visible={short ? block.label : `${block.label} ${entryTimes(block)}`}
+                  className={`absolute z-10 flex flex-col overflow-hidden rounded-lg border-l-[3px] px-1.5 py-0.5 text-left leading-tight shadow-sm hover:z-20 hover:shadow-md focus-visible:z-20 ${entryStyle(block)} ${FOCUS}`}
                   style={{
                     top: percent(block.start),
                     height: `calc(${percent(block.end)} - ${percent(block.start)})`,
@@ -260,11 +220,11 @@ function WeekGrid({ dates, today, days, usable, onAdd, onEdit }: ViewProps) {
                   }}
                 >
                   <span className="flex items-center gap-1 truncate font-semibold">
-                    {block.conflict ? <TriangleAlert aria-hidden="true" className="h-3 w-3 shrink-0" /> : null}
+                    <EntryIcons entry={block} className="h-3 w-3 shrink-0" />
                     <span className="truncate">{block.label}</span>
-                  </span>
-                  {short ? null : <span className="truncate text-[10px] tabular-nums opacity-80">{times(block)}</span>}
-                </EntryControl>
+                  </span>{" "}
+                  {short ? null : <EntryTime entry={block} className="truncate text-[10px] tabular-nums opacity-80" />}
+                </CalendarEntryControl>
               );
             })}
           </div>
@@ -274,54 +234,38 @@ function WeekGrid({ dates, today, days, usable, onAdd, onEdit }: ViewProps) {
   );
 }
 
-function WeekList({ dates, today, days, usable, onAdd, onEdit }: ViewProps) {
+function WeekList({ dates, today, days }: WeekBoardProps) {
   return (
     <ol aria-label="Your week" className="flex flex-col gap-3 sm:hidden">
-      {dates.map((date, index) => (
-        <li key={date} className="flex flex-col gap-1.5 rounded-xl border border-[var(--border)] bg-white p-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className={`text-sm font-semibold ${date === today ? "text-[var(--maroon)]" : "text-[var(--ink)]"}`}>
-              {formatTermDate(date)}
-              {date === today ? " · today" : ""}
-            </h3>
-            {usable(date) ? (
-              <button
-                type="button"
-                onClick={() => onAdd(date, null)}
-                aria-label={`Add an item on ${formatTermDate(date)}`}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-[var(--maroon)] hover:bg-[var(--maroon-50)] ${FOCUS}`}
-              >
-                <Plus aria-hidden="true" className="h-3.5 w-3.5" /> Add
-              </button>
-            ) : null}
-          </div>
-          {days[index].length ? (
-            <ul className="flex flex-col gap-1">
-              {days[index].map((entry) => (
-                <li key={entry.key}>
-                  <EntryControl
-                    entry={entry}
-                    onEdit={onEdit}
-                    className={`flex w-full flex-wrap items-baseline gap-x-2 rounded-md border-l-[3px] px-2.5 py-1.5 text-left text-sm ${
-                      entry.conflict ? `border ${CONFLICT_CLASS}` : KIND_STYLE[entry.kind]
-                    } ${FOCUS}`}
-                    style={entry.conflict ? CONFLICT_STYLE : undefined}
-                  >
-                    <span className="tabular-nums">{times(entry)}</span>
-                    <span className="font-semibold">{entry.label}</span>
-                    {entry.detail ? <span className="opacity-80">{entry.detail}</span> : null}
-                    {entry.conflict ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold">
-                        <TriangleAlert aria-hidden="true" className="h-3 w-3" /> Overlap
-                      </span>
-                    ) : null}
-                  </EntryControl>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </li>
-      ))}
+      {dates.map((date, index) => {
+        const isToday = date === today;
+        return (
+          <li
+            key={date}
+            aria-current={isToday ? "date" : undefined}
+            className={`flex flex-col gap-1.5 rounded-2xl border bg-white p-3 shadow-[var(--shadow-sm)] ${isToday ? "border-[var(--maroon)]" : "border-[var(--border)]"}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className={`text-sm font-semibold ${isToday ? "text-[var(--maroon)]" : "text-[var(--ink)]"}`}>
+                <time dateTime={date}>{formatTermDate(date)}</time>
+                {isToday ? <span className="ml-2 rounded-full bg-[var(--maroon)] px-2 py-0.5 text-xs text-white">Today</span> : null}
+              </h3>
+              <AddButton date={date} />
+            </div>
+            {days[index].length ? (
+              <ul className="flex flex-col gap-1">
+                {days[index].map((entry) => (
+                  <li key={entry.key}>
+                    <EntryRow entry={entry} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-[var(--ink-soft)]">Nothing planned.</p>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }

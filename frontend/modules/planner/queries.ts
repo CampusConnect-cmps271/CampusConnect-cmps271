@@ -70,7 +70,8 @@ function toPlanDetails(row: PlanRow): PlanDetails {
       // course cannot be deleted, so this is always present in practice.
       code: planned.courses?.code ?? "Unavailable course",
       name: planned.courses?.name ?? "",
-      credits: planned.courses?.credits ?? 0,
+      // Unknown, not zero: the plan's total says how many courses it can't count.
+      credits: planned.courses?.credits ?? null,
       meetings: sortMeetings(planned.plan_meetings ?? []),
       sections: [...(planned.plan_course_sections ?? [])].sort(
         (a, b) => a.section.localeCompare(b.section, "en", { numeric: true }) || a.crn.localeCompare(b.crn),

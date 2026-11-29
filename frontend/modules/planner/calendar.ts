@@ -1,5 +1,5 @@
 import { allDayItemEntries, occurrenceEntries } from "./calendar-data";
-import { calendarSlots, type CalendarSlot, type ConflictReport, type ConflictSide } from "./conflicts";
+import { calendarSlots, type CalendarSlot, type ConflictReport, type ConflictSide, type ScheduleConflict } from "./conflicts";
 import { formatTermDate } from "./terms";
 import { timeFromMinutes } from "./time";
 import type { PlanDetails, PlannerEvent } from "./types";
@@ -111,12 +111,29 @@ export type CalendarEntry = {
   end_minute: number | null;
   /** Overlaps something else on this date. */
   conflict: boolean;
+  /** A class time the student typed (before sections replaced typing): tentative, not AUB's. */
+  tentative?: boolean;
+  /**
+   * What a class belongs to, for highlighting: "section:<crn>" for a chosen
+   * section's times, "course:<plan course>" for typed ones.
+   */
+  group?: string;
   /** The item's id, so the calendar can open it for editing. */
   item_id?: string;
 };
 
-const sideKey = (side: ConflictSide) =>
+/** One side of a conflict as a stable string: "meeting:<id>", "item:<id>" or "event:<id>". */
+export const conflictSideKey = (side: ConflictSide) =>
   side.kind === "meeting" ? `meeting:${side.meeting_id}` : side.kind === "item" ? `item:${side.item_id}` : `event:${side.event_id}`;
+
+/** A conflict as a stable string, the same before and after a re-render, so a fix can be confirmed. */
+export const conflictKey = (conflict: Pick<ScheduleConflict, "sides" | "weekday" | "start_minute" | "end_minute">) =>
+  [...conflict.sides.map(conflictSideKey)]
+    .sort()
+    .concat(`${conflict.weekday}`, `${conflict.start_minute}-${conflict.end_minute}`)
+    .join("|");
+
+const sideKey = conflictSideKey;
 
 /**
  * What the week shows, day by day (Monday first), timed entries in start
@@ -138,6 +155,16 @@ export function weekEntries({
   monday: string;
 }): CalendarEntry[][] {
   const dates = weekDates(monday);
+  // Typed class times are tentative; section times come from AUB's schedule.
+  const typedMeetings = new Set(
+    plan.courses.flatMap((planned) => planned.meetings.filter((meeting) => meeting.source !== "resis").map((meeting) => meeting.id)),
+  );
+  // Each class time's section (or course, when typed), so the calendar can highlight one.
+  const groups = new Map(
+    plan.courses.flatMap((planned) =>
+      planned.meetings.map((meeting) => [meeting.id, meeting.crn ? `section:${meeting.crn}` : `course:${planned.plan_course_id}`] as const),
+    ),
+  );
 
   const conflictDates = new Map<string, Set<string>>();
   for (const conflict of report.conflicts) {
@@ -185,6 +212,8 @@ export function weekEntries({
       start_minute: slot.start_minute,
       end_minute: slot.end_minute,
       conflict: conflictDates.get(key)?.has(slot.date) ?? false,
+      tentative: entry.side?.kind === "meeting" ? typedMeetings.has(entry.side.meeting_id) : undefined,
+      group: entry.side?.kind === "meeting" ? groups.get(entry.side.meeting_id) : undefined,
       item_id: entry.side?.kind === "item" ? entry.side.item_id : undefined,
     });
   }
@@ -241,10 +270,60 @@ export function planCalendar({
   report: ConflictReport;
   week: unknown;
   today: string;
-}): { monday: string; range: { first: string; last: string }; today: string; days: CalendarEntry[][] } {
+}): { monday: string; range: { first: string; last: string }; today: string; days: CalendarEntry[][]; weeks: CalendarWeekData[] } {
   const going = events.filter((event) => event.going);
   const slots = calendarSlots({ ...plan, events: going });
   const range = calendarRange(plan, [...plan.items.map((item) => item.on_date), ...slots.map((slot) => slot.date)]);
   const monday = pickWeek(week, today, plan, range);
-  return { monday, range, today, days: weekEntries({ plan, events: going, slots, report, monday }) };
+  // Every week the calendar can show, so moving between weeks needs no round trip.
+  const weeks: CalendarWeekData[] = [];
+  for (let current = range.first; current <= range.last; current = addDays(current, 7)) {
+    weeks.push({
+      monday: current,
+      title: formatWeekRange(current),
+      classWeek: classWeekLabel(current, plan),
+      days: weekEntries({ plan, events: going, slots, report, monday: current }),
+    });
+  }
+  return { monday, range, today, days: weeks.find((data) => data.monday === monday)?.days ?? [], weeks };
+}
+
+/** One week of the calendar, ready to draw: its Monday, title, place in the term and entries. */
+export type CalendarWeekData = {
+  monday: string;
+  /** "15–21 Feb 2027". */
+  title: string;
+  /** "Week 6 of classes", "Before classes start". */
+  classWeek: string;
+  /** Seven days, Monday first. */
+  days: CalendarEntry[][];
+};
+
+/** The calendar's views: the week (the default) or the Beirut day. */
+export type CalendarView = "week" | "today";
+
+/** ?view=today, else the week. */
+export function parseCalendarView(value: unknown): CalendarView {
+  return (Array.isArray(value) ? value[0] : value) === "today" ? "today" : "week";
+}
+
+/**
+ * Today's entries, from the same week data as the week view, so names and
+ * conflict marks are the same in both.
+ */
+export function planToday({
+  plan,
+  events,
+  report,
+  today,
+}: {
+  plan: PlanDetails;
+  events: readonly PlannerEvent[];
+  report: ConflictReport;
+  today: string;
+}): CalendarEntry[] {
+  const going = events.filter((event) => event.going);
+  const slots = calendarSlots({ ...plan, events: going });
+  const monday = mondayOf(today);
+  return weekEntries({ plan, events: going, slots, report, monday })[weekDates(monday).indexOf(today)] ?? [];
 }

@@ -4,17 +4,20 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { withSentrySpan } from "@/modules/sentry";
 import {
-  beirutToday,
+  beirutNow,
   checkPlanConflicts,
   getMyPlan,
   getPlanSectionState,
   getSectionPicker,
   listSavedEventsNear,
+  parseCalendarView,
   parsePlannerSearch,
   planCalendar,
+  planToday,
   PlanView,
   searchCoursesForPlan,
   SECTION_NOTICES,
+  todayAgenda,
 } from "@/modules/planner";
 
 export const metadata: Metadata = {
@@ -26,6 +29,7 @@ type PlanPageProps = {
   searchParams: Promise<{
     q?: string | string[];
     week?: string | string[];
+    view?: string | string[];
     sections?: string | string[];
     done?: string | string[];
     what?: string | string[];
@@ -57,11 +61,16 @@ export default async function PlanPage({ params, searchParams }: PlanPageProps) 
 
   // Checked on every render, so after every action, against the saved plan.
   const report = checkPlanConflicts(plan, events ?? []);
-  const calendar = planCalendar({ plan, events: events ?? [], report, week: search.week, today: beirutToday() });
+  // Beirut's date and time now; "Now" and "Next" in the Today view are as of this render.
+  const now = beirutNow();
+  const view = parseCalendarView(search.view);
+  const calendar = planCalendar({ plan, events: events ?? [], report, week: search.week, today: now.date });
+  // Built for every view, so switching between Week and Today needs no round trip.
+  const today = { agenda: todayAgenda(planToday({ plan, events: events ?? [], report, today: now.date }), now.minute), asOf: now.minute };
 
   return (
     <AppShell>
-<main className="flex-1 bg-[var(--maroon-50)] px-4 py-5 sm:px-6 sm:py-6">
+<main id="main-content" className="flex-1 bg-[var(--maroon-50)] px-4 py-5 sm:px-6 sm:py-6">
       <PlanView
         plan={plan}
         report={report}
@@ -69,6 +78,8 @@ export default async function PlanPage({ params, searchParams }: PlanPageProps) 
         results={results}
         events={events}
         calendar={calendar}
+        view={view}
+        todayAgenda={today}
         sectionState={sectionState}
         picker={picker}
         done={donePlanCourse && what ? { planCourseId: donePlanCourse, what } : null}

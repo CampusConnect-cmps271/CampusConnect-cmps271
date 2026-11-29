@@ -12,7 +12,7 @@ export async function EventGoingControl({ eventId }: { eventId: string }) {
 
   if (state === null) {
     return (
-      <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+      <p role="alert" className="text-sm text-[var(--danger)]">
         Whether you&apos;re going couldn&apos;t be loaded. Please reload the page.
       </p>
     );
@@ -20,11 +20,11 @@ export async function EventGoingControl({ eventId }: { eventId: string }) {
   if (!state.saved) return null;
 
   return (
-    <section aria-labelledby="event-going-heading" className="rounded-xl border border-gray-300 p-6 dark:border-gray-700">
-      <h2 id="event-going-heading" className="text-xl font-semibold">
+    <section aria-labelledby="event-going-heading" className="rounded-xl border border-[var(--border)] bg-white p-6">
+      <h2 id="event-going-heading" className="text-xl font-semibold text-[var(--ink)]">
         Planner calendar
       </h2>
-      <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+      <p className="mt-2 text-sm text-[var(--ink-soft)]">
         {state.going
           ? "You're going: it's on your semester planner's calendar."
           : "Going? Mark it and it shows on your semester planner's calendar."}

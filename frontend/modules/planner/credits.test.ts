@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { creditHundredths, creditLabel, formatCredits, totalCreditHundredths } from "./credits";
+import {
+  courseCreditLabel,
+  creditHundredths,
+  creditLabel,
+  creditSummary,
+  formatCredits,
+  knownCreditHundredths,
+  totalCreditHundredths,
+  unknownCreditsLabel,
+} from "./credits";
 import { FIXTURE_COURSES, FIXTURE_CREDIT_HUNDREDTHS } from "./fixtures";
 
 const courses = (...credits: (number | string)[]) => credits.map((value) => ({ credits: value }));
@@ -49,5 +58,26 @@ describe("credit totals", () => {
 
   it("matches the fixture plan's total", () => {
     expect(totalCreditHundredths(FIXTURE_COURSES)).toBe(FIXTURE_CREDIT_HUNDREDTHS);
+  });
+});
+
+describe("unknown credits (SCRUM-303)", () => {
+  it("counts a course without readable credits as unknown, never as zero", () => {
+    const summary = creditSummary([{ credits: "3" }, { credits: null }, { credits: 3.25 }, { credits: "three" }, { credits: "0" }]);
+    expect(summary).toEqual({ hundredths: 625, known: 3, unknown: 2 });
+    expect(unknownCreditsLabel(summary)).toBe("+ 2 courses with unknown credits");
+    expect(unknownCreditsLabel({ unknown: 1 })).toBe("+ 1 course with unknown credits");
+    expect(unknownCreditsLabel({ unknown: 0 })).toBeNull();
+  });
+
+  it("keeps a real zero-credit course as zero, and labels each card", () => {
+    expect(knownCreditHundredths(0)).toBe(0);
+    expect(knownCreditHundredths(undefined)).toBeNull();
+    expect(courseCreditLabel("3")).toBe("3 credits");
+    expect(courseCreditLabel(null)).toBe("Credits unknown");
+  });
+
+  it("totals only the known credits", () => {
+    expect(totalCreditHundredths([...FIXTURE_COURSES, { credits: null }])).toBe(FIXTURE_CREDIT_HUNDREDTHS);
   });
 });

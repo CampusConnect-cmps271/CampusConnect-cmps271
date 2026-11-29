@@ -17,6 +17,7 @@ const students = {
   incomplete: "planner-incomplete@mail.aub.edu",
   calendar: "planner-calendar@mail.aub.edu",
   sections: "planner-sections@mail.aub.edu",
+  other: "planner-other@mail.aub.edu",
 };
 
 const PLAN_URL = /\/planner\/[0-9a-f-]{36}$/;
@@ -79,7 +80,14 @@ const conflictLine = (page: Page, text: string) => page.getByRole("listitem").fi
 const dialog = (page: Page) => page.getByRole("dialog");
 /** An hour's square on the calendar grid, e.g. ("2027-02-16", "13:00"); "" for the all-day row. */
 const square = (page: Page, date: string, time: string) => page.locator(`[data-slot="${date}T${time}"]`);
-const itemOnCalendar = (page: Page, title: string) => page.getByRole("button", { name: new RegExp(`^Edit ${title}, `) });
+// SCRUM-303: an entry's name starts with what it shows (title, then times), then its date and kind.
+const itemOnCalendar = (page: Page, title: string) => page.getByRole("button", { name: new RegExp(`^Edit ${title}[ ,]`) });
+
+/** Removes a course from its card: the remove control asks first, then the confirmation removes it. */
+async function removeCourse(page: Page, code: string) {
+  await planned(page, code).locator("summary").filter({ hasText: `Remove ${code} from this plan` }).click();
+  await planned(page, code).getByRole("button", { name: `Remove ${code}`, exact: true }).click();
+}
 
 /**
  * Clicks until the item dialog opens. The calendar ignores clicks until
@@ -197,8 +205,9 @@ test("duplicates are refused, reordering sticks and removing updates the total",
   });
 
   await test.step("removing a course updates the total", async () => {
-    await page.getByRole("button", { name: "Remove MATH 201 from this plan" }).click();
+    await removeCourse(page, "MATH 201");
     await expect(total(page)).toHaveText("0 credits · 1 course");
+    await expect(page.getByRole("status").filter({ hasText: "Removed MATH 201 from your plan." })).toBeVisible();
     await expect(planned(page, "MATH 201")).toHaveCount(0);
   });
 
@@ -221,6 +230,24 @@ test("another student gets a 404 on a plan's URL", async ({ browser }) => {
 
   await other.goto("/planner/not-a-plan-id");
   await expect(other.getByRole("heading", { name: "Plan not found" })).toBeVisible();
+
+  // SCRUM-303: the Today view of the owner's plan is a 404 too, and the
+  // owner's course and items never appear on the other student's own plan.
+  await openDialog(owner, () => owner.getByRole("button", { name: /^Add an item on / }).first().click());
+  await saveItem(owner, { title: "Owner's private study session" });
+  await other.goto(`${planUrl}?view=today`);
+  await expect(other.getByRole("heading", { name: "Plan not found" })).toBeVisible();
+  // A student with a plan of their own for the same term (omar must stay plan-less for other tests).
+  const third = await browser.newPage();
+  await logIn(third, students.other);
+  await createPlan(third, "Spring 2027");
+  const ownPlan = new URL(third.url()).pathname;
+  for (const view of ["", "?view=today", "?week=2027-01-11"]) {
+    await third.goto(`${ownPlan}${view}`);
+    await expect(third.getByRole("heading", { level: 1, name: "Spring 2027 plan" })).toBeVisible();
+    await expect(third.getByText("Owner's private study session")).toHaveCount(0);
+    await expect(third.getByRole("article", { name: /^CMPS 240 / })).toHaveCount(0);
+  }
 });
 
 test("there is one planner: /calendar leads to it and the menu has no separate Calendar", async ({ page }) => {
@@ -228,9 +255,12 @@ test("there is one planner: /calendar leads to it and the menu has no separate C
   await page.goto("/calendar");
   await expect(page).toHaveURL(/\/planner$/);
 
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
   const menu = page.getByRole("complementary", { name: "Menu" });
-  await expect(menu.getByRole("link", { name: "Plan your semester" })).toBeVisible();
+  // The header's Menu button does nothing until React has hydrated it.
+  await expect(async () => {
+    if (!(await menu.isVisible())) await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await expect(menu.getByRole("link", { name: "Plan your semester" })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(menu.getByRole("link", { name: "Calendar", exact: true })).toHaveCount(0);
 });
 
@@ -331,10 +361,10 @@ test("an overlap is flagged until it is actually fixed, and stays fixed after a 
     await expect(line).toContainText("CMPS 240");
     await expect(line).toContainText("Office hours");
     await expect(itemOnCalendar(page, "Office hours")).toHaveAccessibleName(/overlaps something else$/);
-    await expect(page.getByRole("link", { name: "CMPS 240, Tue, 16 Feb 2027, 14:00–15:15, class, overlaps something else" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "CMPS 240, Thu, 18 Feb 2027, 14:00–15:15, class" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "CMPS 240 14:00–15:15, Tue, 16 Feb 2027, class, overlaps something else" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "CMPS 240 14:00–15:15, Thu, 18 Feb 2027, class" })).toBeVisible();
 
-    await line.getByRole("link", { name: "CMPS 240" }).click();
+    await line.getByRole("link", { name: "CMPS 240", exact: true }).click();
     await expect(page).toHaveURL(/#meeting-[0-9a-f-]{36}$/);
   });
 
@@ -344,14 +374,14 @@ test("an overlap is flagged until it is actually fixed, and stays fixed after a 
     await expect(status(page)).toHaveText("No conflicts");
     await page.reload();
     await expect(status(page)).toHaveText("No conflicts");
-    await expect(itemOnCalendar(page, "Office hours")).toHaveAccessibleName("Edit Office hours, Tue, 16 Feb 2027, 15:15–16:00, your item");
+    await expect(itemOnCalendar(page, "Office hours")).toHaveAccessibleName("Edit Office hours 15:15–16:00, Tue, 16 Feb 2027, your item");
   });
 
   await test.step("removing the class clears an overlap too", async () => {
     await itemOnCalendar(page, "Office hours").click();
     await saveItem(page, { start: "15:00", end: "16:00" }, "Save changes");
     await expect(status(page)).toHaveText("1 conflict found");
-    await page.getByRole("button", { name: "Remove CMPS 240 from this plan" }).click();
+    await removeCourse(page, "CMPS 240");
     await expect(status(page)).toHaveText("No conflicts");
     await page.reload();
     await expect(status(page)).toHaveText("No conflicts");
@@ -386,7 +416,7 @@ test("a plan with a course that has no times never says there are no conflicts",
 
 const calendarHeading = (page: Page) => page.getByRole("heading", { level: 2, name: /^\d.*20\d\d$/ });
 const eventRow = (page: Page, title: string) => page.getByRole("region", { name: "Events" }).getByRole("listitem").filter({ hasText: title });
-const onCalendar = (page: Page, title: string) => page.getByRole("link", { name: new RegExp(`^${title}, `) });
+const onCalendar = (page: Page, title: string) => page.getByRole("link", { name: new RegExp(`^${title}[ ,]`) });
 
 test("the calendar shows classes, own items and events you're going to, and flags any overlap", async ({ page }) => {
   await logIn(page, students.calendar);
@@ -404,7 +434,7 @@ test("the calendar shows classes, own items and events you're going to, and flag
     await openWeek(page, "2027-02-17");
     await expect(calendarHeading(page)).toHaveText("15–21 Feb 2027");
     await expect(page.getByText("Week 6 of classes")).toBeVisible();
-    await expect(page.getByRole("link", { name: "MATH 202, Tue, 16 Feb 2027, 11:00–12:15, class" })).toHaveAttribute("href", /^#meeting-/);
+    await expect(page.getByRole("link", { name: "MATH 202 11:00–12:15, Tue, 16 Feb 2027, class" })).toHaveAttribute("href", /^#meeting-/);
     await expect(eventRow(page, "Robotics club talk")).toContainText("Tue, 16 Feb 2027 · 11:30–12:30 · Bechtel 101");
     await expect(onCalendar(page, "Robotics club talk")).toHaveCount(0);
     await expect(status(page)).toHaveText("No conflicts");
@@ -424,7 +454,7 @@ test("the calendar shows classes, own items and events you're going to, and flag
     await expect(status(page)).toHaveText("1 conflict found");
     await clickSquare(page, "2027-02-17", "14:00");
     await saveItem(page, { title: "MATH 202 midterm", end: "16:00", course: "MATH 202" });
-    await expect(itemOnCalendar(page, "MATH 202 midterm")).toHaveAccessibleName(/^Edit MATH 202 midterm, Wed, 17 Feb 2027, 14:00–16:00, your item/);
+    await expect(itemOnCalendar(page, "MATH 202 midterm")).toHaveAccessibleName(/^Edit MATH 202 midterm 14:00–16:00, Wed, 17 Feb 2027, your item/);
     await expect(status(page)).toHaveText("2 conflicts found");
     await expect(conflictLine(page, "MATH 202 midterm and Career fair overlap on Wednesday 14:00–15:00")).toBeVisible();
   });
@@ -458,21 +488,30 @@ test("the calendar shows classes, own items and events you're going to, and flag
     await expect(status(page)).toHaveText("No conflicts");
     await expect(onCalendar(page, "Career fair")).toBeVisible();
     await expect(onCalendar(page, "Robotics club talk")).toHaveCount(0);
-    await expect(itemOnCalendar(page, "MATH 202 midterm")).toHaveAccessibleName(/, 15:00–16:00, your item$/);
+    await expect(itemOnCalendar(page, "MATH 202 midterm")).toHaveAccessibleName(/^Edit MATH 202 midterm 15:00–16:00, .*, your item$/);
   });
 
   await test.step("an item can be deleted from its dialog", async () => {
     await itemOnCalendar(page, "Essay due").click();
-    await dialog(page).getByRole("button", { name: "Delete item" }).click();
+    // Deleting asks first (SCRUM-303).
+    await dialog(page).getByRole("button", { name: "Delete item…" }).click();
+    await expect(dialog(page).getByText("Delete “Essay due”? This can't be undone.")).toBeVisible();
+    await dialog(page).getByRole("button", { name: "Delete item", exact: true }).click();
     await expect(dialog(page)).toBeHidden({ timeout: 15_000 });
     await expect(itemOnCalendar(page, "Essay due")).toHaveCount(0);
   });
 
-  await test.step("the week links move through the term", async () => {
+  await test.step("the week links move through the term at once, without reloading the page", async () => {
+    // SCRUM-303: every week is already on the page; the address still records the week.
+    await page.evaluate(() => Object.assign(window, { samePage: true }));
     await page.getByRole("link", { name: /^Next week/ }).click();
-    await expect(page).toHaveURL(/\?week=2027-02-22#calendar$/);
     await expect(calendarHeading(page)).toHaveText("22–28 Feb 2027");
+    await expect(page).toHaveURL(/\?week=2027-02-22$/);
     await expect(page.getByText("Week 7 of classes")).toBeVisible();
+    expect(await page.evaluate(() => (window as Window & { samePage?: boolean }).samePage)).toBe(true);
+    // The address works on its own too.
+    await page.reload();
+    await expect(calendarHeading(page)).toHaveText("22–28 Feb 2027");
   });
 });
 

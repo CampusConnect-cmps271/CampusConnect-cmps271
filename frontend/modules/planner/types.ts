@@ -71,8 +71,8 @@ export type PlannedCourse = {
   position: number;
   code: string;
   name: string;
-  /** numeric(5,2) from the catalogue, as PostgREST sends it. */
-  credits: number | string;
+  /** numeric(5,2) from the catalogue, as PostgREST sends it; null when its catalogue row can't be read. */
+  credits: number | string | null;
   /** Empty when it has no times yet: "No times yet". */
   meetings: Meeting[];
   /** Sections chosen from AUB's imported schedule; empty for typed times. */
