@@ -46,7 +46,7 @@
 .pin:hover, .vote:hover { transform: translateY(-2px); }
 .pin:focus-visible, .vote:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
 .pin:disabled, .vote:disabled { cursor: progress; }
-.reply { height: 44px; padding: 0 18px; border-radius: 999px; background: #FFFFFF; color: #2B1720; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.reply { min-width: 76px; height: 44px; padding: 0 18px; border-radius: 999px; background: #FFFFFF; color: #2B1720; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 700; }
 
 .empty { padding: 48px 24px; border-radius: 32px; background: #F6E9EA; text-align: center; line-height: 1.6; }
 .paging { display: flex; justify-content: center; gap: 8px; }

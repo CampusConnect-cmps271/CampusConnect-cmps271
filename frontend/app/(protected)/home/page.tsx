@@ -203,7 +203,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                       <svg {...ICON} width={18} height={18}>
                         <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z" />
                       </svg>
-                      Reply
+                      <span>{post.comment_count}</span>
                     </Link>
                   </div>
                 </article>
