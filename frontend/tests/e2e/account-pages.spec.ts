@@ -128,6 +128,10 @@ test("the profile saves validated edits to the database and fits a phone", async
   await expect(page.getByText("Computer Science", { exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Interests" }).getByRole("listitem")).toHaveText(["Chess", "Python"]);
 
+  // The welcome on /home reads the edited profile name.
+  await page.goto("/home");
+  await expect(page.getByRole("heading", { name: "Welcome, Test Student" })).toBeVisible();
+
   // Cancel discards unsaved edits.
   await page.goto("/profile");
   await page.getByRole("button", { name: "Edit Profile" }).click();
