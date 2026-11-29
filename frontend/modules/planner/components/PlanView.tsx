@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronUp, CircleDashed, GraduationCap, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { addCourse, deletePlan, moveCourse, updateSectionTimes } from "../actions";
-import { itemWindow, type CalendarEntry, type CalendarView } from "../calendar";
+import { classWeekLabel, itemWindow, mondayOf, type CalendarEntry, type CalendarView, type CalendarWeekData } from "../calendar";
 import type { ConflictReport } from "../conflicts";
 import { invalidMeetingHelp } from "../conflict-text";
 import { courseCreditLabel, creditLabel, creditSummary, unknownCreditsLabel } from "../credits";
@@ -14,6 +14,7 @@ import type { CourseSearchResult, ImportedSemester, Meeting, PlanDetails, Planne
 import { CalendarWeek } from "./CalendarWeek";
 import { ConflictPanel, type SectionFix } from "./ConflictPanel";
 import { EventsSection } from "./EventsSection";
+import { SectionHighlightButton, ViewOnCalendarLink } from "./HighlightControls";
 import { PlannerButton } from "./PlannerButton";
 import { PlanPageProvider } from "./PlanPageContext";
 import { RemoveCourseConfirm } from "./RemoveCourseConfirm";
@@ -32,12 +33,18 @@ type PlanViewProps = {
   results: readonly CourseSearchResult[] | null;
   /** Saved events near the term; null when they couldn't be read. */
   events: readonly PlannerEvent[] | null;
-  /** The week the calendar shows. */
-  calendar: { monday: string; range: { first: string; last: string }; today: string; days: readonly CalendarEntry[][] };
+  /** The week the calendar shows first, and every week it can show. */
+  calendar: {
+    monday: string;
+    range: { first: string; last: string };
+    today: string;
+    days: readonly CalendarEntry[][];
+    weeks: readonly CalendarWeekData[];
+  };
   /** Week (the default) or Today, from ?view=. */
   view?: CalendarView;
-  /** The Today view's agenda, as of a Beirut minute; only for view=today. */
-  todayAgenda?: { agenda: TodayAgenda; asOf: number } | null;
+  /** The Today view's agenda, as of a Beirut minute. */
+  todayAgenda: { agenda: TodayAgenda; asOf: number };
   /** Imported semesters, section changes and offered courses (SCRUM-243). */
   sectionState?: PlanSectionState;
   /** The open section picker, from ?sections=. */
@@ -68,7 +75,7 @@ export function PlanView({
   events,
   calendar,
   view = "week",
-  todayAgenda = null,
+  todayAgenda,
   sectionState = NO_SECTION_STATE,
   picker = null,
   done = null,
@@ -126,8 +133,8 @@ export function PlanView({
           />
 
           <section aria-labelledby="courses-heading" className={PANEL}>
-            {/* The total stays in view while scrolling the course list on phones. */}
-            <div className="sticky top-0 z-20 -mx-4 -mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-white px-4 py-3 lg:static lg:mx-0 lg:mt-0 lg:rounded-none lg:border-0 lg:p-0">
+            {/* The total stays in view (below the sticky app header) while scrolling the course list on phones. */}
+            <div className="sticky top-[3.75rem] z-20 -mx-4 -mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-white px-4 py-3 lg:static lg:mx-0 lg:mt-0 lg:rounded-none lg:border-0 lg:p-0">
               <h2 id="courses-heading" className={PANEL_HEADING}>
                 Courses
               </h2>
@@ -188,7 +195,15 @@ export function PlanView({
 
         <div className="flex min-w-0 flex-col gap-4">
           <ConflictPanel plan={plan} events={events ?? []} report={report} sectionFixes={sectionFixes} />
-          <CalendarWeek plan={plan} view={view} {...calendar} todayAgenda={todayAgenda} />
+          <CalendarWeek
+            planId={plan.id}
+            view={view}
+            weeks={calendar.weeks}
+            monday={calendar.monday}
+            thisWeek={mondayOf(calendar.today)}
+            today={{ date: calendar.today, title: formatTermDate(calendar.today), classWeek: classWeekLabel(mondayOf(calendar.today), plan) }}
+            todayAgenda={todayAgenda}
+          />
         </div>
       </div>
     </PlanPageProvider>
@@ -349,7 +364,7 @@ function PlannedCourseCard({
       <article
         id={`course-${planned.plan_course_id}`}
         aria-labelledby={headingId}
-        className="flex scroll-mt-24 flex-col gap-2 rounded-lg border border-[var(--border)] border-l-[3px] border-l-[var(--maroon)] p-2.5"
+        className="flex scroll-mt-24 flex-col gap-2 rounded-xl border border-[var(--border)] border-l-[3px] border-l-[var(--maroon)] bg-white p-2.5 transition-shadow duration-200 hover:shadow-[var(--shadow-sm)]"
       >
         <div className="flex items-start gap-1">
           <div className="min-w-0 flex-1">
@@ -358,13 +373,16 @@ function PlannedCourseCard({
             </h3>
             <p className="text-xs text-[var(--ink-soft)]">{courseCreditLabel(planned.credits)}</p>
             {planned.meetings.length > 0 ? (
-              <Link
+              <ViewOnCalendarLink
                 href={`/planner/${planId}#calendar`}
-                aria-label={`View on calendar: ${planned.code}`}
+                code={planned.code}
+                highlight={{
+                  key: `course:${planned.plan_course_id}:all`,
+                  label: planned.code,
+                  groups: [`course:${planned.plan_course_id}`, ...sections.map((section) => `section:${section.crn}`)],
+                }}
                 className={`inline-flex ${TARGET} items-center text-xs font-semibold text-[var(--maroon)] underline ${FOCUS}`}
-              >
-                View on calendar
-              </Link>
+              />
             ) : null}
           </div>
           <div className="flex shrink-0 items-start">
@@ -399,10 +417,12 @@ function PlannedCourseCard({
               {sections.map((section) => {
                 const meetings = planned.meetings.filter((meeting) => meeting.crn === section.crn);
                 return (
-                  <li key={section.crn} className="rounded-md bg-[var(--maroon-50)] px-2.5 py-1.5 text-xs text-[var(--ink)]">
-                    <p className="font-medium">
+                  <li key={section.crn} className="rounded-lg bg-[var(--maroon-50)] px-2.5 py-1 text-xs text-[var(--ink)]">
+                    <SectionHighlightButton
+                      highlight={{ key: `section:${section.crn}`, label: `${planned.code}, CRN ${section.crn}`, groups: [`section:${section.crn}`] }}
+                    >
                       Section {section.section} · CRN {section.crn}
-                    </p>
+                    </SectionHighlightButton>
                     {meetings.length === 0 ? (
                       <p className="text-[var(--ink-soft)]">Times to be announced</p>
                     ) : (
@@ -422,11 +442,18 @@ function PlannedCourseCard({
         {typed.length > 0 && sections.length === 0 ? (
           <div className="flex flex-col gap-1">
             <TimesSource tentative />
-            <ul className="rounded-md border border-dashed border-[var(--maroon)] bg-white px-2.5 py-1.5 text-xs text-[var(--ink)]">
-              {typed.map((meeting) => (
-                <MeetingLine key={meeting.id} meeting={meeting} notes={notes} />
-              ))}
-            </ul>
+            <div className="rounded-lg border border-dashed border-[var(--maroon)] bg-white px-2.5 py-1 text-xs text-[var(--ink)]">
+              <SectionHighlightButton
+                highlight={{ key: `course:${planned.plan_course_id}`, label: `${planned.code} (tentative times)`, groups: [`course:${planned.plan_course_id}`] }}
+              >
+                Typed times
+              </SectionHighlightButton>
+              <ul>
+                {typed.map((meeting) => (
+                  <MeetingLine key={meeting.id} meeting={meeting} notes={notes} />
+                ))}
+              </ul>
+            </div>
           </div>
         ) : null}
 

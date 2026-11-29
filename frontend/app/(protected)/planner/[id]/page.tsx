@@ -65,10 +65,8 @@ export default async function PlanPage({ params, searchParams }: PlanPageProps) 
   const now = beirutNow();
   const view = parseCalendarView(search.view);
   const calendar = planCalendar({ plan, events: events ?? [], report, week: search.week, today: now.date });
-  const today =
-    view === "today"
-      ? { agenda: todayAgenda(planToday({ plan, events: events ?? [], report, today: now.date }), now.minute), asOf: now.minute }
-      : null;
+  // Built for every view, so switching between Week and Today needs no round trip.
+  const today = { agenda: todayAgenda(planToday({ plan, events: events ?? [], report, today: now.date }), now.minute), asOf: now.minute };
 
   return (
     <AppShell>

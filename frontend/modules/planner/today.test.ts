@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conflictKey, parseCalendarView, planToday, weekEntries, type CalendarEntry } from "./calendar";
+import { conflictKey, parseCalendarView, planCalendar, planToday, weekEntries, type CalendarEntry } from "./calendar";
 import { calendarSlots, detectConflicts } from "./conflicts";
 import { FIXTURE_PLAN } from "./fixtures";
 import { beirutNow, nextText, nowText, todayAgenda } from "./today";
@@ -104,6 +104,30 @@ describe("the Today view's data", () => {
     expect(parseCalendarView(["today", "week"])).toBe("today");
     expect(parseCalendarView("month")).toBe("week");
     expect(parseCalendarView(undefined)).toBe("week");
+  });
+
+  it("gives the page every week it can show, so weeks switch without a round trip", () => {
+    const calendar = planCalendar({ plan, events: [], report, week: "2027-02-17", today: "2026-11-29" });
+    expect(calendar.monday).toBe("2027-02-15");
+    expect(calendar.weeks[0].monday).toBe(calendar.range.first);
+    expect(calendar.weeks.at(-1)?.monday).toBe(calendar.range.last);
+    expect(calendar.weeks.every((week, index) => index === 0 || week.monday > calendar.weeks[index - 1].monday)).toBe(true);
+    const shown = calendar.weeks.find((week) => week.monday === "2027-02-15");
+    expect(shown?.title).toBe("15–21 Feb 2027");
+    expect(shown?.classWeek).toBe("Week 6 of classes");
+    expect(shown?.days).toEqual(calendar.days);
+  });
+
+  it("groups each class by its section, or by its course when the times were typed", () => {
+    const sectioned: PlanDetails = {
+      ...plan,
+      courses: plan.courses.map((planned, index) =>
+        index === 0 ? { ...planned, meetings: planned.meetings.map((meeting) => ({ ...meeting, source: "resis" as const, crn: "90012" })) } : planned,
+      ),
+    };
+    const monday = planToday({ plan: sectioned, events: [], report: detectConflicts({ ...sectioned, events: [] }), today: "2027-02-15" });
+    expect(monday.find((item) => item.label === "FIX 201")?.group).toBe("section:90012");
+    expect(monday.find((item) => item.label === "FIX 202")?.group).toBe(`course:${plan.courses[1].plan_course_id}`);
   });
 
   it("gives each conflict a key that doesn't depend on side order", () => {

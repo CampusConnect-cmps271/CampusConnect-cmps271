@@ -4,7 +4,15 @@ import { CircleCheck } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PlanItem } from "../types";
 import { ItemDialog, type ItemCourseOption, type ItemDateRange, type ItemDialogTarget } from "./ItemForms";
+import motion from "./planner.module.css";
 import { FOCUS, SMALL_ACTION } from "./styles";
+
+/**
+ * What the calendar is highlighting: one chosen section, or every time of a
+ * course. `groups` are CalendarEntry.group values; `key` says which control
+ * turned it on, so that control shows as pressed.
+ */
+export type Highlight = { key: string; label: string; groups: readonly string[] };
 
 type PlanPageContextValue = {
   /** Opens the item dialog for a new item on a date (and at a time). */
@@ -18,6 +26,11 @@ type PlanPageContextValue = {
    * (its card was removed), focus moves to the message instead of the body.
    */
   announce: (message: string, trigger?: Element | null) => void;
+  /** The section or course lit up on the calendar, if any. */
+  highlight: Highlight | null;
+  /** Lights up a section or course, or turns it off when it is already lit. */
+  toggleHighlight: (next: Highlight) => void;
+  clearHighlight: () => void;
 };
 
 const PlanPageContext = createContext<PlanPageContextValue | null>(null);
@@ -49,6 +62,18 @@ export function PlanPageProvider({
   const [target, setTarget] = useState<ItemDialogTarget | null>(null);
   const [openCount, setOpenCount] = useState(0);
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
+  const [highlight, setHighlight] = useState<Highlight | null>(null);
+  const dismissAnnouncement = useCallback(() => setAnnouncement(null), []);
+
+  // Escape clears the highlight, unless a dialog is open (Escape closes that instead).
+  useEffect(() => {
+    if (!highlight) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) setHighlight(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [highlight]);
   const itemsRef = useRef(items);
   useEffect(() => {
     itemsRef.current = items;
@@ -68,13 +93,16 @@ export function PlanPageProvider({
       },
       usable: (date) => date >= dateRange.first && date <= dateRange.last,
       announce: (text, trigger = null) => setAnnouncement((current) => ({ id: (current?.id ?? 0) + 1, text, trigger })),
+      highlight,
+      toggleHighlight: (next) => setHighlight((current) => (current?.key === next.key ? null : next)),
+      clearHighlight: () => setHighlight(null),
     }),
-    [open, dateRange.first, dateRange.last],
+    [open, dateRange.first, dateRange.last, highlight],
   );
 
   return (
     <PlanPageContext.Provider value={value}>
-      <PlannerStatus announcement={announcement} onDismiss={() => setAnnouncement(null)} />
+      <PlannerStatus announcement={announcement} onDismiss={dismissAnnouncement} />
       {children}
       <ItemDialog
         target={target}
@@ -111,6 +139,17 @@ function PlannerStatus({ announcement, onDismiss }: { announcement: Announcement
     return () => window.clearInterval(timer);
   }, [announcement]);
 
+  // Messages step aside after a while, but never while the student is on them (focus or pointer).
+  useEffect(() => {
+    if (!announcement) return;
+    const element = ref.current;
+    const timer = window.setInterval(() => {
+      const busy = element?.matches(":hover") || element?.contains(document.activeElement);
+      if (!busy) onDismiss();
+    }, 6_000);
+    return () => window.clearInterval(timer);
+  }, [announcement, onDismiss]);
+
   return (
     <div
       ref={ref}
@@ -121,7 +160,10 @@ function PlannerStatus({ announcement, onDismiss }: { announcement: Announcement
       className={`fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md sm:inset-x-auto sm:right-4 sm:left-auto ${FOCUS}`}
     >
       {announcement ? (
-        <div key={announcement.id} className="flex items-center gap-2 rounded-xl border border-[var(--success)] bg-[var(--success-50)] py-1 pr-1 pl-3 text-sm text-[var(--ink)] shadow-[var(--shadow-md)]">
+        <div
+          key={announcement.id}
+          className={`flex items-center gap-2 rounded-xl border border-[var(--success)] bg-[var(--success-50)] py-1 pr-1 pl-3 text-sm text-[var(--ink)] shadow-[var(--shadow-md)] ${motion.popIn}`}
+        >
           <CircleCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--success)]" />
           <p className="min-w-0 flex-1">{announcement.text}</p>
           <button type="button" onClick={onDismiss} className={`${SMALL_ACTION} border-transparent bg-transparent`}>

@@ -5,7 +5,11 @@ import type { CalendarEntry } from "../calendar";
 import { formatTermDate } from "../terms";
 import { timeFromMinutes } from "../time";
 import { usePlanPage } from "./PlanPageContext";
+import motion from "./planner.module.css";
 import { CONFLICT_ICON, entryKindText, KIND_ICON, TENTATIVE_ICON } from "./styles";
+
+/** Smooth changes of state: hover lift, highlight and dimming. */
+const MOTION = "transition-[opacity,box-shadow,transform,filter] duration-200 ease-out motion-safe:hover:-translate-y-px";
 
 /** "11:00–12:15", or "All day". */
 export function entryTimes(entry: Pick<CalendarEntry, "start_minute" | "end_minute">): string {
@@ -25,6 +29,11 @@ export function entryAccessibleName(entry: CalendarEntry, visible: string): stri
   return [visible, formatTermDate(entry.date), times, entryKindText(entry), entry.conflict ? "overlaps something else" : ""]
     .filter(Boolean)
     .join(", ");
+}
+
+/** "MATH 202, CRN 90012" for a section's group, else the course code. */
+export function sectionLabel(code: string, group: string): string {
+  return group.startsWith("section:") ? `${code}, CRN ${group.slice("section:".length)}` : code;
 }
 
 /** The entry's times in <time> elements, Beirut wall-clock times on its date. */
@@ -77,16 +86,33 @@ export function CalendarEntryControl({
 }) {
   const page = usePlanPage();
   const name = entryAccessibleName(entry, visible);
+  // A highlighted section's times light up; everything else steps back.
+  const highlight = page?.highlight ?? null;
+  const lit = Boolean(highlight && entry.group && highlight.groups.includes(entry.group));
+  const look = `${className} ${MOTION} ${
+    lit ? `z-30 ring-2 ring-[var(--maroon)] ring-offset-1 shadow-md ${motion.glow}` : highlight ? motion.dimmed : ""
+  }`;
+  const state = { "data-highlighted": lit ? "true" : undefined };
   if (entry.kind === "item" && entry.item_id) {
     const itemId = entry.item_id;
     return (
-      <button type="button" onClick={() => page?.openEdit(itemId)} aria-label={`Edit ${name}`} title={name} className={className} style={style}>
+      <button type="button" onClick={() => page?.openEdit(itemId)} aria-label={`Edit ${name}`} title={name} className={look} style={style} {...state}>
         {children}
       </button>
     );
   }
+  const group = entry.group;
   return (
-    <a href={entry.href} aria-label={name} title={name} className={className} style={style}>
+    <a
+      href={entry.href}
+      aria-label={name}
+      title={name}
+      className={look}
+      style={style}
+      {...state}
+      // A class also lights up its section (or typed course) on the calendar.
+      onClick={group ? () => page?.toggleHighlight({ key: group, label: sectionLabel(entry.label, group), groups: [group] }) : undefined}
+    >
       {children}
     </a>
   );

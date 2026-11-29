@@ -91,6 +91,7 @@ export {
   type CalendarEntry,
   type CalendarEntryKind,
   type CalendarView,
+  type CalendarWeekData,
 } from "./calendar";
 
 export { beirutNow, todayAgenda, type TodayAgenda } from "./today";
