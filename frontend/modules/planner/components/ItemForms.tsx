@@ -6,7 +6,7 @@ import { PLANNER_LIMITS, validateItemForm, type ItemFieldErrors, type ItemFormVa
 import { formatTermDate } from "../terms";
 import { timeFromMinutes } from "../time";
 import type { PlanItem } from "../types";
-import { FIELD_CLASS, FieldError, LABEL_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./FormBits";
+import { DANGER_BUTTON, FIELD_CLASS, FieldError, LABEL_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./FormBits";
 
 /** A planned course an item can belong to. */
 export type ItemCourseOption = { planCourseId: string; code: string };
@@ -180,12 +180,17 @@ type BodyProps = {
   dateRange: ItemDateRange;
   /** Closes the dialog after a successful save or delete. */
   onDone: () => void;
+  /** Reports a successful save or delete to the page, which announces it. */
+  onSaved?: (message: string) => void;
 };
 
-function AddItem({ planId, courses, dateRange, date, start, onDone }: BodyProps & { date: string; start: number | null }) {
+function AddItem({ planId, courses, dateRange, date, start, onDone, onSaved }: BodyProps & { date: string; start: number | null }) {
   const [state, formAction, pending] = useActionState(async (previous: ItemActionState, formData: FormData) => {
     const result = await addItem(previous, formData);
-    if (result?.ok) onDone();
+    if (result?.ok) {
+      onSaved?.(result.message);
+      onDone();
+    }
     return result;
   }, undefined);
 
@@ -210,17 +215,29 @@ function AddItem({ planId, courses, dateRange, date, start, onDone }: BodyProps 
   );
 }
 
-function EditItem({ planId, courses, dateRange, item, onDone }: BodyProps & { item: PlanItem }) {
+function EditItem({ planId, courses, dateRange, item, onDone, onSaved }: BodyProps & { item: PlanItem }) {
   const [state, formAction, pending] = useActionState(async (previous: ItemActionState, formData: FormData) => {
     const result = await updateItem(previous, formData);
-    if (result?.ok) onDone();
+    if (result?.ok) {
+      onSaved?.(result.message);
+      onDone();
+    }
     return result;
   }, undefined);
   const [removed, removeAction, removing] = useActionState(async (previous: PlannerActionState, formData: FormData) => {
     const result = await removeItem(previous, formData);
-    if (result?.ok) onDone();
+    if (result?.ok) {
+      onSaved?.(`Deleted “${item.title}”.`);
+      onDone();
+    }
     return result;
   }, undefined);
+  // Deleting asks first: the first press shows the confirmation.
+  const [confirming, setConfirming] = useState(false);
+  const confirmButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirming) confirmButton.current?.focus();
+  }, [confirming]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -244,13 +261,21 @@ function EditItem({ planId, courses, dateRange, item, onDone }: BodyProps & { it
       <form action={removeAction} className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
         <input type="hidden" name="planId" value={planId} />
         <input type="hidden" name="itemId" value={item.id} />
-        <button
-          type="submit"
-          disabled={removing}
-          className="rounded-md border border-[var(--border)] bg-white px-3 py-1.5 text-sm font-medium text-[var(--danger)] hover:border-[var(--danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
-        >
-          {removing ? "Deleting…" : "Delete item"}
-        </button>
+        {confirming ? (
+          <>
+            <p className="w-full text-sm text-[var(--ink)]">Delete “{item.title}”? This can&apos;t be undone.</p>
+            <button ref={confirmButton} type="submit" disabled={removing} className={DANGER_BUTTON}>
+              {removing ? "Deleting…" : "Delete item"}
+            </button>
+            <button type="button" onClick={() => setConfirming(false)} className={SECONDARY_BUTTON}>
+              Keep it
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => setConfirming(true)} className={DANGER_BUTTON}>
+            Delete item…
+          </button>
+        )}
         <p role="status" aria-live="polite" className="text-sm text-[var(--danger)]">
           {removing || removed?.ok ? "" : removed?.message}
         </p>
@@ -270,6 +295,7 @@ export function ItemDialog({
   onClose,
   ...body
 }: Omit<BodyProps, "onDone"> & { target: ItemDialogTarget | null; openCount: number; onClose: () => void }) {
+  // body.onSaved reaches AddItem and EditItem through {...body}.
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
