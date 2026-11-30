@@ -134,7 +134,7 @@ export function PlanView({
             </h2>
             <CourseSearch plan={plan} query={query} results={results} />
             {count === 0 ? (
-              <p className={styles.muted}>No courses yet. Search by code to add your first one.</p>
+              <p className={styles.muted}>No courses yet.</p>
             ) : (
               <ol aria-label="Courses in this plan" className={styles.courses}>
                 {plan.courses.map((planned, index) => (
