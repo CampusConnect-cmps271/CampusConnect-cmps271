@@ -30,7 +30,7 @@
 .field { box-sizing: border-box; width: 100%; padding: 14px 18px; border: 1px solid #A8929B; border-radius: 16px; background: #FFFFFF; color: #2B1720; font-family: inherit; font-size: 16px; }
 .field::placeholder { color: #75606A; opacity: 1; }
 .field:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
-.area { resize: vertical; line-height: 1.5; }
+.area { resize: vertical; line-height: 1.5; height: clamp(96px, 26vh, 190px); }
 
 .error { margin: 0; font-size: 14px; color: #B42318; }
 
@@ -54,6 +54,23 @@
 .swapText { color: #2B1720; }
 
 @media (prefers-reduced-motion: reduce) { .root *, .root *::before, .root *::after { transition: none !important; } }
+
+/* Short windows (laptops, browser zoom): tighten the vertical spacing so the whole form fits. */
+@media (max-height: 860px) {
+  .page { padding-top: 12px; padding-bottom: 24px; gap: 12px; }
+  .back { min-height: 36px; }
+  .heading { font-size: 28px; }
+  .lead { font-size: 14px; }
+  .card { padding: 22px 28px; }
+  .fields { gap: 16px; }
+  .legend { margin-bottom: 6px; }
+  .chip { min-height: 40px; }
+  .label { gap: 6px; }
+  .field { padding: 11px 16px; }
+  .area { height: clamp(80px, 20vh, 170px); }
+  .action { height: 44px; }
+  .swap { min-height: 40px; }
+}
 
 @media (max-width: 600px) {
   .page { padding: 20px 14px 32px; gap: 20px; }
