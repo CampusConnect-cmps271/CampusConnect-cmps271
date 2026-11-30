@@ -125,6 +125,7 @@ test.describe("student journey", { tag: "@critical" }, () => {
     // The icon buttons say the count in their name and the state with aria-pressed.
     await page.getByRole("button", { name: "Upvote 0" }).click();
     await expect(page.getByRole("button", { name: "Upvote 1" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Upvote 1" })).toBeEnabled();
 
     await page.goto("/home");
     await expect(page.getByRole("article").filter({ hasText: title }).getByRole("button", { name: /, 1 votes?$/ })).toBeVisible();
@@ -142,6 +143,8 @@ test.describe("student journey", { tag: "@critical" }, () => {
     await page.getByRole("link", { name: title, exact: true }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("button", { name: "Saved", exact: true })).toHaveAttribute("aria-pressed", "true");
+    // The button flips at once; it is enabled again only when the server has answered.
+    await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeEnabled();
 
     // The feed shows saved posts under its Pinned chip; the Saved page lists them with their actions.
     await page.goto("/home");
@@ -154,7 +157,7 @@ test.describe("student journey", { tag: "@critical" }, () => {
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 20_000 });
 
     await page.getByRole("button", { name: "Saved", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
     await page.goto("/saved");
     await expect(page.getByText("You haven't saved any posts yet.")).toBeVisible();
   });
@@ -177,6 +180,7 @@ test.describe("student journey", { tag: "@critical" }, () => {
     await card.getByRole("link", { name: title, exact: true }).click();
     await reader.getByRole("button", { name: "Save", exact: true }).click();
     await expect(reader.getByRole("button", { name: "Saved", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(reader.getByRole("button", { name: "Saved", exact: true })).toBeEnabled();
     await reader.goto("/saved");
     await expect(reader.getByRole("listitem").filter({ hasText: title }).getByRole("button", { name: /^Message / })).toBeVisible();
     await reader.close();
@@ -246,7 +250,7 @@ test.describe("discussion polish", { tag: "@critical" }, () => {
     await page.goto("/home");
     await page.getByRole("link", { name: title, exact: true }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeEnabled();
 
     await page.goto("/saved");
     const item = page.getByRole("listitem").filter({ hasText: title });
