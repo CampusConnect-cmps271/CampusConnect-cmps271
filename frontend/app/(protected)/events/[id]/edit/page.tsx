@@ -1,9 +1,11 @@
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import EventEditForm from "@/modules/events/EventEditForm";
 import { createEventServerClient } from "@/modules/events/server";
+import styles from "@/modules/events/events-page.module.css";
 
 type PageProps = {
   params: Promise<{
@@ -65,33 +67,32 @@ export default async function EditEventPage({
   const event = data as EditableEvent;
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
-      <Link
-        href="/events/manage"
-        className="text-sm text-blue-600 hover:underline"
-      >
-        Back to My Events
-      </Link>
+    <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
+      <main className={`${styles.page} ${styles.narrow}`}>
+        <Link href="/events/manage" aria-label="Back to my events" title="Back to my events" className={styles.backBubble}>
+          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+        </Link>
 
-      <div className="my-8">
-        <h1 className="text-3xl font-bold">
-          Edit Event
-        </h1>
-
-        <p className="mt-3 text-gray-600">
-          Update your event information or cancel the
-          event.
-        </p>
-
-        <p className="mt-2 text-sm text-gray-500">
-          Current status:{" "}
-          <span className="font-semibold capitalize">
-            {event.status}
+        <div className={styles.titleRowFlex}>
+          <h1 className={styles.heading}>Edit Event</h1>
+          <span
+            className={`${styles.chip} ${
+              event.status === "published"
+                ? styles.published
+                : event.status === "cancelled"
+                  ? styles.cancelled
+                  : styles.draft
+            }`}
+          >
+            <span className="sr-only">Current status: </span>
+            <span className="capitalize">{event.status}</span>
           </span>
-        </p>
-      </div>
+        </div>
 
-      <EventEditForm event={event} />
-    </main>
+        <div className={`${styles.sheet} ${styles.formScope}`}>
+          <EventEditForm event={event} />
+        </div>
+      </main>
+    </div>
   );
 }

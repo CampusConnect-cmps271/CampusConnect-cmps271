@@ -63,3 +63,72 @@
   .filters { padding: 14px; border-radius: 22px; }
   .card:hover { transform: none; }
 }
+
+/* ---- Event details, create, edit and manage pages ---- */
+.narrow { max-width: 760px; }
+.sheet { padding: 16px 20px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 18px 40px -22px rgba(74,20,38,.4); display: flex; flex-direction: column; gap: 10px; }
+.sheetTitle { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 18px; line-height: 1.2; }
+.sheetText { margin: 0; font-size: 14px; line-height: 1.5; color: #5E4A53; overflow-wrap: anywhere; }
+.description { margin: 0; white-space: pre-wrap; line-height: 1.55; overflow-wrap: anywhere; }
+.info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
+.info dt { font-size: 12px; font-weight: 700; color: #5E4A53; }
+.info dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.club { border-top: 1px solid #EADBDF; padding-top: 10px; }
+.club dt { font-size: 12px; font-weight: 700; color: #5E4A53; }
+.club dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chip { padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.published { background: #E4F2E7; color: #1E5B35; }
+.draft { background: #FFF3C4; color: #7A5B00; }
+.cancelled { background: #FDECEA; color: #B42318; }
+.organizer { margin: 0; font-size: 14px; color: #5E4A53; }
+.organizer strong { color: #2B1720; }
+.notice { padding: 14px 18px; border-radius: 20px; background: #FDECEA; display: flex; flex-direction: column; gap: 4px; }
+.notice h2 { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 18px; color: #B42318; }
+.notice p { margin: 0; font-size: 14px; }
+.danger { background: #B42318; color: #FFFFFF; }
+.sticky { align-self: flex-start; }
+.small { margin: 0; font-size: 12px; color: #5E4A53; }
+
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-radius: 20px; background: #FFFFFF; }
+.rowMain { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rowTitle { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 18px; overflow-wrap: anywhere; }
+.titleRowFlex { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* The existing event forms keep their markup; these rules restyle them from outside.
+   Unlayered rules here win over their utility classes. */
+.formScope { display: flex; flex-direction: column; gap: 14px; }
+.formScope label { font-size: 13px; font-weight: 700; }
+.formScope :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea) { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 10px 14px; border: 1px solid #A8929B; border-radius: 14px; background: #FFFFFF; color: #2B1720; font-family: inherit; font-size: 14px; }
+.formScope :is(input, select, textarea):focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+.formScope :is(input, select, textarea)::placeholder { color: #75606A; opacity: 1; }
+.formScope input[type="checkbox"] { width: 16px; height: 16px; accent-color: #7A1E36; }
+.formScope button { min-height: 38px; padding: 0 18px; border-radius: 999px; border: 0; background: #F6E9EA; color: #2B1720; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: transform .18s ease; }
+.formScope button:hover:not(:disabled) { transform: translateY(-2px); }
+.formScope button:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+.formScope button[class*="bg-blue-600"] { background: #7A1E36; color: #FFFFFF; }
+.formScope button[class*="border-red"] { background: #FDECEA; color: #B42318; }
+.formScope button:disabled { opacity: .5; cursor: default; }
+.formScope h2 { font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 18px; }
+.formScope [role="alert"] { border-radius: 14px; }
+.formScope > form, .formScope > div > form { display: flex; flex-direction: column; gap: 14px; }
+.formScope :is(p.text-gray-500, p.text-gray-600) { font-size: 13px; color: #5E4A53; }
+.required { color: #B42318; }
+
+@media (max-width: 600px) {
+  .info { grid-template-columns: minmax(0, 1fr); }
+  .sheet { padding: 14px; border-radius: 20px; }
+}
+.reset > section, .reset > div { border: 0; padding: 0; border-radius: 0; box-shadow: none; background: transparent; }
+/* Existing sections (saving, going) become sheets without being edited. */
+.cardWrap { display: contents; }
+.cardWrap > section { padding: 16px 20px; border: 0; border-radius: 24px; background: #FFFFFF; box-shadow: 0 18px 40px -22px rgba(74,20,38,.4); display: flex; flex-direction: column; gap: 10px; color: #2B1720; }
+.cardWrap > section h2 { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 18px; }
+.cardWrap > section p { margin: 0; font-size: 14px; line-height: 1.5; }
+.cardWrap > section form { margin: 0; }
+.cardWrap > section :is(input:not([type="hidden"]):not([type="checkbox"]), select) { box-sizing: border-box; height: 42px; padding: 0 14px; border: 1px solid #A8929B; border-radius: 14px; background: #FFFFFF; color: #2B1720; font-family: inherit; font-size: 14px; }
+.cardWrap > section input[type="checkbox"] { accent-color: #7A1E36; }
+.cardWrap > section button { min-height: 38px; padding: 0 18px; border-radius: 999px; border: 0; background: #F6E9EA; color: #2B1720; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.cardWrap > section button[class*="bg-blue-600"], .cardWrap > section button[class*="bg-[var(--maroon)]"] { background: #7A1E36; color: #FFFFFF; }
+.cardWrap > section button[class*="border-red"] { background: #FDECEA; color: #B42318; }
