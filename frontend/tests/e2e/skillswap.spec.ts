@@ -38,7 +38,8 @@ test("a student offers a skill swap, and another finds it and can message them",
     await author.getByRole("button", { name: "Post skill swap" }).click();
 
     await expect(author).toHaveURL(/\/posts\/[0-9a-f-]{36}$/, { timeout: 20_000 });
-    const swap = author.getByRole("region", { name: "Skill swap" });
+    const swap = author.getByRole("main");
+    await expect(author.getByRole("heading", { level: 1, name: /Skill swap: can teach Python for CMPS 200/ })).toBeAttached();
     await expect(swap).toContainText("Python for CMPS 200");
     await expect(swap).toContainText("Conversational French");
     await expect(swap).toContainText("In person");
@@ -48,12 +49,12 @@ test("a student offers a skill swap, and another finds it and can message them",
 
   await test.step("the board finds it by what the author can teach", async () => {
     await author.goto("/skillswap");
-    await author.getByLabel("Search", { exact: true }).fill("python");
+    await author.getByLabel("Skill", { exact: true }).fill("python");
     await author.getByRole("button", { name: "Search", exact: true }).click();
     await expect(author).toHaveURL(/q=python/);
     await expect(author.getByRole("article").filter({ hasText: "Python for CMPS 200" })).toBeVisible();
 
-    await author.getByLabel("Who wants to learn").check();
+    await author.getByLabel("I can teach").check();
     await author.getByRole("button", { name: "Search", exact: true }).click();
     await expect(author).toHaveURL(/in=learn/);
     await expect(author.getByRole("article")).toHaveCount(0);
@@ -63,10 +64,10 @@ test("a student offers a skill swap, and another finds it and can message them",
     const reader = await browser.newPage();
     await logIn(reader, dana.email);
     await reader.goto("/skillswap?q=python");
-    await reader.getByRole("link", { name: `View skill swap from ${sami.name}` }).click();
+    await reader.getByRole("link", { name: `View swap from ${sami.name}` }).click();
     await expect(reader).toHaveURL(/\/posts\/[0-9a-f-]{36}$/, { timeout: 20_000 });
 
-    await reader.getByRole("button", { name: `Message ${sami.name} to arrange a swap` }).click();
+    await reader.getByRole("button", { name: `Message ${sami.name}` }).click();
     await expect(reader).toHaveURL(/\/messages\/[0-9a-f-]{36}$/, { timeout: 20_000 });
     await expect(reader.getByRole("heading", { level: 1, name: sami.name })).toBeVisible();
   });

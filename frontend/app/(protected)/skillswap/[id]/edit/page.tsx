@@ -1,9 +1,10 @@
-import { BackLink } from "@/modules/navigation/components/BackLink";
-import { AppShell } from "@/components/AppShell";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/modules/auth";
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import { getSkillSwapForEdit, SkillSwapForm, updateSkillSwapPost } from "@/modules/skillswap";
+import styles from "@/modules/skillswap/skillswap.module.css";
 
 export const metadata: Metadata = {
   title: "Edit skill swap · CampusConnect",
@@ -22,30 +23,30 @@ export default async function EditSkillSwapPage({ params }: EditSkillSwapPagePro
   if (!swap) notFound();
 
   return (
-    <AppShell>
-<main className="flex-1 px-4 py-6 sm:py-10">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <BackLink href={`/posts/${swap.postId}`} className="text-sm font-medium text-[var(--maroon)] hover:underline">
-          ← Back to post
+    <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
+      <main className={`${styles.page} ${styles.narrow}`}>
+        <BackLink href={`/posts/${swap.postId}`} aria-label="Back to the skill swap" title="Back to the skill swap" className={styles.backBubble}>
+          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
         </BackLink>
 
-        <h1 className="text-2xl font-bold text-[var(--ink)]">Edit skill swap</h1>
+        <h1 className={styles.heading}>Edit skill swap</h1>
 
-        <SkillSwapForm
-          action={updateSkillSwapPost.bind(null, swap.postId)}
-          initialValues={{
-            canTeach: swap.canTeach,
-            wantsToLearn: swap.wantsToLearn,
-            meetingMethod: swap.meetingMethod,
-            availability: swap.availability ?? "",
-            details: swap.details ?? "",
-          }}
-          submitLabel="Save changes"
-          pendingLabel="Saving…"
-          cancelHref={`/posts/${swap.postId}`}
-        />
-      </div>
-    </main>
-</AppShell>
+        <div className={styles.card}>
+          <SkillSwapForm
+            action={updateSkillSwapPost.bind(null, swap.postId)}
+            initialValues={{
+              canTeach: swap.canTeach,
+              wantsToLearn: swap.wantsToLearn,
+              meetingMethod: swap.meetingMethod,
+              availability: swap.availability ?? "",
+              details: swap.details ?? "",
+            }}
+            submitLabel="Save changes"
+            pendingLabel="Saving…"
+            cancelHref={`/posts/${swap.postId}`}
+          />
+        </div>
+      </main>
+    </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useActionState, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { SkillSwapFormState } from "../actions";
 import {
   MEETING_METHOD_OPTIONS,
@@ -11,6 +12,7 @@ import {
   type SkillSwapFieldErrors,
   type SkillSwapFormValues,
 } from "../schema";
+import styles from "../skillswap.module.css";
 
 type SkillSwapFormProps = {
   /** createSkillSwapPost, or updateSkillSwapPost bound to the post's id. */
@@ -21,22 +23,15 @@ type SkillSwapFormProps = {
   cancelHref: string;
 };
 
-const FIELD_CLASS =
-  "w-full rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-soft)] focus:border-[var(--maroon)] focus:outline-none focus:ring-2 focus:ring-[var(--maroon-200)] aria-[invalid=true]:border-[var(--danger)]";
+const REQUIRED_ORDER = ["canTeach", "wantsToLearn"] as const;
 
-const LABEL_CLASS = "block text-sm font-semibold text-[var(--ink)]";
-
-/** The SkillSwap template: two boxes, meeting method, availability, details. */
-export function SkillSwapForm({
-  action,
-  initialValues,
-  submitLabel,
-  pendingLabel,
-  cancelHref,
-}: SkillSwapFormProps) {
+/** The SkillSwap template: two skills, meeting method, availability, details. */
+export function SkillSwapForm({ action, initialValues, submitLabel, pendingLabel, cancelHref }: SkillSwapFormProps) {
+  const router = useRouter();
   const [state, formAction, pending] = useActionState(action, undefined);
   const [values, setValues] = useState(initialValues);
   const [clientErrors, setClientErrors] = useState<SkillSwapFieldErrors>({});
+  const [discarding, setDiscarding] = useState(false);
 
   // A failed save returns what was typed; show it and its errors.
   const [returned, setReturned] = useState(state);
@@ -47,6 +42,7 @@ export function SkillSwapForm({
   }
 
   const errors: SkillSwapFieldErrors = { ...state?.errors, ...clientErrors };
+  const dirty = (Object.keys(initialValues) as (keyof SkillSwapFormValues)[]).some((key) => values[key] !== initialValues[key]);
 
   function update(field: keyof SkillSwapFormValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -61,14 +57,18 @@ export function SkillSwapForm({
     }
     event.preventDefault();
     setClientErrors(result.errors);
+    // The first field with a problem takes focus.
+    const first = [...REQUIRED_ORDER, "availability", "details"].find((field) => result.errors[field as keyof SkillSwapFieldErrors]);
+    if (first) requestAnimationFrame(() => document.getElementById(first)?.focus());
   }
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form action={formAction} onSubmit={handleSubmit} noValidate className={`${styles.form} plain-form`}>
+      <div className={styles.boxes}>
         <SkillBox
           id="canTeach"
           label="I can teach"
+          color="#7A1E36"
           placeholder="e.g. Python for CMPS 200, guitar basics, Excel formulas"
           value={values.canTeach}
           max={SKILLSWAP_LIMITS.canTeach}
@@ -78,6 +78,7 @@ export function SkillSwapForm({
         <SkillBox
           id="wantsToLearn"
           label="I want to learn"
+          color="#174A80"
           placeholder="e.g. Conversational French, photo editing, chess openings"
           value={values.wantsToLearn}
           max={SKILLSWAP_LIMITS.wantsToLearn}
@@ -86,22 +87,19 @@ export function SkillSwapForm({
         />
       </div>
 
-      <fieldset aria-describedby={errors.meetingMethod ? "meetingMethod-error" : undefined}>
-        <legend className={LABEL_CLASS}>Meeting method</legend>
-        <div className="mt-2 flex flex-wrap gap-3">
+      <fieldset className={styles.group} aria-describedby={errors.meetingMethod ? "meetingMethod-error" : undefined}>
+        <legend className={styles.legend}>Meeting method</legend>
+        <div className={styles.methods}>
           {MEETING_METHODS.map((method) => (
-            <label
-              key={method}
-              className="flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)] has-[:checked]:border-[var(--maroon)] has-[:checked]:bg-[var(--maroon-50)]"
-            >
+            <label key={method} className={styles.method}>
               <input
                 type="radio"
                 name="meetingMethod"
                 value={method}
                 checked={values.meetingMethod === method}
                 onChange={() => update("meetingMethod", method)}
-                className="accent-[var(--maroon)]"
               />
+              {values.meetingMethod === method ? "✓ " : ""}
               {MEETING_METHOD_OPTIONS[method]}
             </label>
           ))}
@@ -109,59 +107,75 @@ export function SkillSwapForm({
         <FieldError id="meetingMethod-error" message={errors.meetingMethod} />
       </fieldset>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="availability" className={LABEL_CLASS}>
-          Availability <span className="font-normal text-[var(--ink-soft)]">(optional)</span>
-        </label>
+      <label htmlFor="availability" className={`${styles.field} ${styles.fieldFull}`}>
+        Availability (optional)
         <input
           id="availability"
           name="availability"
+          dir="auto"
           value={values.availability}
           onChange={(event) => update("availability", event.target.value)}
           placeholder="e.g. Weekday evenings, Saturday mornings"
           aria-invalid={Boolean(errors.availability) || undefined}
           aria-describedby={errors.availability ? "availability-error" : undefined}
-          className={FIELD_CLASS}
+          className={styles.input}
         />
         <FieldError id="availability-error" message={errors.availability} />
-      </div>
+      </label>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="details" className={LABEL_CLASS}>
-          Extra details <span className="font-normal text-[var(--ink-soft)]">(optional)</span>
-        </label>
+      <label htmlFor="details" className={`${styles.field} ${styles.fieldFull}`}>
+        <span className={styles.fieldHead}>
+          <span>Extra details (optional)</span>
+          <Counter id="details-count" length={values.details.trim().length} max={SKILLSWAP_LIMITS.details} />
+        </span>
         <textarea
           id="details"
           name="details"
-          rows={4}
+          rows={3}
+          dir="auto"
           value={values.details}
           onChange={(event) => update("details", event.target.value)}
-          placeholder="Your level, what a session could look like, where you'd like to meet…"
+          placeholder="Your level, what a session could look like, where you'd like to meet"
           aria-invalid={Boolean(errors.details) || undefined}
           aria-describedby={`details-count${errors.details ? " details-error" : ""}`}
-          className={`${FIELD_CLASS} resize-y`}
+          className={styles.area}
         />
-        <Counter id="details-count" length={values.details.trim().length} max={SKILLSWAP_LIMITS.details} />
         <FieldError id="details-error" message={errors.details} />
-      </div>
+      </label>
 
       {state?.error ? (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-[var(--danger)]">
+        <p role="alert" className={styles.formAlert}>
           {state.error}
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-lg bg-[var(--maroon)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
-        >
+      {discarding ? (
+        <div role="alert" className={styles.confirm}>
+          <span className={styles.confirmText}>Discard this skill swap?</span>
+          <div className={styles.buttons}>
+            <button type="button" onClick={() => setDiscarding(false)} className={`${styles.pill} ${styles.white} ${styles.btn}`}>
+              Keep editing
+            </button>
+            <button type="button" onClick={() => router.push(cancelHref)} className={`${styles.pill} ${styles.danger} ${styles.btn}`}>
+              Discard
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <div className={styles.actions}>
+        {dirty ? (
+          <button type="button" onClick={() => setDiscarding(true)} className={`${styles.pill} ${styles.soft} ${styles.btn}`}>
+            Cancel
+          </button>
+        ) : (
+          <Link href={cancelHref} className={`${styles.pill} ${styles.soft} ${styles.btn}`}>
+            Cancel
+          </Link>
+        )}
+        <button type="submit" disabled={pending} className={`${styles.pill} ${styles.primary} ${styles.btn}`}>
           {pending ? pendingLabel : submitLabel}
         </button>
-        <Link href={cancelHref} className="text-sm font-medium text-[var(--ink-soft)] hover:underline">
-          Cancel
-        </Link>
       </div>
     </form>
   );
@@ -170,6 +184,7 @@ export function SkillSwapForm({
 type SkillBoxProps = {
   id: "canTeach" | "wantsToLearn";
   label: string;
+  color: string;
   placeholder: string;
   value: string;
   max: number;
@@ -177,44 +192,52 @@ type SkillBoxProps = {
   onChange: (value: string) => void;
 };
 
-function SkillBox({ id, label, placeholder, value, max, error, onChange }: SkillBoxProps) {
+function SkillBox({ id, label, color, placeholder, value, max, error, onChange }: SkillBoxProps) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-[var(--border)] bg-white p-4 shadow-sm">
-      <label htmlFor={id} className="text-base font-semibold text-[var(--ink)]">
-        {label}
-      </label>
+    <label htmlFor={id} className={styles.field}>
+      <span className={styles.fieldHead}>
+        <span>
+          <span aria-hidden="true" className={styles.dot} style={{ background: color }} />
+          {label}
+          <span aria-hidden="true" className={styles.req}>
+            *
+          </span>
+        </span>
+        <Counter id={`${id}-count`} length={value.trim().length} max={max} />
+      </span>
       <textarea
         id={id}
         name={id}
-        rows={6}
+        rows={4}
+        dir="auto"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
+        aria-required="true"
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={`${id}-count${error ? ` ${id}-error` : ""}`}
-        className={`${FIELD_CLASS} resize-y`}
+        className={styles.area}
       />
-      <Counter id={`${id}-count`} length={value.trim().length} max={max} />
       <FieldError id={`${id}-error`} message={error} />
-    </div>
+    </label>
   );
 }
 
 function Counter({ id, length, max }: { id: string; length: number; max: number }) {
   const over = length > max;
   return (
-    <p id={id} className={`text-right text-xs tabular-nums ${over ? "font-semibold text-[var(--danger)]" : "text-[var(--ink-soft)]"}`}>
+    <span id={id} className={`${styles.count} ${over ? styles.countOver : ""}`}>
       {length}/{max}
       {over ? <span className="sr-only"> characters, too long</span> : null}
-    </p>
+    </span>
   );
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="text-sm text-[var(--danger)]">
+    <span id={id} role="alert" className={styles.error}>
       {message}
-    </p>
+    </span>
   );
 }

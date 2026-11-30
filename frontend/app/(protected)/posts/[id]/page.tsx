@@ -5,9 +5,10 @@ import { requireUser } from "@/modules/auth";
 import { PostedIn } from "@/modules/communities";
 import { MessageButton } from "@/modules/messaging";
 import { getMyProfile, getProfile } from "@/modules/profiles";
-import { SkillSwapDetails } from "@/modules/skillswap";
+import { getSkillSwapDetails, meetingMethodLabel } from "@/modules/skillswap";
 import { createClient } from "@/lib/supabase/server";
 import PostCard from "./PostCard";
+import SwapPostCard from "./SwapPostCard";
 import CommentSection, { loadComments } from "./comment-section";
 import ReportDialog from "@/modules/moderation/report-dialog";
 import styles from "./post-page.module.css";
@@ -38,9 +39,9 @@ function postedAt(iso: string) {
   });
 }
 
-function BackToHome() {
+function BackToHome({ href = "/home", label = "Back to home" }: { href?: string; label?: string }) {
   return (
-    <BackLink href="/home" aria-label="Back to home" title="Back to home" className={styles.backBubble}>
+    <BackLink href={href} aria-label={label} title={label} className={styles.backBubble}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M19 12H5M11 6l-6 6 6 6" />
@@ -90,7 +91,7 @@ export default async function PostPage({
   // Everything the page needs is read at once. The categories and the pinned
   // post are only read for the author, who is the only one who can edit or pin.
   const editable = isAuthor && post.category !== "SkillSwap";
-  const [author, countResult, myUpvoteResult, mySaveResult, comments, myProfile, categoriesResult] =
+  const [author, countResult, myUpvoteResult, mySaveResult, comments, myProfile, categoriesResult, swap] =
     await Promise.all([
       isAuthor ? null : getProfile(post.author_id),
       supabase
@@ -114,6 +115,8 @@ export default async function PostPage({
       editable
         ? supabase.from("categories").select("id, name").order("id", { ascending: true })
         : null,
+      // A SkillSwap post's details are read with everything else, not after it.
+      post.category === "SkillSwap" ? getSkillSwapDetails(post.id) : null,
     ]);
 
   const { count: upvoteCount, error: countError } = countResult;
@@ -144,6 +147,51 @@ export default async function PostPage({
     .map((category) => category.name as string)
     .filter((name) => name !== "SkillSwap");
 
+  if (swap) {
+    return (
+      <div className={styles.root} data-warm-page data-compact-page data-back-bubble>
+        <main className={styles.page}>
+          <BackToHome href="/skillswap" label="Back to SkillSwap board" />
+
+          <SwapPostCard
+            postId={post.id}
+            when={postedAt(post.created_at)}
+            editedWhen={
+              post.edited_at
+                ? new Date(post.edited_at).toLocaleString("en-US", { timeZone: TIMEZONE })
+                : null
+            }
+            author={{
+              name: authorName,
+              initial: authorName.trim().charAt(0).toUpperCase() || "C",
+              href: author ? `/profile/${author.id}` : null,
+            }}
+            isOwner={isAuthor}
+            upvotes={upvoteCount ?? 0}
+            upvoted={Boolean(myUpvote)}
+            saved={Boolean(mySave)}
+            pinned={myProfile?.pinnedPostId === post.id}
+            swap={{
+              canTeach: swap.canTeach,
+              wantsToLearn: swap.wantsToLearn,
+              meeting: meetingMethodLabel(swap.meetingMethod),
+              availability: swap.availability,
+              details: swap.details,
+            }}
+            message={
+              author ? (
+                <MessageButton studentId={author.id} studentName={author.fullName} label={`Message ${author.fullName}`} />
+              ) : null
+            }
+            report={!isAuthor ? <ReportDialog targetType="post" targetId={post.id} /> : null}
+          />
+
+          <CommentSection postId={post.id} userId={user.id} comments={comments} showCount />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.root} data-warm-page data-compact-page data-back-bubble>
       <main className={styles.page}>
@@ -169,11 +217,7 @@ export default async function PostPage({
           commentCount={comments.length}
           pinned={myProfile?.pinnedPostId === post.id}
           categories={categories}
-          details={
-            post.category === "SkillSwap" ? (
-              <SkillSwapDetails postId={post.id} body={post.body} />
-            ) : null
-          }
+          details={null}
           postedIn={<PostedIn postId={post.id} />}
           extras={
             author ? <MessageButton studentId={author.id} studentName={author.fullName} /> : null

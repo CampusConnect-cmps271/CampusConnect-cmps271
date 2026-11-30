@@ -81,3 +81,23 @@
   .card { padding: 16px; border-radius: 22px; }
   .title { font-size: 22px; }
 }
+
+/* A SkillSwap post: the two skills as tiles, then how and when. */
+.swapPair { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+.swapSkill { flex: 1 1 160px; min-width: 0; padding: 16px; border-radius: 22px; display: flex; flex-direction: column; gap: 6px; }
+.swapTeach { background: #F9E0E8; }
+.swapLearn { background: #E3EEFB; }
+.swapLabel { margin: 0; font-size: 13px; font-weight: 700; }
+.swapTeach .swapLabel { color: #7A1E36; }
+.swapLearn .swapLabel { color: #174A80; }
+.swapText { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 24px; line-height: 1.2; color: #2B1720; overflow-wrap: anywhere; white-space: pre-wrap; }
+.swapArrows { align-self: center; font-size: 20px; color: #7A1E36; }
+.swapFacts { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.swapFact { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
+.swapFact strong { font-weight: 700; }
+.swapMore { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.swapCta { min-height: 48px; background: #7A1E36; color: #FFFFFF; }
+.swapCtaRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 600px) { .swapText { font-size: 22px; } .swapArrows { display: none; } }
+.swapCard .pill { height: 44px; }
+.swapCard .swapCta { height: 48px; }

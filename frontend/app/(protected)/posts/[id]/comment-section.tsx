@@ -17,6 +17,8 @@ type CommentSectionProps = {
   postId: string;
   userId: string;
   comments: CommentRow[];
+  /** Shows the number in the heading ("Comments (3)"). */
+  showCount?: boolean;
 };
 
 export async function loadComments(postId: string) {
@@ -58,6 +60,7 @@ export default function CommentSection({
   postId,
   userId,
   comments,
+  showCount = false,
 }: CommentSectionProps) {
   const topLevel = comments.filter((comment) => !comment.parent_id);
 
@@ -74,7 +77,7 @@ export default function CommentSection({
   return (
     <section aria-labelledby="comments-heading" className={styles.comments}>
       <h2 id="comments-heading" className={styles.commentsTitle}>
-        Comments
+        Comments{showCount ? ` (${comments.length})` : ""}
       </h2>
 
       <CommentForm postId={postId} />

@@ -49,5 +49,5 @@ export {
 export type { SkillSwapCard, SkillSwapPostDetails } from "./types";
 
 export { SkillSwapCardView } from "./components/SkillSwapCardView";
-export { SkillSwapDetails } from "./components/SkillSwapDetails";
+export { BoardSearchForm } from "./components/BoardSearch";
 export { SkillSwapForm } from "./components/SkillSwapForm";
