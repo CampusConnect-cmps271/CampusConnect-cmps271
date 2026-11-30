@@ -150,7 +150,7 @@ function select(request, response, name, rows, params) {
 
 // create_post_with_images (20261130160000): a post with up to 10 images from
 // its author's folder, all or nothing, as RLS and the function check them.
-const OWN_IMAGE = (author) => new RegExp(`^${author}/([0-9a-f-]{36})\.(jpg|png|webp)$`);
+const IMAGE_NAME = /^([0-9a-f-]{36})\.(jpg|png|webp)$/;
 export function createPostWithImages(author, args) {
   const paths = args.p_paths ?? [];
   const thumbs = args.p_thumb_paths ?? [];
@@ -158,9 +158,10 @@ export function createPostWithImages(author, args) {
   if (paths.length < 1 || paths.length > 10 || thumbs.length !== paths.length) {
     return { status: 400, body: { code: "22023", message: "A post takes 1 to 10 images, each with a thumbnail" } };
   }
+  const folder = `${author}/`;
   const own = paths.every((path, i) => {
-    const id = OWN_IMAGE(author).exec(path)?.[1];
-    return id && thumbs[i].startsWith(`${author}/${id}.thumb.`);
+    const id = path.startsWith(folder) ? IMAGE_NAME.exec(path.slice(folder.length))?.[1] : undefined;
+    return Boolean(id) && thumbs[i].startsWith(`${folder}${id}.thumb.`);
   });
   if (!own) return { status: 403, body: { code: "42501", message: "new row violates row-level security policy" } };
   const post = {

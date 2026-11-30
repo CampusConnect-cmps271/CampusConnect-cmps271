@@ -38,13 +38,18 @@ export function sniffPostImageType(bytes: Uint8Array): PostImageType | null {
   return null;
 }
 
-const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const IMAGE_NAME = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/;
+const THUMB_NAME = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.thumb\.(jpg|png|webp)$/;
 
 /**
  * Whether an image and thumbnail name pair is one the server stored for this
  * student: <student>/<id>.<ext> and <student>/<id>.thumb.<ext>.
  */
-export function isOwnPostImage(studentId: string, path: string, thumbPath: string): boolean {
-  const match = new RegExp(`^${studentId}/(${UUID})\\.(jpg|png|webp)$`).exec(path);
-  return Boolean(match) && new RegExp(`^${studentId}/${match![1]}\\.thumb\\.(jpg|png|webp)$`).test(thumbPath);
+export function isOwnPostImage(studentId: string, path: unknown, thumbPath: unknown): boolean {
+  const folder = `${studentId}/`;
+  if (typeof path !== "string" || typeof thumbPath !== "string") return false;
+  if (!path.startsWith(folder) || !thumbPath.startsWith(folder)) return false;
+  const image = IMAGE_NAME.exec(path.slice(folder.length));
+  const thumbnail = THUMB_NAME.exec(thumbPath.slice(folder.length));
+  return Boolean(image && thumbnail && image[1] === thumbnail[1]);
 }
