@@ -322,24 +322,33 @@ export default function PostCard(props: PostCardProps) {
           onClick={() => void vote.toggle()}
           disabled={vote.pending}
           aria-pressed={vote.on}
+          aria-label={`Upvote ${votes}`}
+          title="Upvote"
           className={`${styles.pill} ${vote.on ? styles.pillOn : styles.pillSoft} ${styles.btn}`}
         >
           <svg {...ICON}><path d="M12 19V5M6 11l6-6 6 6" /></svg>
-          Upvote {votes}
+          <span aria-hidden="true">{votes}</span>
         </button>
-        <button type="button" onClick={focusCommentBox} className={`${styles.pill} ${styles.pillSoft} ${styles.btn}`}>
+        <button
+          type="button"
+          onClick={focusCommentBox}
+          aria-label={`Comment ${props.commentCount}`}
+          title="Comment"
+          className={`${styles.pill} ${styles.pillSoft} ${styles.btn}`}
+        >
           <svg {...ICON}><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z" /></svg>
-          Comment {props.commentCount}
+          <span aria-hidden="true">{props.commentCount}</span>
         </button>
         <button
           type="button"
           onClick={() => void save.toggle()}
           disabled={save.pending}
           aria-pressed={save.on}
+          aria-label={save.on ? "Saved" : "Save"}
+          title={save.on ? "Saved" : "Save"}
           className={`${styles.pill} ${styles.save} ${save.on ? styles.pillOn : styles.pillSoft} ${styles.btn}`}
         >
           <svg {...ICON}><path d="M6 3h12v18l-6-4-6 4z" /></svg>
-          {save.on ? "Saved" : "Save"}
         </button>
       </div>
 

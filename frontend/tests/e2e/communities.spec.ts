@@ -21,6 +21,8 @@ async function logIn(page: Page, email: string) {
 
 async function search(page: Page, text: string) {
   const form = page.getByRole("search", { name: "Communities" });
+  // Searching happens in the Find communities half of the page.
+  if (!(await form.isVisible())) await page.getByRole("link", { name: "Find communities", exact: true }).click();
   await form.getByLabel("Search communities").fill(text);
   await form.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`q=${encodeURIComponent(text).replace(/%20/g, "\\+")}`));
@@ -95,8 +97,8 @@ test("a student creates a course community; another finds it, joins and posts; t
   await test.step("a restricted word is refused, then the post goes up", async () => {
     // Write a post from /communities, choosing the community.
     await member.goto("/communities");
-    await member.getByLabel("Write a post in").selectOption({ label: "CMPS 240 study group" });
-    await member.getByRole("button", { name: "Write post" }).click();
+    await member.getByLabel("Post in").selectOption({ label: "CMPS 240 study group" });
+    await member.getByRole("button", { name: "Write a post" }).click();
     await expect(member).toHaveURL(/\/communities\/cmps-240-study-group\/new$/);
     await member.getByLabel("Title").fill("Only an idiot skips the review");
     await member.getByLabel("Category").selectOption("Academics");
@@ -214,6 +216,7 @@ test("communities work at phone width, from the header menu", async ({ page }) =
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await overflow()).toBeLessThanOrEqual(0);
 
+  await page.getByRole("link", { name: "Find communities", exact: true }).click();
   await page.getByRole("search", { name: "Communities" }).getByLabel("Topic").selectOption("housing");
   await search(page, "bliss");
   await found(page).getByRole("link", { name: "Housing near Bliss" }).click();

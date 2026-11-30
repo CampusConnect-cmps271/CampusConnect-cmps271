@@ -73,6 +73,7 @@ export {
   isDirectorySearched,
   MAX_PAGES,
   parseDirectorySearch,
+  parseMain,
   parsePages,
   parsePostFeed,
   parseSearchText,
@@ -98,4 +99,6 @@ export { JoinToPostButton } from "./components/JoinToPostButton";
 export { MembershipControls } from "./components/MembershipControls";
 export { PostedIn } from "./components/PostedIn";
 export { WritePostPicker } from "./components/WritePostPicker";
+export { FeedPost } from "./components/FeedPost";
+export { FindForm } from "./components/FindForm";
 export { formatDate, plural } from "./components/styles";

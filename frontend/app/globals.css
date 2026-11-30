@@ -1308,7 +1308,7 @@ body:has([data-plan-page]) [data-app-header] {
 
 /* The events list is a 1040px column; leave room for both bubbles beside its header pill. */
 @media (min-width: 601px) and (max-width: 1199px) {
-  body:has([data-event-page]) [data-app-header] {
+  body:has([data-event-page], [data-communities-page]) [data-app-header] {
     padding-left: 92px;
     padding-right: 92px;
   }

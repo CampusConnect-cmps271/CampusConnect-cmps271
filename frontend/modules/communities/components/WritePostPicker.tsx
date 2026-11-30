@@ -2,18 +2,18 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { FIELD_CLASS, PRIMARY_BUTTON } from "./styles";
+import styles from "../communities-page.module.css";
 
 /**
- * "Write a post in [community]": picks one of the communities the student
- * can post in and opens its post form.
+ * "Post in [community]": picks one of the communities the student can post
+ * in and opens its post form.
  */
 export function WritePostPicker({ communities }: { communities: readonly { slug: string; name: string }[] }) {
   const router = useRouter();
   const [slug, setSlug] = useState(communities[0]?.slug ?? "");
 
   if (communities.length === 0) {
-    return <p className="text-sm text-[var(--ink-soft)]">Join a community to post in it.</p>;
+    return <p className={styles.joinNote}>Join a community to post in it.</p>;
   }
 
   function open(event: FormEvent<HTMLFormElement>) {
@@ -22,21 +22,19 @@ export function WritePostPicker({ communities }: { communities: readonly { slug:
   }
 
   return (
-    <form onSubmit={open} aria-label="Write a post" className="flex flex-wrap items-end gap-2">
-      <div className="flex min-w-[min(14rem,100%)] flex-1 flex-col gap-1">
-        <label htmlFor="write-post-in" className="text-sm font-semibold text-[var(--ink)]">
-          Write a post in
-        </label>
-        <select id="write-post-in" value={slug} onChange={(event) => setSlug(event.target.value)} className={FIELD_CLASS}>
+    <form onSubmit={open} aria-label="Write a post" className={`${styles.composer} plain-form`} style={{ padding: 0 }}>
+      <label htmlFor="write-post-in" className={styles.label}>
+        Post in
+        <select id="write-post-in" value={slug} onChange={(event) => setSlug(event.target.value)} className={styles.field}>
           {communities.map((community) => (
             <option key={community.slug} value={community.slug}>
               {community.name}
             </option>
           ))}
         </select>
-      </div>
-      <button type="submit" className={PRIMARY_BUTTON}>
-        Write post
+      </label>
+      <button type="submit" className={`${styles.pill} ${styles.tall} ${styles.primary} ${styles.btn}`}>
+        Write a post
       </button>
     </form>
   );

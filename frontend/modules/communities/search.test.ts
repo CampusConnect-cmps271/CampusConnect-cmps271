@@ -6,6 +6,7 @@ import {
   isDirectorySearched,
   MAX_PAGES,
   parseDirectorySearch,
+  parseMain,
   parsePages,
   parsePostFeed,
   parseSearchText,
@@ -101,5 +102,23 @@ describe("the communities page's address", () => {
 
   it("grows the posts while keeping the switch", () => {
     expect(communitiesHref({ ...plain, posts: "all" }, { feed: 2 }, "posts")).toBe("/communities?posts=all&feed=2#posts");
+  });
+});
+
+describe("the open half of the communities page", () => {
+  const plain = { search: parseDirectorySearch({}), searched: false, posts: "following", feed: 1 } as const;
+
+  it("opens Find for ?view=find and for old search links, and My feed otherwise", () => {
+    expect(parseMain({})).toBe("feed");
+    expect(parseMain({ view: "find" })).toBe("find");
+    expect(parseMain({ q: "chess" })).toBe("find");
+    expect(parseMain({ topic: "clubs" })).toBe("find");
+    expect(parseMain({ view: "other" })).toBe("feed");
+  });
+
+  it("keeps Find in the address", () => {
+    expect(communitiesHref({ ...plain, main: "find" }, {}, "find")).toBe("/communities?view=find#find");
+    expect(communitiesHref({ ...plain, main: "find" }, { posts: "all" }, "find")).toBe("/communities?view=find&posts=all#find");
+    expect(communitiesHref(plain, {}, "posts")).toBe("/communities#posts");
   });
 });
