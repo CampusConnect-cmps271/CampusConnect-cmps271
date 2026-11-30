@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { linkSemester } from "../actions";
 import { importedOn } from "../sections";
 import type { ImportedSemester } from "../types";
-import { FIELD_CLASS, LABEL_CLASS } from "./FormBits";
+import styles from "./plan.module.css";
 
 const RESIS_URL = "https://resis.org/";
 
@@ -31,13 +31,13 @@ export function ScheduleLink({ planId, semester, semesters, suggestedName }: Sch
   const selectId = `schedule-link-${planId}`;
 
   const form = (
-    <form action={formAction} className="flex flex-wrap items-end gap-2">
+    <form action={formAction} className="plain-form flex flex-wrap items-end gap-2">
       <input type="hidden" name="planId" value={planId} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <label htmlFor={selectId} className={LABEL_CLASS}>
+        <label htmlFor={selectId} className="text-xs font-bold">
           AUB schedule for this plan
         </label>
-        <select id={selectId} name="semesterId" defaultValue={semester?.id ?? suggested?.id ?? ""} className={FIELD_CLASS}>
+        <select id={selectId} name="semesterId" defaultValue={semester?.id ?? suggested?.id ?? ""} className={styles.field}>
           {options.map((option) => (
             <option key={option.id} value={option.id}>
               {option.name} (imported {importedOn(option.synced_at)})
@@ -49,14 +49,14 @@ export function ScheduleLink({ planId, semester, semesters, suggestedName }: Sch
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md border border-[var(--maroon)] bg-[var(--maroon)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
+        className={`${styles.pill} ${styles.tall} ${styles.primary} ${styles.btn}`}
       >
         {pending ? "Saving…" : semester ? "Save" : "Link"}
       </button>
       <p
         role="status"
         aria-live="polite"
-        className={`w-full text-sm ${state?.ok ? "text-[var(--success)]" : "text-[var(--danger)]"}`}
+        className={`w-full text-sm ${state?.ok ? styles.ok : styles.bad}`}
       >
         {pending ? "" : state?.message}
       </p>
@@ -64,21 +64,21 @@ export function ScheduleLink({ planId, semester, semesters, suggestedName }: Sch
   );
 
   const source = (
-    <a href={RESIS_URL} className="underline" target="_blank" rel="noreferrer">
+    <a href={RESIS_URL} target="_blank" rel="noreferrer">
       Resis
     </a>
   );
 
   return (
-    <section aria-label="Class times from AUB's schedule" className="flex flex-col gap-1 px-1 text-xs text-[var(--ink-soft)]">
+    <section aria-label="Class times from AUB's schedule" className={styles.note}>
       {semester ? (
         <>
           <p>
-            Times from AUB&apos;s <strong className="text-[var(--ink)]">{semester.name}</strong> schedule via {source}, imported{" "}
+            Times from AUB&apos;s <strong style={{ color: "#2B1720" }}>{semester.name}</strong> schedule via {source}, imported{" "}
             {importedOn(semester.synced_at)}. Check AUB SIS before you register.
           </p>
           <details>
-            <summary className="cursor-pointer font-medium text-[var(--maroon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]">
+            <summary>
               Change schedule
             </summary>
             <div className="mt-2">{form}</div>

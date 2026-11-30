@@ -58,7 +58,7 @@ export default async function PlanPage({ params, searchParams }: PlanPageProps) 
 
   return (
     <AppShell>
-<main className="flex-1 bg-[var(--maroon-50)] px-4 py-5 sm:px-6 sm:py-6">
+<main data-warm-page data-plan-page data-back-bubble className="flex-1 px-4 pb-6 pt-3 sm:px-6">
       <PlanView
         plan={plan}
         report={report}

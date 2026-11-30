@@ -1286,3 +1286,22 @@ body:has([data-wide-page]) [data-app-header] {
     padding-left: 92px;
   }
 }
+
+/* The plan page keeps its signed-in frame (the calendar depends on it) but shows the warm page colour. */
+body:has([data-plan-page]) .app-shell {
+  background: transparent;
+}
+body:has([data-plan-page]) [data-app-header] {
+  max-width: 96rem;
+}
+@media (min-width: 1681px) {
+  body:has([data-plan-page]) [data-app-header] {
+    padding-right: 20px;
+  }
+}
+@media (min-width: 601px) and (max-width: 1680px) {
+  body:has([data-plan-page]) [data-app-header] {
+    padding-left: 92px;
+    padding-right: 92px;
+  }
+}

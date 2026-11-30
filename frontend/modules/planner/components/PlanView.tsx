@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Plus, Search, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { addCourse, deletePlan, moveCourse, removeCourse, updateSectionTimes } from "../actions";
 import { itemWindow, type CalendarEntry } from "../calendar";
@@ -13,10 +13,10 @@ import type { CourseSearchResult, ImportedSemester, Meeting, PlanDetails, Planne
 import { CalendarWeek } from "./CalendarWeek";
 import { ConflictPanel } from "./ConflictPanel";
 import { EventsSection } from "./EventsSection";
-import { PlannerButton } from "./PlannerButton";
+import { PlanPillButton } from "./PlanPillButton";
 import { ScheduleLink } from "./ScheduleLink";
 import { SectionPicker } from "./SectionPicker";
-import { PANEL, PANEL_HEADING } from "./styles";
+import styles from "./plan.module.css";
 
 type PlanViewProps = {
   plan: PlanDetails;
@@ -79,77 +79,90 @@ export function PlanView({
   const courseOptions = plan.courses.map((planned) => ({ planCourseId: planned.plan_course_id, code: planned.code }));
 
   return (
-    <div className="mx-auto grid w-full max-w-[96rem] gap-6 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)] lg:items-start">
-      <aside aria-label="Courses and events" className="flex min-w-0 flex-col gap-4">
-        <header className="flex flex-col gap-1">
-          <Link href="/planner" className="self-start text-sm font-medium text-[var(--maroon)] hover:underline">
-            ← All plans
-          </Link>
-          <h1 className="text-2xl font-bold text-[var(--ink)]">{plan.term} plan</h1>
-          <p aria-live="polite" className="text-sm text-[var(--ink)]">
-            <strong>{creditLabel(total)}</strong> · {count} {count === 1 ? "course" : "courses"}
-          </p>
-          <p className="text-xs text-[var(--ink-soft)]">
-            Classes{" "}
-            <a href={AUB_CALENDAR_SOURCE} className="underline" target="_blank" rel="noreferrer">
+    <div className={`${styles.plan} mx-auto flex w-full max-w-[96rem] flex-col gap-5`}>
+      <input type="checkbox" id="plan-delete-toggle" className={styles.toggle} aria-label="Show delete confirmation" />
+
+      <Link href="/planner" aria-label="All plans" title="All plans" className={styles.backBubble}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M19 12H5M11 6l-6 6 6 6" />
+        </svg>
+      </Link>
+
+      <div className={styles.titleRow}>
+        <div className={styles.titleBlock}>
+          <h1 className={styles.heading}>{plan.term} plan</h1>
+          <p aria-live="polite" className={styles.meta}>
+            <span>
+              <strong>{creditLabel(total)}</strong> · {count} {count === 1 ? "course" : "courses"}
+            </span>{" "}
+            · Classes{" "}
+            <a href={AUB_CALENDAR_SOURCE} target="_blank" rel="noreferrer">
               {formatTermDate(plan.starts_on)} – {formatTermDate(plan.ends_on)}
             </a>
           </p>
-        </header>
+        </div>
+        <label htmlFor="plan-delete-toggle" className={`${styles.pill} ${styles.ghostDanger} ${styles.deleteLabel}`}>
+          Delete plan
+        </label>
+      </div>
 
-        <ScheduleLink
-          planId={plan.id}
-          semester={plan.semester ?? null}
-          semesters={sectionState.semesters}
-          suggestedName={resisSemesterName(plan.term)}
-        />
+      <div role="alert" className={styles.confirm}>
+        <strong>Delete this plan? This can&apos;t be undone.</strong>
+        <div className={styles.confirmButtons}>
+          <label htmlFor="plan-delete-toggle" className={`${styles.pill} ${styles.white} ${styles.deleteLabel}`}>
+            Keep plan
+          </label>
+          <PlanPillButton action={deletePlan} fields={{ planId: plan.id }} variant="danger" label={`Delete ${plan.term} plan`}>
+            Delete
+          </PlanPillButton>
+        </div>
+      </div>
 
-        <section aria-labelledby="courses-heading" className={PANEL}>
-          <h2 id="courses-heading" className={PANEL_HEADING}>
-            Courses
-          </h2>
-          <CourseSearch plan={plan} query={query} results={results} />
-          {count === 0 ? (
-            <p className="text-sm text-[var(--ink-soft)]">No courses yet.</p>
-          ) : (
-            <ol aria-label="Courses in this plan" className="flex flex-col gap-2">
-              {plan.courses.map((planned, index) => (
-                <PlannedCourseCard
-                  key={planned.plan_course_id}
-                  planId={plan.id}
-                  planned={planned}
-                  first={index === 0}
-                  last={index === count - 1}
-                  notes={notes}
-                  semester={plan.semester ?? null}
-                  offered={sectionState.offered.get(planned.course_id) ?? null}
-                  changes={sectionState.changes.filter((change) => change.plan_course_id === planned.plan_course_id)}
-                  picker={picker?.planned.plan_course_id === planned.plan_course_id ? picker : null}
-                  done={done?.planCourseId === planned.plan_course_id ? done.what : null}
-                />
-              ))}
-            </ol>
-          )}
-        </section>
+      <div className="grid w-full gap-6 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)] lg:items-start">
+        <aside aria-label="Courses and events" className={styles.side}>
+          <ScheduleLink
+            planId={plan.id}
+            semester={plan.semester ?? null}
+            semesters={sectionState.semesters}
+            suggestedName={resisSemesterName(plan.term)}
+          />
 
-        <EventsSection events={events} conflicting={notes.conflicting} />
+          <section aria-labelledby="courses-heading" className={styles.card}>
+            <h2 id="courses-heading" className={styles.sectionHeading}>
+              Courses
+            </h2>
+            <CourseSearch plan={plan} query={query} results={results} />
+            {count === 0 ? (
+              <p className={styles.muted}>No courses yet. Search by code to add your first one.</p>
+            ) : (
+              <ol aria-label="Courses in this plan" className={styles.courses}>
+                {plan.courses.map((planned, index) => (
+                  <PlannedCourseCard
+                    key={planned.plan_course_id}
+                    planId={plan.id}
+                    planned={planned}
+                    first={index === 0}
+                    last={index === count - 1}
+                    notes={notes}
+                    semester={plan.semester ?? null}
+                    offered={sectionState.offered.get(planned.course_id) ?? null}
+                    changes={sectionState.changes.filter((change) => change.plan_course_id === planned.plan_course_id)}
+                    picker={picker?.planned.plan_course_id === planned.plan_course_id ? picker : null}
+                    done={done?.planCourseId === planned.plan_course_id ? done.what : null}
+                  />
+                ))}
+              </ol>
+            )}
+          </section>
 
-        <details className="px-1 text-sm">
-          <summary className="cursor-pointer text-[var(--ink-soft)] hover:text-[var(--danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]">
-            Delete this plan
-          </summary>
-          <div className="mt-2 flex flex-col gap-2">
-            <p className="text-[var(--ink-soft)]">Its courses and items go too; saved events stay. This can&apos;t be undone.</p>
-            <PlannerButton action={deletePlan} fields={{ planId: plan.id }} variant="danger" className="self-start">
-              Delete {plan.term} plan
-            </PlannerButton>
-          </div>
-        </details>
-      </aside>
+          <EventsSection events={events} conflicting={notes.conflicting} />
+        </aside>
 
-      <div className="flex min-w-0 flex-col gap-4">
-        <ConflictPanel plan={plan} events={events ?? []} report={report} />
-        <CalendarWeek plan={plan} {...calendar} courses={courseOptions} dateRange={itemWindow(plan)} />
+        <div className="flex min-w-0 flex-col gap-4">
+          <ConflictPanel plan={plan} events={events ?? []} report={report} />
+          <CalendarWeek plan={plan} {...calendar} courses={courseOptions} dateRange={itemWindow(plan)} />
+        </div>
       </div>
     </div>
   );
@@ -160,7 +173,7 @@ function CourseSearch({ plan, query, results }: Pick<PlanViewProps, "plan" | "qu
 
   return (
     <div className="flex flex-col gap-2">
-      <form role="search" action={`/planner/${plan.id}`} method="get" className="flex gap-2">
+      <form role="search" action={`/planner/${plan.id}`} method="get" className={`${styles.search} plain-form`}>
         <label htmlFor="planner-search" className="sr-only">
           Search the catalogue
         </label>
@@ -170,34 +183,30 @@ function CourseSearch({ plan, query, results }: Pick<PlanViewProps, "plan" | "qu
           type="search"
           defaultValue={query}
           placeholder="Add a course, e.g. CMPS 240"
-          className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-soft)] focus:border-[var(--maroon)] focus:outline-none focus:ring-2 focus:ring-[var(--maroon-200)]"
+          className={styles.field}
         />
-        <button
-          type="submit"
-          aria-label="Search"
-          className="inline-flex items-center justify-center rounded-md bg-[var(--maroon)] px-3 text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
-        >
-          <Search aria-hidden="true" className="h-4 w-4" />
+        <button type="submit" aria-label="Search" className={`${styles.pill} ${styles.tall} ${styles.primary} ${styles.btn}`}>
+          <Search aria-hidden="true" size={18} strokeWidth={1.8} />
         </button>
       </form>
 
       {query && results === null ? (
-        <p role="alert" className="text-sm text-[var(--danger)]">
+        <p role="alert" className={styles.error}>
           Course search is unavailable right now. Please try again in a moment.
         </p>
       ) : null}
 
-      {query && results?.length === 0 ? <p className="text-sm text-[var(--ink-soft)]">No courses match &ldquo;{query}&rdquo;.</p> : null}
+      {query && results?.length === 0 ? <p className={styles.muted}>No courses match &ldquo;{query}&rdquo;.</p> : null}
 
       {query && results && results.length > 0 ? (
-        <ul aria-label={`Courses matching ${query}`} className="flex max-h-80 flex-col gap-1.5 overflow-y-auto">
+        <ul aria-label={`Courses matching ${query}`} className={styles.results}>
           {results.map((course) => (
-            <li key={course.id} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] px-2.5 py-2">
-              <div className="min-w-0">
-                <p title={`${course.code} ${course.name}`} className="truncate text-sm font-semibold text-[var(--ink)]">
-                  {course.code} <span className="font-normal">{course.name}</span>
+            <li key={course.id} className={styles.result}>
+              <div className={styles.resultText}>
+                <p title={`${course.code} ${course.name}`} className={styles.resultTitle}>
+                  {course.code} <span>{course.name}</span>
                 </p>
-                <p className="text-xs text-[var(--ink-soft)]">
+                <p className={styles.resultMeta}>
                   {creditLabel(creditHundredths(course.credits))}
                   {plan.semester && course.section_count !== undefined
                     ? course.section_count === null
@@ -207,24 +216,24 @@ function CourseSearch({ plan, query, results }: Pick<PlanViewProps, "plan" | "qu
                 </p>
               </div>
               {planned.has(course.id) ? (
-                <span className="shrink-0 rounded-full bg-[var(--maroon-50)] px-2 py-1 text-xs font-medium text-[var(--maroon)]">In this plan</span>
+                <span className={styles.inPlan}>In this plan</span>
               ) : (
-                <PlannerButton
+                <PlanPillButton
                   action={addCourse}
                   fields={{ planId: plan.id, courseId: course.id }}
                   label={`Add ${course.code} to this plan`}
                   variant="primary"
                   className="shrink-0"
                 >
-                  <Plus aria-hidden="true" className="h-4 w-4" />
-                </PlannerButton>
+                  <Plus aria-hidden="true" size={18} strokeWidth={1.8} />
+                </PlanPillButton>
               )}
             </li>
           ))}
         </ul>
       ) : null}
       {query ? (
-        <Link href={`/planner/${plan.id}`} className="self-start text-xs font-medium text-[var(--maroon)] hover:underline">
+        <Link href={`/planner/${plan.id}`} className={styles.linkSmall}>
           Clear search
         </Link>
       ) : null}
@@ -244,9 +253,6 @@ function MeetingLine({ meeting, notes }: { meeting: Meeting; notes: Notes }) {
     </li>
   );
 }
-
-const SMALL_LINK =
-  "rounded-md border border-[var(--border)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--ink)] hover:border-[var(--maroon)] hover:text-[var(--maroon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
 
 function PlannedCourseCard({
   planId,
@@ -284,37 +290,33 @@ function PlannedCourseCard({
 
   return (
     <li>
-      <article
-        id={`course-${planned.plan_course_id}`}
-        aria-labelledby={headingId}
-        className="flex scroll-mt-24 flex-col gap-2 rounded-lg border border-[var(--border)] border-l-[3px] border-l-[var(--maroon)] p-2.5"
-      >
-        <div className="flex items-start gap-1">
-          <div className="min-w-0 flex-1">
-            <h3 id={headingId} className="text-sm font-semibold text-[var(--ink)]">
-              {planned.code} <span className="font-normal">{planned.name}</span>
+      <article id={`course-${planned.plan_course_id}`} aria-labelledby={headingId} className={styles.course}>
+        <div className={styles.courseTop}>
+          <div className={styles.courseName}>
+            <h3 id={headingId} className={styles.courseTitle}>
+              {planned.code} <span>{planned.name}</span>
             </h3>
-            <p className="text-xs text-[var(--ink-soft)]">{creditLabel(creditHundredths(planned.credits))}</p>
+            <p className={styles.courseCredits}>{creditLabel(creditHundredths(planned.credits))}</p>
           </div>
-          <div className="flex shrink-0 items-start">
+          <div className={styles.courseActions}>
             {first ? null : (
-              <PlannerButton action={moveCourse} fields={{ ...fields, direction: "up" }} label={`Move ${planned.code} up`} variant="icon">
-                <ChevronUp aria-hidden="true" className="h-4 w-4" />
-              </PlannerButton>
+              <PlanPillButton action={moveCourse} fields={{ ...fields, direction: "up" }} label={`Move ${planned.code} up`} variant="round">
+                <ChevronUp aria-hidden="true" size={18} strokeWidth={1.8} />
+              </PlanPillButton>
             )}
             {last ? null : (
-              <PlannerButton action={moveCourse} fields={{ ...fields, direction: "down" }} label={`Move ${planned.code} down`} variant="icon">
-                <ChevronDown aria-hidden="true" className="h-4 w-4" />
-              </PlannerButton>
+              <PlanPillButton action={moveCourse} fields={{ ...fields, direction: "down" }} label={`Move ${planned.code} down`} variant="round">
+                <ChevronDown aria-hidden="true" size={18} strokeWidth={1.8} />
+              </PlanPillButton>
             )}
-            <PlannerButton action={removeCourse} fields={fields} label={`Remove ${planned.code} from this plan`} variant="icon">
-              <X aria-hidden="true" className="h-4 w-4" />
-            </PlannerButton>
+            <PlanPillButton action={removeCourse} fields={fields} label={`Remove ${planned.code} from this plan`} variant="white">
+              Remove
+            </PlanPillButton>
           </div>
         </div>
 
         {done && sections.length > 0 ? (
-          <p role="status" className="text-xs text-[var(--success)]">
+          <p role="status" className={styles.goodText}>
             {sectionNoticeText(done, sections)}
           </p>
         ) : null}
@@ -324,16 +326,16 @@ function PlannedCourseCard({
         ))}
 
         {sections.length > 0 ? (
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-1.5">
             {sections.map((section) => {
               const meetings = planned.meetings.filter((meeting) => meeting.crn === section.crn);
               return (
-                <li key={section.crn} className="rounded-md bg-[var(--maroon-50)] px-2.5 py-1.5 text-xs text-[var(--ink)]">
-                  <p className="font-medium">
+                <li key={section.crn} className={styles.inner}>
+                  <p className="font-semibold">
                     Section {section.section} · CRN {section.crn}
                   </p>
                   {meetings.length === 0 ? (
-                    <p className="text-[var(--ink-soft)]">Times to be announced</p>
+                    <p className={styles.dim}>Times to be announced</p>
                   ) : (
                     <ul>
                       {meetings.map((meeting) => (
@@ -348,7 +350,7 @@ function PlannedCourseCard({
         ) : null}
 
         {typed.length > 0 && sections.length === 0 ? (
-          <ul className="rounded-md bg-[var(--maroon-50)] px-2.5 py-1.5 text-xs text-[var(--ink)]">
+          <ul className={styles.inner}>
             {typed.map((meeting) => (
               <MeetingLine key={meeting.id} meeting={meeting} notes={notes} />
             ))}
@@ -357,20 +359,16 @@ function PlannedCourseCard({
 
         {picker ? null : sections.length > 0 ? (
           semester ? (
-            <Link href={pickerHref} aria-label={`Change section of ${planned.code}`} className={`self-start ${SMALL_LINK}`}>
+            <Link href={pickerHref} aria-label={`Change section of ${planned.code}`} className={`${styles.miniLink} ${styles.btn}`}>
               Change section
             </Link>
           ) : null
         ) : semester && offered !== null ? (
-          <Link
-            href={pickerHref}
-            aria-label={`Choose a section of ${planned.code}`}
-            className="self-start rounded-md bg-[var(--maroon)] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
-          >
+          <Link href={pickerHref} aria-label={`Choose a section of ${planned.code}`} className={`${styles.miniLinkPrimary} ${styles.btn}`}>
             Choose a section ({sectionCountLabel(offered)})
           </Link>
         ) : typed.length === 0 ? (
-          <p className="text-xs text-[var(--ink-soft)]">{semester ? `Not in AUB's ${semester.name} schedule` : "No times yet"}</p>
+          <p className={styles.dim}>{semester ? `Not in AUB's ${semester.name} schedule` : "No times yet"}</p>
         ) : null}
 
         {picker ? (
@@ -403,13 +401,13 @@ function SectionChangeNotice({
   const crns = (planned.sections ?? []).map((section) => section.crn).join(",");
 
   return (
-    <div role="note" className="flex flex-col gap-2 rounded-md border border-[var(--danger)] bg-white px-2.5 py-2 text-xs text-[var(--ink)]">
+    <div role="note" className={styles.noteBox}>
       {change.status === "changed" ? (
         <>
           <p>
             Section {change.section}&apos;s times changed in AUB&apos;s schedule (imported {importedOn(change.imported_at)}).
           </p>
-          <PlannerButton
+          <PlanPillButton
             action={updateSectionTimes}
             fields={{ planId, planCourseId: planned.plan_course_id, crns }}
             label={`Update times of ${planned.code} from AUB's schedule`}
@@ -417,16 +415,12 @@ function SectionChangeNotice({
             className="self-start"
           >
             Update times
-          </PlannerButton>
+          </PlanPillButton>
         </>
       ) : (
         <>
           <p>Section {change.section} (CRN {change.crn}) is no longer in AUB&apos;s schedule.</p>
-          <Link
-            href={pickerHref}
-            aria-label={`Choose another section of ${planned.code}`}
-            className="self-start rounded-md bg-[var(--maroon)] px-2.5 py-1 font-semibold text-white hover:bg-[var(--maroon-dark)]"
-          >
+          <Link href={pickerHref} aria-label={`Choose another section of ${planned.code}`} className={`${styles.miniLinkPrimary} ${styles.btn}`}>
             Choose another section
           </Link>
         </>
