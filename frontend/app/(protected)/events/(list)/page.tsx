@@ -29,15 +29,17 @@ function getValue(
   return typeof value === "string" ? value : "";
 }
 
+const eventDateFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Beirut",
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
 function formatDate(value: string | null | undefined): string {
   if (!value) return "Date to be announced";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Date to be announced";
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Beirut",
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+  return eventDateFormatter.format(date);
 }
 
 function getPageNumber(value: string): number {
@@ -109,7 +111,7 @@ function EventCard({ event }: { event: EventSummary }) {
         </span>
 
         <h2 className={styles.title}>
-          <Link href={`/events/${event.id}`}>{event.title}</Link>
+          <Link prefetch={false} href={`/events/${event.id}`}>{event.title}</Link>
         </h2>
 
         <ul className={styles.facts}>
@@ -143,6 +145,7 @@ function EventCard({ event }: { event: EventSummary }) {
       </div>
 
       <Link
+        prefetch={false}
         href={`/events/${event.id}`}
         className={`${styles.open} ${styles.btn}`}
         aria-label={`View details for ${event.title}`}

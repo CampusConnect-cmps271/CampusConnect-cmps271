@@ -177,12 +177,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                       />
                     </div>
                     <h3 dir="auto" className={styles.title} style={{ fontSize: lead ? "30px" : "23px" }}>
-                      <Link href={`/posts/${post.id}`}>{post.title}</Link>
+                      <Link prefetch={false} href={`/posts/${post.id}`}>{post.title}</Link>
                     </h3>
                     <p dir="auto" className={styles.body}>{post.body}</p>
                     {post.cover_path && coverLinks.has(post.cover_path) ? (
                       // The title is the link for keyboards and screen readers; the picture is a shortcut for pointers.
-                      <Link href={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true" className={styles.cover}>
+                      <Link prefetch={false} href={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true" className={styles.cover}>
                         <Image src={coverLinks.get(post.cover_path)!} alt="" fill unoptimized sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 50vw, 100vw" style={{ objectFit: "cover" }} />
                         {post.image_count > 1 ? <span className={styles.coverCount}>+{post.image_count - 1}</span> : null}
                       </Link>

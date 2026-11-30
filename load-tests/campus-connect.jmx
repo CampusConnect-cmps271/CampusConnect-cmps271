@@ -94,7 +94,7 @@ int step=vars.getObject('step')
 int action=step&lt;5 ? (step+ctx.getThreadNum())%5 : ([0]*35+[1]*20+[2]*15+[3]*25+[4]*5)[rng.nextInt(100)]
 vars.putObject('step',step+1)
 def routes=[
- ['feed','/home?page='+ (1+rng.nextInt(3)), 'Campus Feed'],
+ ['feed','/home?page='+ (1+rng.nextInt(3)), 'id="campus-feed-title"'],
  ['post-search','/search?q=campus&amp;page='+ (1+rng.nextInt(3)), 'Search campus posts'],
  ['events','/events?includePast=false&amp;page='+ (1+rng.nextInt(2)), 'Campus Events'],
  ['courses','/courses?q='+java.net.URLEncoder.encode(props.getProperty('course_query','LT'),'UTF-8')+'&amp;page='+ (1+rng.nextInt(3)), 'Course catalogue'],

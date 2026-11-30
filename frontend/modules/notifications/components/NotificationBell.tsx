@@ -16,6 +16,7 @@ const SUMMARY_URL = "/api/notifications";
 
 /** Several changes in a burst cause one reload, not one each. */
 const RELOAD_DELAY_MS = 300;
+const RELOAD_TIMEOUT_MS = 15_000;
 
 // No display here: the phone link and the wider-screen button each set
 // their own, so exactly one of them shows. 44px, the team's minimum target.
@@ -59,27 +60,46 @@ export function NotificationBell({ userId, initialCount }: NotificationBellProps
   const requestRef = useRef(0);
   const reloadRef = useRef<() => void>(() => {});
 
-  // Re-reads the count and list; only the latest request may update them.
+  // Reuse an active reload and defer changes received while it is in flight.
   useEffect(() => {
-    async function reload() {
+    let active: AbortController | null = null;
+    let queued = false;
+    let cancelled = false;
+
+    async function reload(refreshIfBusy = false) {
+      if (cancelled) return;
+      if (active) {
+        queued ||= refreshIfBusy;
+        return;
+      }
+      const controller = new AbortController();
+      active = controller;
+      const timeout = setTimeout(() => controller.abort(), RELOAD_TIMEOUT_MS);
       const request = ++requestRef.current;
       try {
-        const response = await fetch(SUMMARY_URL, { cache: "no-store" });
+        const response = await fetch(SUMMARY_URL, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error(String(response.status));
         const summary = (await response.json()) as NotificationSummary;
-        if (request !== requestRef.current) return;
+        if (cancelled || request !== requestRef.current) return;
         setCount(summary.unreadCount);
         setItems(summary.items);
         setFailed(false);
       } catch {
-        if (request === requestRef.current) setFailed(true);
+        if (!cancelled && request === requestRef.current) setFailed(true);
+      } finally {
+        clearTimeout(timeout);
+        active = null;
+        if (queued) {
+          queued = false;
+          void reload();
+        }
       }
     }
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => void reload(), RELOAD_DELAY_MS);
+      timer = setTimeout(() => void reload(true), RELOAD_DELAY_MS);
     };
     reloadRef.current = () => void reload();
 
@@ -89,7 +109,6 @@ export function NotificationBell({ userId, initialCount }: NotificationBellProps
     // Inserts and updates only: deletes are retention and carry nothing new.
     // A fresh topic per mount, since the client reuses same-named channels.
     const supabase = createClient();
-    let cancelled = false;
     const filter = `recipient_id=eq.${userId}`;
     const channel = supabase
       .channel(`notifications:${userId}:${crypto.randomUUID()}`)
@@ -102,6 +121,7 @@ export function NotificationBell({ userId, initialCount }: NotificationBellProps
 
     return () => {
       cancelled = true;
+      active?.abort();
       clearTimeout(timer);
       window.removeEventListener("focus", schedule);
       window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, schedule);

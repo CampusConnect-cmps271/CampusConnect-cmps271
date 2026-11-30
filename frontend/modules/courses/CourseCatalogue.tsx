@@ -151,7 +151,7 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
               <p className={styles.metaMore}><strong>Instructors:</strong> {course.instructors?.join(", ") || "Not listed"}</p>
               <p className={styles.metaMore}><strong>Attributes:</strong> {course.attributes?.join(", ") || "Not listed"}</p>
             </>}
-            <Link href={courseUrl(course.code, { ...filters, page })} className={styles.view}
+            <Link prefetch={false} href={courseUrl(course.code, { ...filters, page })} className={styles.view}
               aria-label={`View course ${course.code}`}>View course →</Link>
           </div>
           {locked
