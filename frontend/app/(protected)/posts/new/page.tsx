@@ -33,9 +33,6 @@ export default async function NewPostPage({ searchParams }: { searchParams: Prom
 
         <div className={styles.intro}>
           <h1 className={styles.heading}>Create a post</h1>
-          <p className={styles.lead}>
-            Share a question, announcement, or update with your campus community.
-          </p>
         </div>
 
         <div className={styles.wrap}>

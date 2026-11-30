@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { Send } from "lucide-react";
 import { createPost } from "@/modules/posts/actions";
 import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts/category-tones";
 import styles from "./new-post.module.css";
@@ -176,7 +177,7 @@ export default function PostForm({
         )}
 
         <div className={styles.footer}>
-          <span role="status" className={styles.status}>
+          <span role="status" className={`${styles.status} sr-only`}>
             {missing.length > 0 ? `Still needed: ${missing.join(", ")}` : "Ready to publish"}
           </span>
           <button
@@ -190,9 +191,11 @@ export default function PostForm({
           <button
             type="submit"
             disabled={blocked}
+            aria-label={loading ? "Publishing…" : "Publish post"}
+            title="Publish post"
             className={`${styles.action} ${blocked ? styles.sendOff : styles.send} ${styles.btn}`}
           >
-            {loading ? "Publishing…" : "Publish post"}
+            <Send size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
         </div>
       </fieldset>
