@@ -18,6 +18,7 @@ const migrationFiles = [
   "20261011170000_create_post_upvotes.sql",
   "20261012100000_create_post_comments.sql",
   "20261018123712_sprint2_moderation.sql",
+  "20261130100000_post_upvotes_grants.sql",
 ];
 
 const migrations = await Promise.all(
@@ -100,17 +101,22 @@ describe("SCRUM-308 cross-student boundaries", () => {
       assert.deepEqual(rows.map((row) => row.user_id), [alice]);
     });
 
-    it("shows signed-out visitors no votes and takes none from them", async () => {
-      // The table keeps Supabase's default anon grants (its migration never
-      // revokes them: docs/TEST_REPORT.md, Defects found), so it is RLS, which
-      // has no anon policy, that keeps them out.
+    it("gives signed-out visitors no access at all", async () => {
       await db.exec("set role anon;");
       try {
-        assert.deepEqual((await db.query("select * from public.post_upvotes")).rows, []);
+        await assert.rejects(db.query("select * from public.post_upvotes"), isCode("42501"));
         await assert.rejects(db.query("insert into public.post_upvotes (post_id, user_id) values ($1, $2)", [post, alice]), isCode("42501"));
+        await assert.rejects(db.query("delete from public.post_upvotes"), isCode("42501"));
       } finally {
         await db.exec("reset role;");
       }
+    });
+
+    it("lets students select, insert and delete votes, nothing more", async () => {
+      await as(db, alice, async () => {
+        await assert.rejects(db.query("update public.post_upvotes set user_id = $1", [alice]), isCode("42501"));
+        await assert.rejects(db.query("truncate public.post_upvotes"), isCode("42501"));
+      });
     });
   });
 

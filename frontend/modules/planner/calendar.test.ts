@@ -93,7 +93,7 @@ describe("weekEntries", () => {
   };
   // Wed 17 Feb 2027, 13:00-15:00 Beirut: after FIX 203 ends at 12:45.
   const events: PlannerEvent[] = [
-    { id: "e-fair", title: "Career fair", starts_at: "2027-02-17T11:00:00Z", ends_at: "2027-02-17T13:00:00Z", location: "West Hall", going: true },
+    { id: "e-fair", title: "Career fair", starts_at: "2027-02-17T11:00:00Z", ends_at: "2027-02-17T13:00:00Z", location: "West Hall", going: true, cancelled: false },
   ];
   const input = { ...plan, events };
   const days = weekEntries({ plan, events, slots: calendarSlots(input), report: detectConflicts(input), monday: "2027-02-15" });

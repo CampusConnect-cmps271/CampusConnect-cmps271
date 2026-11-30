@@ -11,8 +11,8 @@ It lists tests; it is not a coverage measure. Coverage percentages are SCRUM-316
 | Auth context (playwright.auth-context.config.ts) | 1 | 11 | 11 | `npx playwright test --config playwright.auth-context.config.ts` |
 | Performance (playwright.performance.config.ts) | 2 | 4 | 4 | `npx playwright test --config playwright.performance.config.ts` |
 | Live smoke (playwright.smoke.config.ts, not in CI) | 1 | 3 | 3 | `npm run test:smoke` |
-| Database and integration (node:test, PGlite with the real migrations) | 50 | 687 | 687 | `npm run test:db` |
-| Unit and API (Vitest; `vitest list` counts an `it.each` table once, a run counts each case) | 124 | 1088 | 1440 | `npm run test:unit` |
+| Database and integration (node:test, PGlite with the real migrations) | 51 | 692 | 692 | `npm run test:db` |
+| Unit and API (Vitest; `vitest list` counts an `it.each` table once, a run counts each case) | 124 | 1089 | 1443 | `npm run test:unit` |
 
 Tests tagged `@critical` (run by `npm run test:regression`): 62.
 
@@ -175,10 +175,10 @@ Tests tagged `@critical` (run by `npm run test:regression`): 62.
 ### events.spec.ts
 
 - a student pages through events, saves one with a reminder, changes it, and it joins the calendar once they're going `@critical` `@desktop`
-- an event cancelled after a student saved it leaves their list and calendar, and its old link is not found
+- an event cancelled after a student saved it stays in their list and calendar, marked cancelled
 - an unknown event is not found, and signed-out visitors are sent to log in
 - on a 360px phone the events list and an event's reminder settings fit `@critical`
-- unknown event, plan and club links answer a real 404 (known defect: they answer 200)
+- unknown event, plan and club links answer a real 404
 
 ### landing-navigation.spec.ts
 
@@ -271,7 +271,7 @@ Tests tagged `@critical` (run by `npm run test:regression`): 62.
 
 - a student edits and deletes their post, and its old link is then not found `@critical`
 - a post deleted in one tab can't be saved from an edit form left open in another
-- of two tabs editing one post, the later save is told the post changed (known defect: it overwrites)
+- of two tabs editing one post, the later save is told the post changed
 
 ### post-search.spec.ts
 
@@ -749,7 +749,8 @@ Tests tagged `@critical` (run by `npm run test:regression`): 62.
 - lets a student upvote as themselves, and everyone count it
 - never lets a student vote as someone else
 - never lets a student take away someone else's vote
-- shows signed-out visitors no votes and takes none from them
+- gives signed-out visitors no access at all
+- lets students select, insert and delete votes, nothing more
 - are read by administrators only: not by other students, nor by the suspended student
 - can't be written directly by a student, or lifted by one
 - tell the suspended student only about their own suspension
@@ -1201,6 +1202,13 @@ Tests tagged `@critical` (run by `npm run test:regression`): 62.
 - does not expose administrator functions to anonymous users
 - can be applied again without losing roles or permissions
 
+### tests/db/saved-cancelled-events.test.mjs
+
+- stay readable to the student who saved them, marked cancelled
+- stay readable through the saved list's join
+- stay hidden from students who didn't save them
+- are hidden again once the student removes them from their saved events
+
 ### tests/db/saved-posts.test.mjs
 
 - lets a student save a published post
@@ -1266,7 +1274,7 @@ Tests tagged `@critical` (run by `npm run test:regression`): 62.
 
 | File | Tests | Projects |
 |---|---:|---|
-| lib/campus-time.test.ts | 5 | planner TZ=Asia/Beirut, planner TZ=UTC, unit |
+| lib/campus-time.test.ts | 6 | planner TZ=Asia/Beirut, planner TZ=UTC, unit |
 | lib/supabase/auth-client.test.ts | 2 | unit |
 | lib/supabase/proxy.test.ts | 2 | unit |
 | modules/auth/actions.test.ts | 11 | unit |

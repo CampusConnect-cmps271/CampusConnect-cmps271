@@ -115,6 +115,8 @@ export type PlannerEvent = {
   ends_at: string;
   location: string;
   going: boolean;
+  /** Cancelled by its organizer after the student saved it (SCRUM-308). */
+  cancelled: boolean;
 };
 
 export type PlanSummary = {

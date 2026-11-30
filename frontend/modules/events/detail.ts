@@ -92,8 +92,9 @@ export async function getEventDetail(
   }
 
   // Published events are visible to signed-in students.
-  // Private drafts and cancelled events are visible
-  // only to their organizer through this lookup.
+  // Cancelled events are visible to their organizer and,
+  // through RLS, to students who saved them (SCRUM-308).
+  // Private drafts are visible only to their organizer.
   //
   // The database RLS policies provide an additional
   // authorization boundary.
@@ -121,7 +122,7 @@ export async function getEventDetail(
     )
     .eq("id", eventId)
     .or(
-      `status.eq.published,organizer_id.eq.${user.id}`,
+      `status.in.(published,cancelled),organizer_id.eq.${user.id}`,
     )
     .maybeSingle();
 
@@ -153,7 +154,7 @@ export async function getEventDetail(
 
   const isOwner = event.organizer_id === user.id;
 
-  if (event.status !== "published" && !isOwner) {
+  if (event.status === "draft" && !isOwner) {
     return {
       success: false,
       reason: "not_found",

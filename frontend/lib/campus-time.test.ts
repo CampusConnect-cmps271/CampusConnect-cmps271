@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campusDay, campusDaysAgo, formatClock, formatDayLabel, formatListTime, formatWhen } from "./campus-time";
+import { campusDay, campusDaysAgo, formatCampusDate, formatCampusDateTime, formatClock, formatDayLabel, formatListTime, formatWhen } from "./campus-time";
 
 // Runs under the machine's zone, TZ=UTC and TZ=Asia/Beirut (vitest.config.mts):
 // the text must be Beirut's whichever zone the server or browser is in.
@@ -41,5 +41,12 @@ describe("campus time", () => {
     expect(formatDayLabel("2026-11-28T05:00:00Z", now)).toBe("Yesterday");
     expect(formatDayLabel("2026-11-02T10:00:00Z", now)).toBe("Mon 2 Nov");
     expect(formatDayLabel("2025-12-30T10:00:00Z", now)).toBe("30 Dec 2025");
+  });
+
+  it("gives full Beirut dates and times for records (SCRUM-308)", () => {
+    // 23:30 UTC on 28 Nov is 01:30 on 29 Nov in Beirut; summer time is UTC+3.
+    expect(formatCampusDate("2026-11-28T23:30:00Z")).toBe("29 Nov 2026");
+    expect(formatCampusDateTime("2026-11-28T23:30:00Z")).toBe("29 Nov 2026, 01:30");
+    expect(formatCampusDateTime("2026-07-01T09:00:00Z")).toBe("1 Jul 2026, 12:00");
   });
 });

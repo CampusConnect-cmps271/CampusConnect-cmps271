@@ -52,7 +52,7 @@ type SummaryRow = Omit<PlanRow, "plan_courses"> & { plan_courses: { course_id: s
 
 type SavedEventRow = {
   event_id: string;
-  events: { id: string; title: string; starts_at: string; ends_at: string; location: string } | null;
+  events: { id: string; title: string; starts_at: string; ends_at: string; location: string; status: string } | null;
   // One-to-one with saved_events, so PostgREST embeds an object or null; a list is tolerated too.
   going_events: { event_id: string } | { event_id: string }[] | null;
 };
@@ -284,7 +284,8 @@ export async function readCourseSections(semesterId: string, courseId: string, u
 }
 
 /**
- * The student's saved, published events that touch the plan's calendar:
+ * The student's saved events that touch the plan's calendar, published or
+ * cancelled since they saved them (shown as cancelled, SCRUM-308):
  * the dates its own items may use, a day wider either side for Beirut's
  * offset. Earliest first. Null when they couldn't be read.
  */
@@ -294,8 +295,8 @@ export async function listSavedEventsNear(plan: PlanDetails): Promise<PlannerEve
 
   const { data, error } = await supabase
     .from("saved_events")
-    .select("event_id, events!inner(id, title, starts_at, ends_at, location), going_events(event_id)")
-    .eq("events.status", "published")
+    .select("event_id, events!inner(id, title, starts_at, ends_at, location, status), going_events(event_id)")
+    .in("events.status", ["published", "cancelled"])
     .lt("events.starts_at", `${addDays(window.last, 2)}T00:00:00Z`)
     .gt("events.ends_at", `${addDays(window.first, -1)}T00:00:00Z`)
     .returns<SavedEventRow[]>();
@@ -309,8 +310,8 @@ export async function listSavedEventsNear(plan: PlanDetails): Promise<PlannerEve
     .flatMap((row) => {
       if (!row.events) return [];
       const going = Array.isArray(row.going_events) ? row.going_events.length > 0 : Boolean(row.going_events);
-      const { id, title, starts_at, ends_at, location } = row.events;
-      return [{ id, title, starts_at, ends_at, location, going }];
+      const { id, title, starts_at, ends_at, location, status } = row.events;
+      return [{ id, title, starts_at, ends_at, location, going, cancelled: status === "cancelled" }];
     })
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 }
@@ -406,7 +407,8 @@ export async function getEventPlannerState(eventId: string): Promise<{ saved: bo
  * matches the saved data. Logs counts only.
  */
 export function checkPlanConflicts(plan: PlanDetails, events: readonly PlannerEvent[] = []): ConflictReport {
-  const going = events.filter((event) => event.going);
+  // A cancelled event can't clash with anything.
+  const going = events.filter((event) => event.going && !event.cancelled);
   const report = detectConflicts({ ...plan, events: going });
   log.info(
     "planner.conflicts.checked",

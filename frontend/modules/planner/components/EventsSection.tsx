@@ -1,4 +1,4 @@
-import { Bookmark, CalendarHeart, TriangleAlert } from "lucide-react";
+import { Ban, Bookmark, CalendarHeart, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { markGoing, unmarkGoing } from "../actions";
 import { formatEventWhen } from "../calendar";
@@ -46,7 +46,7 @@ export function EventsSection({ events, conflicting }: EventsSectionProps) {
         <ul className="flex flex-col gap-1.5">
           {events.map((event) => {
             const conflict = conflicting.has(event.id);
-            const Badge = event.going ? CalendarHeart : Bookmark;
+            const Badge = event.cancelled ? Ban : event.going ? CalendarHeart : Bookmark;
             return (
               <li
                 key={event.id}
@@ -60,16 +60,19 @@ export function EventsSection({ events, conflicting }: EventsSectionProps) {
                 }`}
               >
                 <div className="min-w-0 flex-1 text-xs text-[var(--ink)]">
-                  <Link href={`/events/${event.id}`} className="text-sm font-semibold text-[var(--ink)] hover:text-[var(--maroon)] hover:underline">
+                  <Link
+                    href={`/events/${event.id}`}
+                    className={`text-sm font-semibold text-[var(--ink)] hover:text-[var(--maroon)] hover:underline ${event.cancelled ? "line-through" : ""}`}
+                  >
                     {event.title}
                   </Link>
                   <p className="text-[var(--ink-soft)]">
                     <time dateTime={event.starts_at}>{formatEventWhen(event)}</time> · {event.location}
                   </p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 font-semibold">
-                    <span className="inline-flex items-center gap-1">
+                    <span className={`inline-flex items-center gap-1 ${event.cancelled ? "text-[var(--danger)]" : ""}`}>
                       <Badge aria-hidden="true" className="h-3.5 w-3.5" />
-                      {event.going ? "Going: on your calendar" : "Saved: not on your calendar"}
+                      {event.cancelled ? "Cancelled" : event.going ? "Going: on your calendar" : "Saved: not on your calendar"}
                     </span>
                     {conflict ? (
                       <span className="inline-flex items-center gap-1 text-[var(--danger)]">
@@ -89,7 +92,7 @@ export function EventsSection({ events, conflicting }: EventsSectionProps) {
                   >
                     Not going
                   </PlannerButton>
-                ) : (
+                ) : event.cancelled ? null : (
                   <PlannerButton
                     action={markGoing}
                     fields={{ eventId: event.id }}

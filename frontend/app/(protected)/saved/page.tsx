@@ -6,6 +6,7 @@ import { MessageButton } from "@/modules/messaging";
 import { getDisplayNames } from "@/modules/profiles";
 import SaveButton from "../posts/[id]/save-button";
 import { createClient } from "@/lib/supabase/server";
+import { formatCampusDate } from "@/lib/campus-time";
 import { log } from "@/modules/logging";
 
 export const metadata: Metadata = {
@@ -145,7 +146,7 @@ export default async function SavedPage() {
                 </span>
 
                 <time dateTime={post.created_at} className="text-xs text-[var(--ink-soft)]">
-                  {new Date(post.created_at).toLocaleDateString()}
+                  {formatCampusDate(post.created_at)}
                 </time>
               </div>
 

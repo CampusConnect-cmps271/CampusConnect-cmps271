@@ -114,7 +114,7 @@ test("a student pages through events, saves one with a reminder, changes it, and
   });
 });
 
-test("an event cancelled after a student saved it leaves their list and calendar, and its old link is not found", async ({ page, request }) => {
+test("an event cancelled after a student saved it stays in their list and calendar, marked cancelled", async ({ page, request }) => {
   const concert = await fixture(request, "Concert in the Green Oval");
   await logIn(page, omar.email);
   await page.goto(`/events/${concert.id}`);
@@ -126,15 +126,24 @@ test("an event cancelled after a student saved it leaves their list and calendar
   // The organizer cancels it.
   await request.post(`${MOCK}/test/events/cancel?id=${concert.id}`);
 
-  // RLS hides a cancelled event from students, so its page is "not found". (Its HTTP
-  // status is 200, not 404: see the known-defect test at the end of this file.)
+  // Its page still opens for the student who saved it, says it was cancelled,
+  // and offers only to take it off the calendar or remove it.
   await page.goto(`/events/${concert.id}`);
-  await expect(page.getByRole("heading", { name: "This page could not be found." })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Event Cancelled" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("It's still on your calendar, marked cancelled.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Update Reminder Preferences" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Unsave Event" })).toBeVisible();
+
+  // It leaves the public list, but stays in the student's saved list and calendar.
   await page.goto("/events");
   await expect(page.getByRole("link", { name: `View details for ${concert.title}` })).toHaveCount(0);
+  await page.goto("/saved");
+  const savedEvents = page.getByRole("region", { name: "Saved events" });
+  await expect(savedEvents.getByRole("link", { name: concert.title })).toBeVisible({ timeout: 20_000 });
+  await expect(savedEvents.getByText("Cancelled", { exact: true })).toBeVisible();
   await page.goto(`/calendar?week=${beirutMonday(concert.starts_at)}`);
   await expect(page.getByRole("heading", { level: 1, name: "Your calendar" })).toBeVisible();
-  await expect(page.getByRole("link", { name: new RegExp(`^${concert.title}[ ,]`) })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: new RegExp(`^${concert.title} \\(cancelled\\)`) }).first()).toBeVisible();
 });
 
 test("an unknown event is not found, and signed-out visitors are sent to log in", async ({ page }) => {
@@ -165,17 +174,19 @@ test("on a 360px phone the events list and an event's reminder settings fit", { 
   await fits();
 });
 
-// Known defect (docs/TEST_REPORT.md, "Defects found"): a loading screen above these
-// pages' notFound() makes Next answer 200 once streaming starts, so an unknown
-// event, plan or club shows "not found" with a 200 status. Marked as failing on
-// purpose: when it is fixed this test passes, Playwright reports that, and the
-// mark should go. Messages, posts and SkillSwap already answer a real 404.
-test("unknown event, plan and club links answer a real 404 (known defect: they answer 200)", async ({ page }) => {
-  test.fail();
+// A loading screen above a page's notFound() would make Next answer 200 once
+// streaming starts, so these checks sit above the loading screens (SCRUM-308).
+test("unknown event, plan and club links answer a real 404", async ({ page }) => {
+  const unknown = "00000000-0000-4000-a000-000000000999";
+  const paths = [
+    `/events/${unknown}`,
+    `/events/${unknown}/edit`,
+    `/planner/${unknown}`,
+    "/clubs/no-such-club",
+    `/clubs/no-such-club/announcements/${unknown}`,
+  ];
   await logIn(page, lina.email);
   const statuses = [];
-  for (const path of ["/events/00000000-0000-4000-a000-000000000999", "/planner/00000000-0000-4000-a000-000000000999", "/clubs/no-such-club"]) {
-    statuses.push((await page.goto(path))?.status());
-  }
-  expect(statuses).toEqual([404, 404, 404]);
+  for (const path of paths) statuses.push((await page.goto(path))?.status());
+  expect(statuses).toEqual(paths.map(() => 404));
 });

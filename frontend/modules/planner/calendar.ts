@@ -208,7 +208,7 @@ export function weekEntries({
     days[dates.indexOf(slot.date)].push({
       key: `${key}:${slot.date}:${slot.start_minute}`,
       kind: entry.kind === "class" ? "class" : entry.kind === "item" ? "item" : "event",
-      label: entry.title,
+      label: entry.cancelled ? `${entry.title} (cancelled)` : entry.title,
       detail: entry.kind === "item" ? entry.course_code : undefined,
       href: `#${entry.anchor}`,
       date: slot.date,

@@ -1,3 +1,4 @@
+import { formatCampusDate } from "@/lib/campus-time";
 import { ReportDialog } from "@/modules/moderation";
 import { RATING_LABELS } from "./schema";
 import type { CourseReview } from "./types";
@@ -18,7 +19,7 @@ export function ReviewList({
         <div className={styles.reviewHeader}>
           <div>
             <h4>{review.student_id === currentUserId ? "Your review" : "CampusConnect student"}</h4>
-            <p>{review.semester_taken} · {new Date(review.created_at).toLocaleDateString()}</p>
+            <p>{review.semester_taken} · {formatCampusDate(review.created_at)}</p>
           </div>
           {review.student_id !== currentUserId ? <ReportDialog targetType="review" targetId={review.id} /> : null}
         </div>
