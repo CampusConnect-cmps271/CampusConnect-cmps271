@@ -15,7 +15,7 @@ test("all filters apply before pagination and survive refresh and course navigat
   await page.goto("/courses");
   await page.getByLabel("Course name or code").fill("CMPS");
   await page.getByLabel("Department", { exact: true }).selectOption("Computer Science");
-  await page.getByText("More filters", { exact: true }).click();
+  await page.getByText("Advanced", { exact: true }).click();
   for (const [label, value] of bounds.map((label, index) => [label, ["3", "3", "3", "3", "2", "2"][index]])) {
     await page.getByLabel(label, { exact: true }).fill(value);
   }

@@ -20,7 +20,6 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
       </Link>
       <div className={styles.intro}>
         <h1 className={styles.heading}>Course catalogue</h1>
-        <p className={styles.lead}>Find your next course. Browse AUB departments or search by course name or code.</p>
       </div>
       <CourseCatalogue filters={filters} />
     </main>

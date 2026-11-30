@@ -58,7 +58,7 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
   return <>
     <CourseFilterForm key={coursesUrl(filters)} className={styles.form}>
       <input type="checkbox" id="course-more-filters" className={styles.toggle}
-        defaultChecked={activeRanges > 0} aria-label="Show more filters" />
+        defaultChecked={activeRanges > 0} aria-label="Show advanced filters" />
       {filters.compare?.map((code) => <input key={code} type="hidden" name="compare" value={code} />)}
       <div className={styles.row}>
         <input id="course-search" name="q" type="search" dir="auto" maxLength={120} aria-label="Course name or code"
@@ -84,8 +84,7 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
           </select>
         </label>
         <label htmlFor="course-more-filters" className={`${styles.pill} ${styles.soft} ${styles.moreButton}`}>
-          <span className={styles.more}>More filters{activeRanges > 0 ? ` (${activeRanges})` : ""}</span>
-          <span className={styles.fewer}>Fewer filters{activeRanges > 0 ? ` (${activeRanges})` : ""}</span>
+          Advanced{activeRanges > 0 ? ` (${activeRanges})` : ""}
         </label>
       </div>
       <div className={styles.panel}>
@@ -102,7 +101,6 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
             </div>
           </fieldset>)}
         </div>
-        <p className={styles.hint}>Leave a box empty for any value. Difficulty and workload only include courses with at least {MIN_RATING_REVIEWS} reviews.</p>
       </div>
     </CourseFilterForm>
 
@@ -174,7 +172,7 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
     </nav>}
 
     <p className={styles.foot}>Semester offerings, instructors and attributes are provided by <a href="https://resis.org/" target="_blank" rel="noreferrer">Resis</a>.
-      {filters.semester ? " Choose View course for section details and semester-specific registration rules. Saved offerings may change; verify registration details in AUB SIS." : " Select a semester to see courses offered that term."}</p>
+      {filters.semester && " Choose View course for section details and semester-specific registration rules. Saved offerings may change; verify registration details in AUB SIS."}</p>
 
     {compare.length > 0 && <section className={styles.bar} aria-label="Course comparison selection">
       <div className={styles.barText}>
