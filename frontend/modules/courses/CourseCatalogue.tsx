@@ -130,7 +130,6 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
                   <span className={styles.expandedLabel}>Hide description ↑</span>
                 </span>
               </summary>
-              <p className={styles.fullDescription}>{course.description || "No course description supplied yet."}</p>
             </details>
             <RatingSummary courseCode={course.code} summary={ratings.get(course.id)} compact />
             {filters.semester && <div className={styles.offeringMetadata}>
