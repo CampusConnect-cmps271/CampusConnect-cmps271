@@ -1244,3 +1244,15 @@ body:has([data-narrow-page]) [data-app-header] {
 body:has([data-hide-new-post]) [data-new-post] {
   display: none;
 }
+
+/* Room for the back bubble at the far left of the header pill, as for the menu bubble at the right. */
+@media (min-width: 601px) and (max-width: 904px) {
+  body:has([data-back-bubble]) [data-app-header] {
+    padding-left: 92px;
+  }
+}
+@media (max-width: 600px) {
+  body:has([data-back-bubble]) [data-app-header] {
+    padding-left: 78px;
+  }
+}

@@ -8,9 +8,10 @@
 .btn:disabled { cursor: default; }
 .btn:disabled:hover { transform: none; }
 
-.back { align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; color: #7A1E36; }
-.back:hover { color: #541225; }
-.back:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+/* A round bubble at the far left, level with the header pill, like the menu bubble at the far right. */
+.backBubble { position: fixed; left: 20px; top: 20px; z-index: 30; display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 50%; background: #FFFFFF; color: #2B1720; box-shadow: 0 10px 30px -18px rgba(74,20,38,.35); text-decoration: none; transition: transform .18s ease; }
+.backBubble:hover { transform: translateY(-2px); }
+.backBubble:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
 
 .intro { display: flex; flex-direction: column; gap: 8px; }
 .heading { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 36px; line-height: 1.15; }
@@ -58,7 +59,6 @@
 /* Short windows (laptops, browser zoom): tighten the vertical spacing so the whole form fits. */
 @media (max-height: 860px) {
   .page { padding-top: 12px; padding-bottom: 24px; gap: 12px; }
-  .back { min-height: 36px; }
   .heading { font-size: 28px; }
   .lead { font-size: 14px; }
   .card { padding: 22px 28px; }
@@ -73,6 +73,7 @@
 }
 
 @media (max-width: 600px) {
+  .backBubble { left: 14px; top: 12px; width: 56px; height: 56px; }
   .page { padding: 20px 14px 32px; gap: 20px; }
   .card { padding: 20px; border-radius: 24px; }
   .heading { font-size: 28px; }
