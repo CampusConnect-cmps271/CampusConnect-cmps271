@@ -1239,3 +1239,8 @@ body:has([data-narrow-page]) [data-app-header] {
     padding-right: 20px;
   }
 }
+
+/* The create-a-post page does not offer "New post" in its own header. */
+body:has([data-hide-new-post]) [data-new-post] {
+  display: none;
+}

@@ -74,8 +74,8 @@ test("no-match searches offer a safely prefilled question without submitting a p
   expect(new URL(href!, "http://localhost").searchParams.get("title")).toBe(question);
   await ask.click();
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue(question);
-  await expect(page.getByLabel("Content", { exact: true })).toHaveValue("");
-  await expect(page.getByLabel("Category", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Details", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("button", { name: "General", exact: true })).toHaveAttribute("aria-pressed", "false");
   await expect(page).toHaveURL(/\/posts\/new\?/);
   await page.goto("/posts/new");
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("");
@@ -93,12 +93,12 @@ test("a prefilled question waits for hydration before accepting edits", async ({
     await page.goto("/posts/new?title=Original+question", { waitUntil: "commit" });
     await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Original question");
     await expect(page.getByLabel("Title", { exact: true })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Create post", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Publish post", exact: true })).toBeDisabled();
   } finally { release(); }
   await expect(page.getByLabel("Title", { exact: true })).toBeEnabled();
   await page.unroute("**/_next/static/**/*.js");
   await page.getByLabel("Title", { exact: true }).fill("Replacement question");
-  await page.getByLabel("Content", { exact: true }).fill("A draft only, without publishing.");
+  await page.getByLabel("Details", { exact: true }).fill("A draft only, without publishing.");
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Replacement question");
   await expect(page).toHaveURL(/\/posts\/new\?/);
 });

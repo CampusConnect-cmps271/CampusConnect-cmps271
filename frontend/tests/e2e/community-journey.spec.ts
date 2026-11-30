@@ -13,9 +13,9 @@ async function logIn(page: Page) {
 async function createPost(page: Page, title: string, body: string) {
   await page.goto("/posts/new");
   await page.getByLabel("Title").fill(title);
-  await page.getByLabel("Category").selectOption("General");
-  await page.getByLabel("Content").fill(body);
-  await page.getByRole("button", { name: "Create post" }).click();
+  await page.getByRole("button", { name: "General", exact: true }).click();
+  await page.getByLabel("Details").fill(body);
+  await page.getByRole("button", { name: "Publish post" }).click();
   // The first visit to a post page compiles it in dev, which can outlast 5s.
   await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 20_000 });
@@ -52,17 +52,18 @@ test.describe("student journey", () => {
     const card = page.getByRole("article").filter({ hasText: title });
     await expect(card).toBeVisible();
     await expect(card).toContainText("General");
-    await expect(card).toContainText("0 upvotes");
+    await expect(card.getByRole("button", { name: /, 0 votes$/ })).toBeVisible();
   });
 
   test("a post cannot be created without a title or category", async ({ page }) => {
     await page.goto("/posts/new");
-    await page.getByRole("button", { name: "Create post" }).click();
-    await expect(page.locator("main").getByRole("alert")).toHaveText("Please enter a title.");
+    const publish = page.getByRole("button", { name: "Publish post" });
+    await expect(publish).toBeDisabled();
+    await expect(page.getByRole("status")).toHaveText("Still needed: a category, a title, details");
     await page.getByLabel("Title").fill("No category");
-    await page.getByLabel("Content").fill("Body");
-    await page.getByRole("button", { name: "Create post" }).click();
-    await expect(page.locator("main").getByRole("alert")).toHaveText("Please select a category.");
+    await page.getByLabel("Details").fill("Body");
+    await expect(page.getByRole("status")).toHaveText("Still needed: a category");
+    await expect(publish).toBeDisabled();
     await expect(page).toHaveURL(/\/posts\/new$/);
   });
 

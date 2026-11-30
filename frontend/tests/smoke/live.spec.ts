@@ -43,9 +43,9 @@ test("the demo student reads the feed, posts, deletes the post and logs out", as
   const title = `Smoke test ${new Date().toISOString()}`;
   await page.getByRole("link", { name: "New post" }).click();
   await page.getByLabel("Title").fill(title);
-  await page.getByLabel("Category").selectOption("General");
-  await page.getByLabel("Content").fill("Automated smoke test of the live site. This post deletes itself.");
-  await page.getByRole("button", { name: "Create post" }).click();
+  await page.getByRole("button", { name: "General", exact: true }).click();
+  await page.getByLabel("Details").fill("Automated smoke test of the live site. This post deletes itself.");
+  await page.getByRole("button", { name: "Publish post" }).click();
 
   await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();

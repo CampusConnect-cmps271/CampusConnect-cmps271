@@ -108,6 +108,7 @@ export function NavLinks({ messagesBadge, notifications, logout }: NavLinksProps
       {notifications}
       <Link
         href="/posts/new"
+        data-new-post
         aria-label="New post"
         className={`${PILL_FOCUS} flex h-11 items-center gap-2 rounded-full bg-[#7A1E36] pl-4 pr-5 max-[600px]:w-11 max-[600px]:justify-center max-[600px]:p-0 text-sm font-semibold text-white transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none`}
       >
