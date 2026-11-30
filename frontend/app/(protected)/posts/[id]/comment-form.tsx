@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Send } from "lucide-react";
 import { addComment } from "@/modules/comments/actions";
 import styles from "./post-page.module.css";
 
@@ -72,9 +73,15 @@ export default function CommentForm({
         <button
           type="submit"
           disabled={loading || empty}
+          aria-label={parentId ? undefined : loading ? "Posting…" : submitLabel}
+          title={parentId ? undefined : submitLabel}
           className={`${styles.pill} ${styles.send} ${loading || empty ? styles.pillDisabled : styles.pillOn} ${styles.btn}`}
         >
-          {loading ? "Posting…" : submitLabel}
+          {parentId ? (
+            loading ? "Posting…" : submitLabel
+          ) : (
+            <Send size={18} strokeWidth={1.8} aria-hidden="true" />
+          )}
         </button>
 
         {onDone && (
