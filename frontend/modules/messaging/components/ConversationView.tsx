@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -15,8 +16,8 @@ import { createClient } from "@/lib/supabase/client";
 import { decideKey } from "@/modules/campus-assistant/client";
 import { loadEarlierMessages, markConversationRead, sendMessage } from "../actions";
 import { MESSAGES_READ_EVENT, MESSAGE_ACTIVITY_EVENT, type MessageActivity } from "../events";
-import { formatWhen } from "@/lib/campus-time";
-import { messagePreview } from "../format";
+import { formatClock, formatDayLabel } from "@/lib/campus-time";
+import { byCampusDay, messagePreview } from "../format";
 import { mergeMessages, toMessage } from "../messages";
 import { MESSAGE_MAX_LENGTH, messageBodySchema } from "../schema";
 import type { Message } from "../types";
@@ -38,7 +39,10 @@ type ConversationViewProps = {
 /** A message shown before the server has saved it. */
 type PendingMessage = { key: string; body: string };
 
-const SEND_FAILED = "Your message wasn't sent. Please try again.";
+const SEND_FAILED = "Couldn't send.";
+
+/** The character count appears only near the limit, as on the comment box. */
+const COUNT_FROM = MESSAGE_MAX_LENGTH - 200;
 const LOAD_FAILED = "We couldn't load earlier messages. Please try again.";
 
 /** How close to the bottom still counts as "following" the conversation. */
@@ -252,6 +256,7 @@ export function ConversationView({
 
   const trimmedLength = draft.trim().length;
   const tooLong = trimmedLength > MESSAGE_MAX_LENGTH;
+  const showCount = trimmedLength >= COUNT_FROM;
   const canSend = !sending && trimmedLength > 0 && !tooLong;
 
   async function send() {
@@ -324,7 +329,7 @@ export function ConversationView({
 
       {readFailed ? (
         <div role="alert" className={styles.sendError}>
-          <p>We couldn&apos;t mark this conversation as read.</p>
+          <p>Couldn&apos;t mark this conversation as read.</p>
           <button type="button" onClick={() => retryReadRef.current()} className={`${styles.retry} ${styles.btn}`}>
             Try again
           </button>
@@ -357,14 +362,21 @@ export function ConversationView({
           <li className={styles.noMessages}>No messages yet. Say hello to {otherStudentName}!</li>
         ) : null}
 
-        {messages.map((message) => (
-          <MessageItem
-            key={message.id}
-            mine={message.senderId === currentUserId}
-            senderName={otherStudentName}
-            body={message.body}
-            footer={<time dateTime={message.createdAt}>{formatWhen(message.createdAt, new Date(renderedAt))}</time>}
-          />
+        {byCampusDay(messages).map((group) => (
+          <Fragment key={group.day}>
+            <li className={styles.day}>
+              <span>{formatDayLabel(group.messages[0].createdAt, new Date(renderedAt))}</span>
+            </li>
+            {group.messages.map((message) => (
+              <MessageItem
+                key={message.id}
+                mine={message.senderId === currentUserId}
+                senderName={otherStudentName}
+                body={message.body}
+                footer={<time dateTime={message.createdAt}>{formatClock(message.createdAt)}</time>}
+              />
+            ))}
+          </Fragment>
         ))}
 
         {pending.map((message) => (
@@ -375,7 +387,7 @@ export function ConversationView({
       <form onSubmit={handleSubmit} aria-label="Send a message" className={styles.composerWrap}>
         <div className={styles.composer}>
           <label htmlFor="message-body" className="sr-only">
-            Write a message to {otherStudentName}
+            Message {otherStudentName}
           </label>
           <textarea
             id="message-body"
@@ -389,7 +401,7 @@ export function ConversationView({
             rows={1}
             dir="auto"
             placeholder="Write a message"
-            aria-describedby="message-count"
+            aria-describedby={showCount ? "message-count" : undefined}
             aria-invalid={tooLong || undefined}
             className={styles.input}
           />
@@ -398,17 +410,19 @@ export function ConversationView({
           </button>
         </div>
 
-        <p id="message-count" className={`${styles.count} ${tooLong ? styles.countOver : ""}`}>
-          {trimmedLength}/{MESSAGE_MAX_LENGTH}
-          {tooLong ? <span className="sr-only"> characters, too long</span> : null}
-        </p>
+        {showCount ? (
+          <p id="message-count" className={`${styles.count} ${tooLong ? styles.countOver : ""}`}>
+            {trimmedLength}/{MESSAGE_MAX_LENGTH}
+            {tooLong ? <span className="sr-only"> characters, too long</span> : null}
+          </p>
+        ) : null}
 
         {error ? (
           <div role="alert" className={styles.sendError}>
             <p>{error}</p>
             {sendFailed ? (
               <button type="button" onClick={() => void send()} disabled={!canSend} className={`${styles.retry} ${styles.btn}`}>
-                Retry
+                Try again
               </button>
             ) : null}
           </div>

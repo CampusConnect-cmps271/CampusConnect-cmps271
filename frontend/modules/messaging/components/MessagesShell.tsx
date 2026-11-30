@@ -5,11 +5,14 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { BackLink } from "@/modules/navigation/client";
+import { unreadText } from "../format";
 import { InboxLiveRefresh } from "./InboxLiveRefresh";
 import styles from "../messages.module.css";
 
 type MessagesShellProps = {
   hasConversations: boolean;
+  /** How many conversations hold unread messages. */
+  unreadConversations?: number;
   /** The conversation list, rendered by the layout once for every page here. */
   list: ReactNode;
   /** The open thread, or the "choose a conversation" pane. */
@@ -21,8 +24,10 @@ type MessagesShellProps = {
  * the list sits beside the thread. On a phone only one of the two shows: the
  * list on /messages, the thread on /messages/[id].
  */
-export function MessagesShell({ hasConversations, list, children }: MessagesShellProps) {
-  const onThread = useSelectedLayoutSegment() !== null;
+export function MessagesShell({ hasConversations, unreadConversations = 0, list, children }: MessagesShellProps) {
+  // The inbox page sits in the "(inbox)" route group, which is not a conversation.
+  const segment = useSelectedLayoutSegment();
+  const onThread = segment !== null && !segment.startsWith("(");
   const empty = !hasConversations && !onThread;
 
   return (
@@ -33,6 +38,11 @@ export function MessagesShell({ hasConversations, list, children }: MessagesShel
         </BackLink>
 
         <h1 className={`${styles.title} ${empty ? styles.titleSmall : ""}`}>Messages</h1>
+        {!onThread && unreadConversations > 0 ? (
+          <p aria-live="polite" className="sr-only">
+            {unreadText(unreadConversations)}
+          </p>
+        ) : null}
 
         {empty ? (
           <section className={styles.empty}>

@@ -14,6 +14,7 @@ export default async function MessagesLayout({ children }: { children: ReactNode
   return (
     <MessagesShell
       hasConversations={conversations.length > 0}
+      unreadConversations={conversations.filter((conversation) => conversation.unread).length}
       list={conversations.length > 0 ? <ConversationList conversations={conversations} now={new Date().toISOString()} /> : null}
     >
       {children}

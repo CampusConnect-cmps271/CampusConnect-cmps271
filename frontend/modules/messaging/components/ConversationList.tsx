@@ -64,7 +64,7 @@ export function ConversationList({ conversations, now }: ConversationListProps) 
 
   return (
     <nav aria-label="Conversations" className={styles.list}>
-      <ul className={styles.rows}>
+      <ul aria-label="Conversations" className={styles.rows}>
         {rows.map((conversation) => {
           const current = conversation.id === currentId;
           const name = conversation.otherStudent.name;

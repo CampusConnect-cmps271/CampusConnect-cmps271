@@ -58,7 +58,7 @@ test("a student starts a conversation from a profile and sends a message", { tag
   const log = page.getByRole("log", { name: `Messages with ${omar.name}` });
   await expect(log).toContainText("No messages yet");
 
-  const box = page.getByLabel(`Write a message to ${omar.name}`);
+  const box = page.getByLabel(`Message ${omar.name}`);
   const send = page.getByRole("button", { name: "Send message", exact: true });
   await expect(send).toBeDisabled();
   await box.fill("Hi Omar, are you joining the study group?");
@@ -84,7 +84,7 @@ test("multi-line and long messages stay plain text on a phone", { tag: "@critica
   await logIn(page, maya.email);
   await page.goto(conversationPath);
 
-  const box = page.getByLabel(`Write a message to ${omar.name}`);
+  const box = page.getByLabel(`Message ${omar.name}`);
   await box.fill("Line one");
   await box.press("Shift+Enter");
   await box.pressSequentially("<b>not bold</b>");

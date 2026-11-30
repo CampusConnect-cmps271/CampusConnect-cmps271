@@ -68,10 +68,10 @@ test("empty states say what to do next, and an unavailable conversation is a 404
   await logIn(page, ziad.email);
 
   await page.goto("/messages");
-  await expect(page.getByText("No conversations yet.")).toBeVisible();
-  await expect(page.getByText("Start one from a student's profile, a post or a SkillSwap offer.")).toBeVisible();
+  // The redesigned welcome says who to message and how to find them.
+  await expect(page.getByRole("heading", { name: "Say hi to someone" })).toBeVisible();
+  await expect(page.getByText("Open a post, tap the author's name, then choose Message.", { exact: false })).toBeVisible();
   await expect(page.getByRole("link", { name: "Browse the feed" })).toHaveAttribute("href", "/home");
-  await expect(page.getByRole("link", { name: "Open SkillSwap" })).toHaveAttribute("href", "/skillswap");
   await atEveryWidth(page, testInfo, "inbox-empty");
 
   await page.goto("/notifications");
@@ -201,17 +201,15 @@ test("keyboard only: open the bell, follow a notification, reply with Ctrl+Enter
   await expect(page.getByRole("log").getByText("Sending…")).toHaveCount(0);
   await attach(testInfo, page, "keyboard-reply-desktop-1280");
 
-  // Back to the inbox with Shift+Tab and Enter.
-  const back = page.getByRole("link", { name: "Back to inbox" });
-  for (let i = 0; i < 12 && !(await back.evaluate((element) => element === document.activeElement)); i++) {
+  // On a wide screen the conversation list sits beside the thread (the back arrow is for phones):
+  // Shift+Tab reaches the open conversation's row, which already shows the reply.
+  const row = page.getByRole("list", { name: "Conversations" }).getByRole("link", { name: new RegExp(hala.name) });
+  for (let i = 0; i < 12 && !(await row.evaluate((element) => element === document.activeElement)); i++) {
     await page.keyboard.press("Shift+Tab");
   }
-  await expect(back).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/messages$/, { timeout: 20_000 });
-  await expect(page.getByRole("list", { name: "Conversations" }).getByRole("link", { name: new RegExp(hala.name) })).toContainText(
-    "Yes, see you at 4",
-  );
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAttribute("aria-current", "page");
+  await expect(row).toContainText("Yes, see you at 4");
   await expect(bell(page)).toHaveAccessibleName("Notifications");
 });
 

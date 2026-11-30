@@ -40,7 +40,7 @@ export default async function ConversationPage({ params }: ConversationPageProps
   return (
     <section aria-labelledby="conversation-heading" className={styles.thread}>
       <div className={styles.threadHead}>
-        <BackLink href="/messages" aria-label="Back to conversations" title="Back to conversations" className={styles.back}>
+        <BackLink href="/messages" aria-label="Back to inbox" title="Back to inbox" className={styles.back}>
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
         </BackLink>
         <span aria-hidden="true" className={styles.avatar} style={{ background: avatarTint(otherStudent.id) }}>

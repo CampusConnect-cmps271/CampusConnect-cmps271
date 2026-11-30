@@ -58,6 +58,7 @@
 .earlierButton { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #F6E9EA; color: #7A1E36; font-size: 14px; font-weight: 700; }
 .log { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 16px 18px; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .log:focus-visible { outline: 3px solid #C4496A; outline-offset: -3px; }
+.day { align-self: center; margin: 6px 0; padding: 3px 12px; border-radius: 999px; background: #F6E9EA; color: #5E4A53; font-size: 12px; font-weight: 600; list-style: none; }
 .noMessages { margin: auto; font-size: 14px; color: #5E4A53; text-align: center; }
 .item { max-width: 75%; display: flex; flex-direction: column; gap: 3px; }
 .itemMine { align-self: flex-end; align-items: flex-end; }
