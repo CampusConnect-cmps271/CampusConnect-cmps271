@@ -203,7 +203,6 @@ export function AssistantPanel() {
           rows={1}
           dir="auto"
           placeholder={chatting ? "Ask a follow-up" : "Ask a question about AUB"}
-          aria-describedby="assistant-hint"
           className={styles.input}
         />
         <button type="submit" disabled={!canSend} aria-label="Send question" title="Send" className={`${styles.send} ${styles.btn}`}>
@@ -211,7 +210,6 @@ export function AssistantPanel() {
         </button>
       </form>
       <div className={styles.meta}>
-        <span id="assistant-hint">Enter to send · Shift+Enter for a new line</span>
         <span className={styles.counter}>
           {question.length}/{QUESTION_MAX_LENGTH}
         </span>
