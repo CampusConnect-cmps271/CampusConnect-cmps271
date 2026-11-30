@@ -56,6 +56,35 @@ export default async function CommunityPage({ params, searchParams }: CommunityP
     ? `/courses/${encodeURIComponent(community.courseCode.replace(/ /g, "-"))}`
     : null;
 
+  const top = (
+    <>
+      <TopicBadge community={community} />
+      {courseHref ? (
+        <Link href={courseHref} className="inline font-bold text-[#7A1E36] hover:underline">
+          {community.courseCode} · {community.courseName}
+        </Link>
+      ) : null}
+    </>
+  );
+  const body = (
+    <>
+      <h1 className={styles.headTitle}>{community.name}</h1>
+      {community.description ? <p className={styles.about}>{community.description}</p> : null}
+      <p className={styles.facts}>
+        {plural(community.memberCount, "member")} · {plural(community.followerCount, "follower")} · Started by{" "}
+        {isOwner ? (
+          "you"
+        ) : owner ? (
+          <Link href={`/profile/${owner.id}`} className="font-bold text-[#7A1E36] hover:underline">
+            {owner.fullName}
+          </Link>
+        ) : (
+          "a CampusConnect student"
+        )}
+      </p>
+    </>
+  );
+
   return (
     <CommunityFrame backHref="/communities" backLabel="Communities">
       {notice === "created" || notice === "updated" || notice === "posted" ? (
@@ -65,45 +94,27 @@ export default async function CommunityPage({ params, searchParams }: CommunityP
       ) : null}
 
       <header className={`${styles.card} ${styles.headCard}`}>
-        <div className={styles.chipRow}>
-          <TopicBadge community={community} />
-          {courseHref ? (
-            <Link href={courseHref} className="inline font-bold text-[#7A1E36] hover:underline">
-              {community.courseCode} · {community.courseName}
-            </Link>
-          ) : null}
-        </div>
-        <h1 className={styles.headTitle}>{community.name}</h1>
-        {community.description ? <p className={styles.about}>{community.description}</p> : null}
-        <p className={styles.facts}>
-          {plural(community.memberCount, "member")} · {plural(community.followerCount, "follower")} · Started by{" "}
-          {isOwner ? (
-            "you"
-          ) : owner ? (
-            <Link href={`/profile/${owner.id}`} className="font-bold text-[#7A1E36] hover:underline">
-              {owner.fullName}
-            </Link>
-          ) : (
-            "a CampusConnect student"
-          )}
-        </p>
-
-        {!active ? (
-          <p role="note" className={styles.note}>
-            <strong>Archived</strong>
-            {community.archivedAt ? ` on ${formatDate(community.archivedAt)}` : ""}. Its posts stay readable, but it takes no new members or posts.
-          </p>
+        {active ? (
+          <CommunityControls
+            communityId={community.id}
+            slug={community.slug}
+            name={community.name}
+            membership={membership}
+            canEdit={isOwner}
+            canArchive={isOwner || staff}
+            top={top}
+          >
+            {body}
+          </CommunityControls>
         ) : (
-          <div className={styles.divider}>
-            <CommunityControls
-              communityId={community.id}
-              slug={community.slug}
-              name={community.name}
-              membership={membership}
-              canEdit={isOwner}
-              canArchive={isOwner || staff}
-            />
-          </div>
+          <>
+            <div className={styles.chipRow}>{top}</div>
+            {body}
+            <p role="note" className={styles.note}>
+              <strong>Archived</strong>
+              {community.archivedAt ? ` on ${formatDate(community.archivedAt)}` : ""}. Its posts stay readable, but it takes no new members or posts.
+            </p>
+          </>
         )}
       </header>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   archiveCommunity,
   followCommunity,
@@ -24,14 +24,18 @@ type CommunityControlsProps = {
   canEdit: boolean;
   /** The owner, moderators and administrators can archive; the database checks again. */
   canArchive: boolean;
+  /** The header's first row, beside the menu button (the topic and course). */
+  top: ReactNode;
+  /** The rest of the header: name, description and counts. */
+  children: ReactNode;
 };
 
 /**
- * Where the student stands in an active community, with Join and Follow in
- * view and the rest (Edit details, Unfollow, Leave, Archive) in a three-dot
- * menu. Leaving and archiving ask first.
+ * An active community's header contents. The menu button sits in the first
+ * row, as on a post, and holds Edit details, Unfollow, Leave and Archive;
+ * Join and Follow stay in view. Leaving and archiving ask first.
  */
-export function CommunityControls({ communityId, slug, name, membership, canEdit, canArchive }: CommunityControlsProps) {
+export function CommunityControls({ communityId, slug, name, membership, canEdit, canArchive, top, children }: CommunityControlsProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirming, setConfirming] = useState<"leave" | "archive" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -39,7 +43,7 @@ export function CommunityControls({ communityId, slug, name, membership, canEdit
 
   const root = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
-  const confirmButton = useRef<HTMLButtonElement>(null);
+  const leaveConfirmButton = useRef<HTMLButtonElement>(null);
   const archiveConfirmButton = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(false);
 
@@ -47,7 +51,7 @@ export function CommunityControls({ communityId, slug, name, membership, canEdit
   const canLeave = membership.role === "member";
   const hasMenu = canEdit || membership.following || canLeave || canArchive;
 
-  // Escape or a click outside closes the menu; closing a confirmation returns focus to the menu button.
+  // Escape or a click outside closes the menu.
   useEffect(() => {
     if (!menuOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -66,8 +70,9 @@ export function CommunityControls({ communityId, slug, name, membership, canEdit
     };
   }, [menuOpen]);
 
+  // A confirmation takes focus; closing it returns focus to the menu button.
   useEffect(() => {
-    if (confirming === "leave") confirmButton.current?.focus();
+    if (confirming === "leave") leaveConfirmButton.current?.focus();
     else if (confirming === "archive") archiveConfirmButton.current?.focus();
     else if (wasConfirming.current) menuButton.current?.focus();
     wasConfirming.current = confirming !== null;
@@ -90,128 +95,138 @@ export function CommunityControls({ communityId, slug, name, membership, canEdit
           : null;
 
   return (
-    <div ref={root} className="flex flex-col gap-2">
-      {standing ? (
-        <p className="text-sm font-bold text-[#2B1720]">
-          {standing}
-          {isMember ? (membership.following ? " and follow it" : ", not following") : null}.
-        </p>
-      ) : null}
+    <div ref={root} className="flex flex-col gap-2.5">
+      <div className={styles.headRow}>
+        <div className={styles.chipRow}>{top}</div>
 
-      <div className="flex flex-wrap items-start gap-2">
-        {!isMember ? (
-          <ButtonForm {...shared} onResult={report} action={joinCommunity} label="Join" pendingLabel="Joining…" className={PRIMARY_BUTTON} />
-        ) : null}
-        {!membership.following ? (
-          <ButtonForm {...shared} onResult={report} action={followCommunity} label="Follow" pendingLabel="Saving…" className={SECONDARY_BUTTON} />
+        {hasMenu ? (
+          <div className={styles.menuSlotInline}>
+            <button
+              ref={menuButton}
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-expanded={menuOpen}
+              aria-label="Community options"
+              title="Community options"
+              className={`${styles.moreButton} ${styles.btn}`}
+            >
+              ⋯
+            </button>
+            {menuOpen ? (
+              <div className={styles.menu}>
+                {canEdit ? (
+                  <Link href={`/communities/${slug}/edit`} className={`${styles.menuItem} ${styles.btn}`}>
+                    Edit details
+                  </Link>
+                ) : null}
+                {membership.following ? (
+                  <ButtonForm
+                    {...shared}
+                    onResult={afterMenuAction}
+                    action={unfollowCommunity}
+                    label="Unfollow"
+                    pendingLabel="Saving…"
+                    className={`${styles.menuItem} ${styles.btn}`}
+                  />
+                ) : null}
+                {canLeave ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setConfirming("leave");
+                    }}
+                    className={`${styles.menuItem} ${styles.btn}`}
+                  >
+                    Leave
+                  </button>
+                ) : null}
+                {canArchive ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setConfirming("archive");
+                    }}
+                    className={`${styles.menuItem} ${styles.menuDanger} ${styles.btn}`}
+                  >
+                    Archive
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         ) : null}
       </div>
 
-      {hasMenu ? (
-        <div className={styles.menuSlot}>
-          <button
-            ref={menuButton}
-            type="button"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-expanded={menuOpen}
-            aria-label="Community options"
-            title="Community options"
-            className={`${styles.moreButton} ${styles.btn}`}
-          >
-            ⋯
-          </button>
-          {menuOpen ? (
-            <div className={styles.menu}>
-              {canEdit ? (
-                <Link href={`/communities/${slug}/edit`} className={`${styles.menuItem} ${styles.btn}`}>
-                  Edit details
-                </Link>
-              ) : null}
-              {membership.following ? (
-                <ButtonForm
-                  {...shared}
-                  onResult={afterMenuAction}
-                  action={unfollowCommunity}
-                  label="Unfollow"
-                  pendingLabel="Saving…"
-                  className={`${styles.menuItem} ${styles.btn}`}
-                />
-              ) : null}
-              {canLeave ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setConfirming("leave");
-                  }}
-                  className={`${styles.menuItem} ${styles.btn}`}
-                >
-                  Leave
-                </button>
-              ) : null}
-              {canArchive ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setConfirming("archive");
-                  }}
-                  className={`${styles.menuItem} ${styles.menuDanger} ${styles.btn}`}
-                >
-                  Archive
-                </button>
-              ) : null}
+      {children}
+
+      <div className={styles.divider}>
+        {standing ? (
+          <p className="text-sm font-bold text-[#2B1720]">
+            {standing}
+            {isMember ? (membership.following ? " and follow it" : ", not following") : null}.
+          </p>
+        ) : null}
+
+        {!isMember || !membership.following ? (
+          <div className="flex flex-wrap items-start gap-2">
+            {!isMember ? (
+              <ButtonForm {...shared} onResult={report} action={joinCommunity} label="Join" pendingLabel="Joining…" className={PRIMARY_BUTTON} />
+            ) : null}
+            {!membership.following ? (
+              <ButtonForm {...shared} onResult={report} action={followCommunity} label="Follow" pendingLabel="Saving…" className={SECONDARY_BUTTON} />
+            ) : null}
+          </div>
+        ) : null}
+
+        {confirming === "leave" ? (
+          <div role="group" aria-labelledby={`leave-${communityId}`} className={styles.confirm}>
+            <p id={`leave-${communityId}`} className={styles.confirmText}>
+              Leave {name}? You&apos;ll stop following it and won&apos;t be able to post in it.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <ButtonForm
+                {...shared}
+                action={leaveCommunity}
+                label="Yes, leave"
+                pendingLabel="Leaving…"
+                className={DANGER_BUTTON}
+                buttonRef={leaveConfirmButton}
+                onResult={(state) => {
+                  report(state);
+                  setConfirming(null);
+                }}
+              />
+              <button type="button" onClick={() => setConfirming(null)} className={SECONDARY_BUTTON}>
+                Cancel
+              </button>
             </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      {confirming === "leave" ? (
-        <div role="group" aria-labelledby={`leave-${communityId}`} className={styles.confirm}>
-          <p id={`leave-${communityId}`} className={styles.confirmText}>
-            Leave {name}? You&apos;ll stop following it and won&apos;t be able to post in it.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <ButtonForm
-              {...shared}
-              action={leaveCommunity}
-              label="Yes, leave"
-              pendingLabel="Leaving…"
-              className={DANGER_BUTTON}
-              buttonRef={confirmButton}
-              onResult={(state) => {
-                report(state);
-                setConfirming(null);
-              }}
-            />
-            <button type="button" onClick={() => setConfirming(null)} className={SECONDARY_BUTTON}>
-              Cancel
-            </button>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      {confirming === "archive" ? (
-        <form action={archiveAction} aria-labelledby={`archive-${communityId}`} className={styles.confirm}>
-          <input type="hidden" name="communityId" value={communityId} />
-          <input type="hidden" name="slug" value={slug} />
-          <p id={`archive-${communityId}`} className={styles.confirmText}>
-            Archive {name}? It leaves discovery and takes no new members or posts. Its page and posts stay readable. This can&apos;t be undone.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button ref={archiveConfirmButton} type="submit" disabled={archiving} className={DANGER_BUTTON}>
-              {archiving ? "Archiving…" : "Yes, archive"}
-            </button>
-            <button type="button" onClick={() => setConfirming(null)} disabled={archiving} className={SECONDARY_BUTTON}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      ) : null}
+        {confirming === "archive" ? (
+          <form action={archiveAction} aria-labelledby={`archive-${communityId}`} className={styles.confirm}>
+            <input type="hidden" name="communityId" value={communityId} />
+            <input type="hidden" name="slug" value={slug} />
+            <p id={`archive-${communityId}`} className={styles.confirmText}>
+              Archive {name}? It leaves discovery and takes no new members or posts. Its page and posts stay readable. This can&apos;t be undone.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button ref={archiveConfirmButton} type="submit" disabled={archiving} className={DANGER_BUTTON}>
+                {archiving ? "Archiving…" : "Yes, archive"}
+              </button>
+              <button type="button" onClick={() => setConfirming(null)} disabled={archiving} className={SECONDARY_BUTTON}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : null}
 
-      <p role="status" aria-live="polite" className="text-sm text-[#B42318]">
-        {message ?? (archiveState && !archiveState.ok ? archiveState.message : null)}
-      </p>
+        <p role="status" aria-live="polite" className="text-sm text-[#B42318]">
+          {message ?? (archiveState && !archiveState.ok ? archiveState.message : null)}
+        </p>
+      </div>
     </div>
   );
 }

@@ -130,6 +130,8 @@
 /* The community's three-dot menu, at the top right of its header card. */
 .headCard { position: relative; }
 .menuSlot { position: absolute; top: 12px; right: 14px; }
+.headRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.menuSlotInline { position: relative; flex: none; margin-left: auto; }
 .moreButton { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F6E9EA; color: #2B1720; font-size: 18px; font-weight: 700; }
 .menu { position: absolute; right: 0; top: 52px; z-index: 5; width: 200px; padding: 8px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 18px 44px -12px rgba(74,20,38,.35); display: flex; flex-direction: column; }
 .menu form { display: block; }
