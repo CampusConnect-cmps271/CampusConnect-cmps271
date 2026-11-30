@@ -3,12 +3,13 @@ import { requestClubVerification } from "../actions";
 import type { ClubAnnouncement, ClubProfile } from "../types";
 import { ActionForm } from "./ActionForm";
 import { VerificationBadge } from "./ClubDirectory";
+import { MembershipButton } from "./MembershipButton";
 
-export function ClubProfileView({ club, announcements, canManage, representative }: { club: ClubProfile; announcements: ClubAnnouncement[]; canManage: boolean; representative: boolean }) {
+export function ClubProfileView({ club, announcements, canManage, representative, member = false }: { club: ClubProfile; announcements: ClubAnnouncement[]; canManage: boolean; representative: boolean; member?: boolean }) {
   const visibleAnnouncements = announcements.filter((item) => canManage || item.status === "published");
   return <>
     <header className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="font-semibold text-[var(--maroon)]">{club.category}</p><h1 className="mt-2 text-3xl font-bold text-[var(--ink)] sm:text-4xl">{club.name}</h1></div><VerificationBadge status={club.verification_status} /></div>
+      <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="font-semibold text-[var(--maroon)]">{club.category}</p><h1 className="mt-2 text-3xl font-bold text-[var(--ink)] sm:text-4xl">{club.name}</h1></div><div className="flex flex-wrap items-start gap-3"><VerificationBadge status={club.verification_status} />{club.verification_status === "verified" && !representative ? <MembershipButton clubId={club.id} slug={club.slug} name={club.name} member={member} /> : null}</div></div>
       <p className="mt-6 whitespace-pre-wrap leading-7 text-[var(--ink-soft)]">{club.description}</p>
       <p role="note" className="mt-5 rounded-lg border border-[var(--border)] bg-[var(--maroon-50)] p-3 text-sm text-[var(--ink-soft)]">{club.verification_status === "verified" ? "CampusConnect administrators verified this club's representative." : club.verification_status === "pending" ? "An administrator is reviewing this club's verification request." : "This club has not been verified by a CampusConnect administrator."}</p>
       {(club.public_email || club.public_website) ? <section className="mt-6 border-t border-[var(--border)] pt-5"><h2 className="font-bold text-[var(--ink)]">Contact</h2><div className="mt-2 flex flex-wrap gap-4 text-sm">{club.public_email ? <a href={`mailto:${club.public_email}`} className="font-semibold text-[var(--maroon)] hover:underline">Email club</a> : null}{club.public_website ? <a href={club.public_website} target="_blank" rel="noreferrer" className="font-semibold text-[var(--maroon)] hover:underline">Official website ↗</a> : null}</div></section> : null}
