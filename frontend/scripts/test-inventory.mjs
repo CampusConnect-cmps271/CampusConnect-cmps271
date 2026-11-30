@@ -98,7 +98,7 @@ const lines = [
     (suite) =>
       `| ${suite.name} | ${new Set(suite.tests.map((test) => test.file)).size} | ${suite.tests.length} | ${suite.tests.reduce((sum, test) => sum + (test.runs ?? 1), 0)} | \`${suite.command}\` |`,
   ),
-  `| Unit and API (Vitest) | ${unitFiles.size} | ${[...unitFiles.values()].reduce((sum, entry) => sum + entry.titles.size, 0)} | ${unit.length} | \`npm run test:unit\` |`,
+  `| Unit and API (Vitest; \`vitest list\` counts an \`it.each\` table once, a run counts each case) | ${unitFiles.size} | ${[...unitFiles.values()].reduce((sum, entry) => sum + entry.titles.size, 0)} | ${unit.length} | \`npm run test:unit\` |`,
   "",
   `Tests tagged \`@critical\` (run by \`npm run test:regression\`): ${critical}.`,
   "",

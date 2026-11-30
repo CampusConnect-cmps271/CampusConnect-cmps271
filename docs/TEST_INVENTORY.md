@@ -5,31 +5,37 @@ It lists tests; it is not a coverage measure. Coverage percentages are SCRUM-316
 
 | Suite | Files | Tests | Runs (projects) | Command |
 |---|---:|---:|---:|---|
-| E2E (playwright.config.ts) | 33 | 200 | 200 | `npm run test:e2e` |
+| E2E (playwright.config.ts) | 36 | 214 | 214 | `npm run test:e2e` |
 | Accessibility (playwright.a11y.config.ts) | 5 | 16 | 32 | `npm run test:a11y` |
 | Course cache (playwright.course-cache.config.ts) | 1 | 2 | 2 | `npx playwright test --config playwright.course-cache.config.ts` |
 | Auth context (playwright.auth-context.config.ts) | 1 | 11 | 11 | `npx playwright test --config playwright.auth-context.config.ts` |
 | Performance (playwright.performance.config.ts) | 2 | 4 | 4 | `npx playwright test --config playwright.performance.config.ts` |
 | Live smoke (playwright.smoke.config.ts, not in CI) | 1 | 3 | 3 | `npm run test:smoke` |
-| Database and integration (node:test, PGlite with the real migrations) | 49 | 680 | 680 | `npm run test:db` |
-| Unit and API (Vitest) | 124 | 1088 | 1440 | `npm run test:unit` |
+| Database and integration (node:test, PGlite with the real migrations) | 50 | 687 | 687 | `npm run test:db` |
+| Unit and API (Vitest; `vitest list` counts an `it.each` table once, a run counts each case) | 124 | 1088 | 1440 | `npm run test:unit` |
 
-Tests tagged `@critical` (run by `npm run test:regression`): 0.
+Tests tagged `@critical` (run by `npm run test:regression`): 62.
 
 ## E2E (playwright.config.ts)
 
 
 ### account-pages.spec.ts
 
-- the current landing page renders without granting admin access to a visitor
-- signed-out visits to /profile go to login
-- signed-out protected visits go to login and link to registration
-- the login form validates required fields and university domains
-- password visibility preserves the value and mobile login stays inside the viewport
-- verified students log out and lose access to protected home
-- registration validates names, password policy and matching confirmation
-- the profile saves validated edits to the database and fits a phone
-- students view each other's profiles read-only
+- the current landing page renders without granting admin access to a visitor `@critical` `@desktop`
+- signed-out visits to /profile go to login `@critical`
+- signed-out protected visits go to login and link to registration `@critical`
+- the login form validates required fields and university domains `@critical`
+- password visibility preserves the value and mobile login stays inside the viewport `@critical`
+- verified students log out and lose access to protected home `@critical`
+- registration validates names, password policy and matching confirmation `@critical`
+- the profile saves validated edits to the database and fits a phone `@critical`
+- students view each other's profiles read-only `@critical`
+
+### admin.spec.ts
+
+- a student reports a post, and a moderator removes it from the queue `@critical`
+- an administrator changes a role, and only administrators can `@critical`
+- an administrator suspends an account, which can't sign in until the suspension is lifted `@critical`
 
 ### assistant-ui.spec.ts
 
@@ -51,38 +57,38 @@ Tests tagged `@critical` (run by `npm run test:regression`): 0.
 
 ### clubs.spec.ts
 
-- club directory searches, filters and paginates with keyboard-friendly controls
+- club directory searches, filters and paginates with keyboard-friendly controls `@critical`
 - profile exposes only public contact details and a published announcement
 - verified representative can create a club announcement
 - unknown club has a distinct not-found page
 
 ### communities.spec.ts
 
-- a student creates a course community; another finds it, joins and posts; the post reaches followers
+- a student creates a course community; another finds it, joins and posts; the post reaches followers `@critical`
 - unfollowing keeps the membership and empties Following; leaving ends posting
-- a non-member can read but not post; an archived community refuses joining and posting
+- a non-member can read but not post; an archived community refuses joining and posting `@critical`
 - communities work at phone width, from the header menu
 - a keyboard-only student creates a course community and joins and leaves another
 
 ### community-journey.spec.ts
 
-- signed-out visitors › /saved sends a signed-out visitor to login
-- signed-out visitors › /posts/new sends a signed-out visitor to login
-- student journey › a student publishes a post that appears in the feed
-- student journey › feed filter chips preserve the other selection and reset cleanly
-- student journey › a post cannot be created without a title or category
-- student journey › a student comments on a post and replies to the comment
-- student journey › an empty comment is not submitted
-- student journey › a student upvotes and removes the upvote
-- student journey › a student saves a post, finds it on the Saved page and unsaves it
-- student journey › another student messages the author straight from the feed and Saved, but not on their own card
-- student journey › a post that does not exist shows not found
-- student journey › the post page stays inside a phone viewport
-- discussion polish › a reply box takes focus, and Cancel gives it back to Reply
-- discussion polish › Ctrl+Enter posts a reply and the box closes
-- discussion polish › the character count appears only near the limit
-- discussion polish › the Saved page lets a student remove a post and points an empty list back to the feed
-- discussion polish › vote, save and reply controls are touch-sized on a 360px phone
+- signed-out visitors › /saved sends a signed-out visitor to login `@critical`
+- signed-out visitors › /posts/new sends a signed-out visitor to login `@critical`
+- student journey › a student publishes a post that appears in the feed `@critical`
+- student journey › feed filter chips preserve the other selection and reset cleanly `@critical`
+- student journey › a post cannot be created without a title or category `@critical`
+- student journey › a student comments on a post and replies to the comment `@critical`
+- student journey › an empty comment is not submitted `@critical`
+- student journey › a student upvotes and removes the upvote `@critical`
+- student journey › a student saves a post, finds it on the Saved page and unsaves it `@critical`
+- student journey › another student messages the author straight from the feed and Saved, but not on their own card `@critical`
+- student journey › a post that does not exist shows not found `@critical`
+- student journey › the post page stays inside a phone viewport `@critical`
+- discussion polish › a reply box takes focus, and Cancel gives it back to Reply `@critical`
+- discussion polish › Ctrl+Enter posts a reply and the box closes `@critical`
+- discussion polish › the character count appears only near the limit `@critical`
+- discussion polish › the Saved page lets a student remove a post and points an empty list back to the feed `@critical`
+- discussion polish › vote, save and reply controls are touch-sized on a 360px phone `@critical`
 
 ### course-comparison.spec.ts
 
@@ -129,12 +135,12 @@ Tests tagged `@critical` (run by `npm run test:regression`): 0.
 
 ### courses.spec.ts
 
-- a signed-out visitor must log in before browsing courses
-- browse by department, paginate and reset the page when searching
-- searches by title, shows no matches and safely handles filter punctuation
-- course cards reveal the entire description by mouse or keyboard on desktop and mobile
-- stale pages remain usable and the mobile catalogue does not overflow
-- database failures show a retry state without exposing internal error text
+- a signed-out visitor must log in before browsing courses `@critical`
+- browse by department, paginate and reset the page when searching `@critical`
+- searches by title, shows no matches and safely handles filter punctuation `@critical`
+- course cards reveal the entire description by mouse or keyboard on desktop and mobile `@critical`
+- stale pages remain usable and the mobile catalogue does not overflow `@critical`
+- database failures show a retry state without exposing internal error text `@critical`
 
 ### elective-attributes.spec.ts
 
@@ -160,11 +166,19 @@ Tests tagged `@critical` (run by `npm run test:regression`): 0.
 
 ### electives.spec.ts
 
-- recommendations work without AI configuration and show prerequisite uncertainty
+- recommendations work without AI configuration and show prerequisite uncertainty `@critical`
 - empty catalogue has a useful empty state
 - students without a major still get all-department results and a Profile prompt
 - comma-separated interests stay grouped when saved and only complete groups are recommended
 - AI-assisted explanations are identified while course facts remain visible
+
+### events.spec.ts
+
+- a student pages through events, saves one with a reminder, changes it, and it joins the calendar once they're going `@critical` `@desktop`
+- an event cancelled after a student saved it leaves their list and calendar, and its old link is not found
+- an unknown event is not found, and signed-out visitors are sent to log in
+- on a 360px phone the events list and an event's reminder settings fit `@critical`
+- unknown event, plan and club links answer a real 404 (known defect: they answer 200)
 
 ### landing-navigation.spec.ts
 
@@ -179,8 +193,8 @@ Tests tagged `@critical` (run by `npm run test:regression`): 0.
 ### login-verification.spec.ts
 
 - the teammate's login sends an unverified student to code entry without automatically resending
-- wrong passwords and rate limits stay on login and leave it usable
-- verified students still reach the teammate's protected home
+- wrong passwords and rate limits stay on login and leave it usable `@critical`
+- verified students still reach the teammate's protected home `@critical`
 - an unexpected unverified sign-in session is cleared and redirected
 - direct unverified sessions cannot enter protected pages or assign roles
 
@@ -195,12 +209,12 @@ Tests tagged `@critical` (run by `npm run test:regression`): 0.
 
 ### messaging.spec.ts
 
-- a student starts a conversation from a profile and sends a message
-- multi-line and long messages stay plain text on a phone
-- the recipient sees it unread in the inbox until they open it
-- a third student cannot open the conversation and has an empty inbox
-- the post page names the author and offers Message
-- the header fits a phone and marks the current section
+- a student starts a conversation from a profile and sends a message `@critical`
+- multi-line and long messages stay plain text on a phone `@critical`
+- the recipient sees it unread in the inbox until they open it `@critical`
+- a third student cannot open the conversation and has an empty inbox `@critical`
+- the post page names the author and offers Message `@critical`
+- the header fits a phone and marks the current section `@critical`
 
 ### monitoring.spec.ts
 
@@ -209,15 +223,16 @@ Tests tagged `@critical` (run by `npm run test:regression`): 0.
 
 ### notifications.spec.ts
 
-- several messages make one notification for the recipient
-- the bell shows the count, opens a panel and lands in the conversation
+- several messages make one notification for the recipient `@critical` `@desktop`
+- the bell shows the count, opens a panel and lands in the conversation `@critical` `@desktop`
 - Mark all as read clears the badge
+- a day after a message the panel files it under Earlier as yesterday, in Beirut time
 - on a phone the bell opens the notifications page
-- another student sees none of them
+- another student sees none of them `@critical` `@desktop`
 
 ### password-recovery.spec.ts
 
-- recovery changes the password through real API routes without signing the browser in
+- recovery changes the password through real API routes without signing the browser in `@critical`
 - recovery validates input on mobile and never calls Auth for invalid fields
 - invalid, expired, throttled and unavailable verification leave recovery usable
 - unknown accounts receive the neutral request message and cannot reset
@@ -235,22 +250,28 @@ Tests tagged `@critical` (run by `npm run test:regression`): 0.
 
 - on a device set to another time zone › the calendar and the planner say times are Beirut time, and name the device's zone
 - the planner's typical week at desktop, tablet and 360px, its legend, and a section preview
-- a course clash in the planner is fixed from the conflict list, which says so and takes focus
+- a course clash in the planner is fixed from the conflict list, which says so and takes focus `@critical` `@desktop`
 - Today on the calendar lists the Beirut day in time order, with Now, Next and the day's overlap marks
 - keyboard only: add a course, choose its section, add the plan to the calendar and fix an overlap there
 
 ### planner.spec.ts
 
 - at phone width › the planner and the calendar fit without sideways scrolling, and a calendar day's Add opens a new item
-- a fresh student plans a semester from /planner and it survives a reload
+- a fresh student plans a semester from /planner and it survives a reload `@critical`
 - duplicates are refused, reordering sticks and removing updates the total
-- another student gets a 404 on a plan's URL
+- another student gets a 404 on a plan's URL `@critical`
 - the calendar and the planner are two windows, and the tabs and the menu reach both
 - the planner can be used with the keyboard alone
 - planning leaves the calendar alone until the plan is added, and a calendar overlap is flagged until it's fixed
 - a plan with a course that has no times never says there are no conflicts
 - the calendar shows committed classes, own items and events you're going to, and flags any overlap
-- a linked plan fills class times from the chosen section, and never asks for typed times
+- a linked plan fills class times from the chosen section, and never asks for typed times `@critical`
+
+### post-edits.spec.ts
+
+- a student edits and deletes their post, and its old link is then not found `@critical`
+- a post deleted in one tab can't be saved from an edit form left open in another
+- of two tabs editing one post, the later save is told the post changed (known defect: it overwrites)
 
 ### post-search.spec.ts
 
@@ -260,8 +281,8 @@ Tests tagged `@critical` (run by `npm run test:regression`): 0.
 - no-match searches offer a safely prefilled question without submitting a post
 - a prefilled question waits for hydration before accepting edits
 - blank searches prompt for keywords, Clear removes drafts, and stale pages offer page one
-- a failed or malformed search stays distinct from no matches: search-unavailable@mail.aub.edu
-- a failed or malformed search stays distinct from no matches: search-invalid@mail.aub.edu
+- a failed or malformed search stays distinct from no matches: search-unavailable@mail.aub.edu `@mail.aub.edu`
+- a failed or malformed search stays distinct from no matches: search-invalid@mail.aub.edu `@mail.aub.edu`
 - post snippets render markup as text
 - search and the question handoff fit a phone in light and dark modes
 - each result lets another student message its author, but not on your own posts
@@ -279,13 +300,13 @@ Tests tagged `@critical` (run by `npm run test:regression`): 0.
 
 ### reviews.spec.ts
 
-- a student creates, reloads, edits and explicitly deletes their own review
+- a student creates, reloads, edits and explicitly deletes their own review `@critical`
 - an existing review waits for hydration before accepting replacement text
 - validation and community restrictions preserve the student's draft
 - tampering with review identity cannot edit another student's review
-- a student can report another student's published course review
+- a student can report another student's published course review `@critical`
 - an already-open blank form cannot overwrite a review created in another tab
-- a stale edit cannot replace newer changes
+- a stale edit cannot replace newer changes `@critical`
 - pending submissions disable edits and the form fits a phone
 - load failures do not show an unsafe blank create form
 - database and network failures keep the draft usable
@@ -314,6 +335,8 @@ Tests tagged `@critical` (run by `npm run test:regression`): 0.
 - resends signup confirmation and prevents repeated clicks during cooldown
 - shows rate limits and an SMTP timeout without claiming an email was sent
 - continues to the profile after verification even when the roles migration is missing
+- a new student signs up, enters the emailed code and reaches their profile `@critical`
+- signing up with an address that already has an account says to log in instead
 - keeps the page usable after a network failure
 - disables both actions while a verification request is in flight
 - fits a mobile viewport and ignores an invalid prefilled address
@@ -720,6 +743,16 @@ Tests tagged `@critical` (run by `npm run test:regression`): 0.
 - enforces required fields, normalized unique codes and credit bounds in Postgres
 - returns distinct departments beyond 1,000 courses in one call
 - denies anonymous RPC access and respects caller RLS
+
+### tests/db/cross-student-access.test.mjs
+
+- lets a student upvote as themselves, and everyone count it
+- never lets a student vote as someone else
+- never lets a student take away someone else's vote
+- shows signed-out visitors no votes and takes none from them
+- are read by administrators only: not by other students, nor by the suspended student
+- can't be written directly by a student, or lifted by one
+- tell the suspended student only about their own suspension
 
 ### tests/db/elective-preferences.test.mjs
 
