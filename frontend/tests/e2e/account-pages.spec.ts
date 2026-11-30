@@ -127,7 +127,7 @@ test("the profile saves validated edits to the database and fits a phone", { tag
 
   await page.reload();
   await expect(page.getByText("Test Student", { exact: true })).toBeVisible();
-  await expect(page.getByText("Computer Science", { exact: true })).toBeVisible();
+  await expect(page.getByText("Computer Science · Class of 2027", { exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Interests" }).getByRole("listitem")).toHaveText(["Chess", "Python"]);
 
   // Cancel discards unsaved edits.
