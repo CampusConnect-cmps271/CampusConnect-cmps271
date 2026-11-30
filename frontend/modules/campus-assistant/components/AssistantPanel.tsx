@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, ArrowUpRight } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Square } from "lucide-react";
 import { citationSourceText } from "../citation-text";
 import { decideKey, splitBilingual } from "../composer";
 import {
@@ -15,6 +15,7 @@ import {
 import styles from "./assistant.module.css";
 
 const GENERIC_ERROR = "Something went wrong. Your question is still here; please try again.";
+const STOPPED = "Stopped. Your question is still here; send it again whenever you like.";
 const TIMEOUT_ERROR = "The assistant took too long to answer. Your question is still here; please try again.";
 
 /** Longer than the server's own limit, so this only fires when the request is truly stuck. */
@@ -104,6 +105,9 @@ export function AssistantPanel({ userId }: { userId: string }) {
   const turns = useMemo(() => parseTurns(saved), [saved]);
   const [asked, setAsked] = useState<string | null>(null);
   const sending = useRef(false);
+  // The request in flight, so Stop can cancel the wait; `stopped` tells a Stop from a timeout.
+  const abortRef = useRef<AbortController | null>(null);
+  const stopped = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -135,6 +139,8 @@ export function AssistantPanel({ userId }: { userId: string }) {
     setError(null);
     setFailedQuestion(null);
     const controller = new AbortController();
+    abortRef.current = controller;
+    stopped.current = false;
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
       const response = await fetch("/api/campus-assistant", {
@@ -167,10 +173,12 @@ export function AssistantPanel({ userId }: { userId: string }) {
       // Only the question that was asked clears the box: a card, or a follow-up typed while waiting, stays.
       setQuestion((current) => (current.trim() === value ? "" : current));
     } catch (caught) {
-      setError(caught instanceof DOMException && caught.name === "AbortError" ? TIMEOUT_ERROR : GENERIC_ERROR);
+      const aborted = caught instanceof DOMException && caught.name === "AbortError";
+      setError(aborted ? (stopped.current ? STOPPED : TIMEOUT_ERROR) : GENERIC_ERROR);
       setFailedQuestion(value);
     } finally {
       clearTimeout(timer);
+      abortRef.current = null;
       sending.current = false;
       setPending(false);
       setAsked(null);
@@ -185,6 +193,12 @@ export function AssistantPanel({ userId }: { userId: string }) {
   function submit(event?: FormEvent) {
     event?.preventDefault();
     void ask(question);
+  }
+
+  /** Cancels the wait. The question stays in the box; an answer the server already accepted is not recalled. */
+  function stop() {
+    stopped.current = true;
+    abortRef.current?.abort();
   }
 
   function clearConversation() {
@@ -222,9 +236,15 @@ export function AssistantPanel({ userId }: { userId: string }) {
           placeholder={chatting ? "Ask a follow-up" : "Ask a question about AUB"}
           className={styles.input}
         />
-        <button type="submit" disabled={!canSend} aria-label="Send question" title="Send" className={`${styles.send} ${styles.btn}`}>
-          <ArrowUp size={20} strokeWidth={2} aria-hidden="true" />
-        </button>
+        {pending ? (
+          <button type="button" onClick={stop} aria-label="Stop" title="Stop" className={`${styles.send} ${styles.btn}`}>
+            <Square size={16} strokeWidth={2} fill="currentColor" aria-hidden="true" />
+          </button>
+        ) : (
+          <button type="submit" disabled={!canSend} aria-label="Send question" title="Send" className={`${styles.send} ${styles.btn}`}>
+            <ArrowUp size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
       </form>
       <div className={styles.meta}>
         <span className={styles.counter}>

@@ -197,6 +197,18 @@ test("malformed responses show a retry without losing the question", async ({ pa
   await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
 });
 
+test("Stop cancels the wait and keeps the question", async ({ page }) => {
+  await openAssistant(page);
+  // A request that never answers, so the Stop button is what ends it.
+  await page.route("**/api/campus-assistant", () => {});
+  await box(page).fill("How do I register?");
+  await send(page).click();
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("Stopped");
+  await expect(box(page)).toHaveValue("How do I register?");
+  await expect(send(page)).toBeVisible();
+});
+
 test("welcome and answers fit phone, tablet and desktop", async ({ page }) => {
   await openAssistant(page);
   for (const width of [360, 768, 1440]) {

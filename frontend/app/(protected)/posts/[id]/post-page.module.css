@@ -42,7 +42,7 @@
 .fieldBody { font-size: 16px; }
 .buttons { display: flex; justify-content: flex-end; gap: 8px; }
 
-.pill { height: 40px; padding: 0 16px; border-radius: 999px; border: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; text-decoration: none; }
+.pill { height: 44px; padding: 0 16px; border-radius: 999px; border: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; text-decoration: none; }
 .pillSoft { background: #F6E9EA; color: #2B1720; }
 .pillOn { background: #7A1E36; color: #FFFFFF; }
 .pillWhite { background: #FFFFFF; color: #2B1720; }
@@ -70,7 +70,7 @@
 .commentText { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .removed { font-style: italic; color: #5E4A53; }
 .commentTools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 4px; }
-.link { border: 0; background: transparent; padding: 0; min-height: 28px; font-size: 13px; font-weight: 600; color: #7A1E36; }
+.link { border: 0; background: transparent; padding: 0 8px; min-height: 44px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; color: #7A1E36; }
 .replies { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; padding: 0 0 0 16px; list-style: none; border-left: 2px solid #EADDE0; }
 .replyForm { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
 
@@ -101,3 +101,5 @@
 @media (max-width: 600px) { .swapText { font-size: 22px; } .swapArrows { display: none; } }
 .swapCard .pill { height: 44px; }
 .swapCard .swapCta { height: 48px; }
+
+.commentCount { margin: 4px 4px 0; text-align: right; font-size: 12px; color: #5E4A53; font-variant-numeric: tabular-nums; }

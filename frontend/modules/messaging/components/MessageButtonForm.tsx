@@ -3,13 +3,13 @@
 import { useActionState } from "react";
 import { MessageCircle } from "lucide-react";
 import type { StartConversationState } from "../actions";
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./styles";
+import { PRIMARY_BUTTON } from "./styles";
 
 type MessageButtonFormProps = {
   /** startConversation, already bound to the other student's id. */
   action: () => Promise<StartConversationState>;
   studentName: string;
-  /** On a post card: "Message", secondary, with the name for screen readers. */
+  /** On a post card: an icon-only round button named "Message <name>". */
   compact?: boolean;
 };
 
@@ -28,20 +28,16 @@ export function MessageButtonForm({ action, studentName, compact = false }: Mess
         type="submit"
         disabled={pending}
         aria-busy={pending || undefined}
-        className={compact ? `${SECONDARY_BUTTON} px-3` : PRIMARY_BUTTON}
+        aria-label={compact ? (pending ? `Opening conversation with ${studentName}` : `Message ${studentName}`) : undefined}
+        title={compact ? "Message" : undefined}
+        className={
+          compact
+            ? "inline-flex size-11 items-center justify-center rounded-full text-[#2B1720] transition-transform hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A]"
+            : PRIMARY_BUTTON
+        }
       >
-        <MessageCircle aria-hidden="true" className="size-4" />
-        {compact ? (
-          pending ? (
-            <>
-              Opening…<span className="sr-only"> conversation with {studentName}</span>
-            </>
-          ) : (
-            <>
-              Message<span className="sr-only"> {studentName}</span>
-            </>
-          )
-        ) : pending ? (
+        <MessageCircle aria-hidden="true" className={compact ? "size-[18px]" : "size-4"} />
+        {compact ? null : pending ? (
           `Opening conversation with ${studentName}…`
         ) : (
           `Message ${studentName}`

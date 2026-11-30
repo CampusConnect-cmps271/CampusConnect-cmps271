@@ -11,6 +11,8 @@ import {
   type FeedSort,
 } from "@/modules/posts";
 import { signPostImages } from "@/modules/posts";
+import { MessageButton } from "@/modules/messaging";
+import { getDisplayNames } from "@/modules/profiles";
 import { PinButton, VoteButton } from "@/modules/posts";
 import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts";
 import styles from "@/modules/posts/home-feed.module.css";
@@ -68,10 +70,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   const ids = posts.map((post) => post.id);
   // The posts' first thumbnails are signed in the same round as the vote and save marks.
-  const [upvotedIds, savedIds, coverLinks] = await Promise.all([
+  const [upvotedIds, savedIds, coverLinks, authorNames] = await Promise.all([
     getMyUpvotedPostIds(ids),
     pinnedView ? Promise.resolve(new Set(ids)) : getMySavedPostIds(ids),
     signPostImages(posts.map((post) => post.cover_path)),
+    // Who wrote each post, for its Message button.
+    getDisplayNames(posts.map((post) => post.author_id)),
   ]);
 
   function url(next: { page?: number; sort?: FeedSort; category?: string }) {
@@ -208,6 +212,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                       </svg>
                       <span>{post.comment_count}</span>
                     </Link>
+                    <MessageButton studentId={post.author_id} studentName={authorNames[post.author_id] ?? "CampusConnect student"} compact />
                   </div>
                 </article>
               );

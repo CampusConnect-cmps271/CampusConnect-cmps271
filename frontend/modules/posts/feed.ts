@@ -87,8 +87,8 @@ type SavedFeedRow = {
   posts: {
     id: string; author_id: string; title: string; body: string; category: string;
     created_at: string; edited_at: string | null;
-    post_upvotes: { count: number }[]; post_comments: { count: number }[];
-    post_images: { position: number; thumb_path: string }[];
+    post_upvotes?: { count: number }[]; post_comments?: { count: number }[];
+    post_images?: { position: number; thumb_path: string }[] | null;
   } | null;
 };
 
@@ -120,10 +120,10 @@ export async function getSavedFeedPosts(page = 1, sort: FeedSort = "newest"): Pr
     return [{
       id: post.id, author_id: post.author_id, title: post.title, body: post.body, category: post.category,
       created_at: post.created_at, edited_at: post.edited_at,
-      upvote_count: post.post_upvotes[0]?.count ?? 0, comment_count: post.post_comments[0]?.count ?? 0,
+      upvote_count: post.post_upvotes?.[0]?.count ?? 0, comment_count: post.post_comments?.[0]?.count ?? 0,
       // The first image's thumbnail, like the feed's own rows.
-      cover_path: [...post.post_images].sort((a, b) => a.position - b.position)[0]?.thumb_path ?? null,
-      image_count: post.post_images.length,
+      cover_path: [...(post.post_images ?? [])].sort((a, b) => a.position - b.position)[0]?.thumb_path ?? null,
+      image_count: post.post_images?.length ?? 0,
     }];
   });
   all.sort((a, b) =>

@@ -111,7 +111,7 @@ test.describe("student journey", { tag: "@critical" }, () => {
 
   test("an empty comment is not submitted", async ({ page }) => {
     await page.goto("/home");
-    await page.getByRole("link", { name: title }).click();
+    await page.getByRole("link", { name: title, exact: true }).click();
     const comments = page.getByRole("region", { name: /Comments/ });
     await expect(comments.getByRole("button", { name: "Comment", exact: true })).toBeDisabled();
     await comments.getByLabel("Write a comment").fill("   ");
@@ -120,18 +120,18 @@ test.describe("student journey", { tag: "@critical" }, () => {
 
   test("a student upvotes and removes the upvote", async ({ page }) => {
     await page.goto("/home");
-    await page.getByRole("link", { name: title }).click();
+    await page.getByRole("link", { name: title, exact: true }).click();
 
-    const upvote = page.getByRole("button", { name: /Upvote/ });
-    await upvote.click();
-    await expect(page.getByRole("button", { name: /Upvoted \(1\)/ })).toHaveAttribute("aria-pressed", "true");
+    // The icon buttons say the count in their name and the state with aria-pressed.
+    await page.getByRole("button", { name: "Upvote 0" }).click();
+    await expect(page.getByRole("button", { name: "Upvote 1" })).toHaveAttribute("aria-pressed", "true");
 
     await page.goto("/home");
-    await expect(page.getByRole("article").filter({ hasText: title })).toContainText(/\b1 upvotes?/);
+    await expect(page.getByRole("article").filter({ hasText: title }).getByRole("button", { name: /, 1 votes?$/ })).toBeVisible();
 
-    await page.getByRole("link", { name: title }).click();
-    await page.getByRole("button", { name: /Upvoted/ }).click();
-    await expect(page.getByRole("button", { name: /Upvote \(0\)/ })).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("link", { name: title, exact: true }).click();
+    await page.getByRole("button", { name: "Upvote 1" }).click();
+    await expect(page.getByRole("button", { name: "Upvote 0" })).toHaveAttribute("aria-pressed", "false");
   });
 
   test("a student saves a post, finds it on the Saved page and unsaves it", async ({ page }) => {
@@ -139,19 +139,22 @@ test.describe("student journey", { tag: "@critical" }, () => {
     await expect(page.getByText("You haven't saved any posts yet.")).toBeVisible();
 
     await page.goto("/home");
-    await page.getByRole("link", { name: title }).click();
-    await page.getByRole("button", { name: "☆ Save" }).click();
-    await expect(page.getByRole("button", { name: "★ Saved" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("link", { name: title, exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Saved", exact: true })).toHaveAttribute("aria-pressed", "true");
 
+    // The feed shows saved posts under its Pinned chip; the Saved page lists them with their actions.
     await page.goto("/home");
-    await page.getByRole("link", { name: "Saved", exact: true }).click();
+    await page.getByRole("navigation", { name: "Filter posts" }).getByRole("link", { name: "Pinned", exact: true }).click();
+    await expect(page.getByRole("article").filter({ hasText: title })).toBeVisible();
+    await page.goto("/saved");
     await expect(page).toHaveURL(/\/saved$/);
     await expect(page.getByRole("heading", { name: "Saved posts" })).toBeVisible();
-    await page.getByRole("link", { name: title }).click();
+    await page.getByRole("link", { name: title, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 20_000 });
 
-    await page.getByRole("button", { name: "★ Saved" }).click();
-    await expect(page.getByRole("button", { name: "☆ Save" })).toBeVisible();
+    await page.getByRole("button", { name: "Saved", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
     await page.goto("/saved");
     await expect(page.getByText("You haven't saved any posts yet.")).toBeVisible();
   });
@@ -171,9 +174,9 @@ test.describe("student journey", { tag: "@critical" }, () => {
     const card = reader.getByRole("article").filter({ hasText: title });
     await expect(card.getByRole("button", { name: /^Message / })).toBeVisible();
 
-    await card.getByRole("link", { name: title }).click();
-    await reader.getByRole("button", { name: "☆ Save" }).click();
-    await expect(reader.getByRole("button", { name: "★ Saved" })).toHaveAttribute("aria-pressed", "true");
+    await card.getByRole("link", { name: title, exact: true }).click();
+    await reader.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(reader.getByRole("button", { name: "Saved", exact: true })).toHaveAttribute("aria-pressed", "true");
     await reader.goto("/saved");
     await expect(reader.getByRole("listitem").filter({ hasText: title }).getByRole("button", { name: /^Message / })).toBeVisible();
     await reader.close();
@@ -187,7 +190,7 @@ test.describe("student journey", { tag: "@critical" }, () => {
   test("the post page stays inside a phone viewport", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/home");
-    await page.getByRole("link", { name: title }).click();
+    await page.getByRole("link", { name: title, exact: true }).click();
     await expect(page.getByRole("region", { name: /Comments/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
@@ -218,7 +221,7 @@ test.describe("discussion polish", { tag: "@critical" }, () => {
 
   test("Ctrl+Enter posts a reply and the box closes", async ({ page }) => {
     await page.goto("/home");
-    await page.getByRole("link", { name: title }).click();
+    await page.getByRole("link", { name: title, exact: true }).click();
     const comments = page.getByRole("region", { name: /Comments/ });
 
     await comments.getByRole("button", { name: "Reply", exact: true }).click();
@@ -230,7 +233,7 @@ test.describe("discussion polish", { tag: "@critical" }, () => {
 
   test("the character count appears only near the limit", async ({ page }) => {
     await page.goto("/home");
-    await page.getByRole("link", { name: title }).click();
+    await page.getByRole("link", { name: title, exact: true }).click();
     const box = page.getByRole("region", { name: /Comments/ }).getByLabel("Write a comment");
 
     await box.fill("short");
@@ -241,9 +244,9 @@ test.describe("discussion polish", { tag: "@critical" }, () => {
 
   test("the Saved page lets a student remove a post and points an empty list back to the feed", async ({ page }) => {
     await page.goto("/home");
-    await page.getByRole("link", { name: title }).click();
-    await page.getByRole("button", { name: "☆ Save" }).click();
-    await expect(page.getByRole("button", { name: "★ Saved" })).toBeVisible();
+    await page.getByRole("link", { name: title, exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
 
     await page.goto("/saved");
     const item = page.getByRole("listitem").filter({ hasText: title });
@@ -258,13 +261,13 @@ test.describe("discussion polish", { tag: "@critical" }, () => {
   test("vote, save and reply controls are touch-sized on a 360px phone", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto("/home");
-    await page.getByRole("link", { name: title }).click();
+    await page.getByRole("link", { name: title, exact: true }).click();
     await expect(page.getByRole("region", { name: /Comments/ })).toBeVisible();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 
-    for (const name of [/Upvote/, "☆ Save", "Reply"]) {
+    for (const name of [/Upvote/, "Save", "Reply"]) {
       const target = page.getByRole("button", { name, ...(typeof name === "string" ? { exact: true } : {}) }).first();
       const box = await target.boundingBox();
       expect(box?.height, String(name)).toBeGreaterThanOrEqual(44);

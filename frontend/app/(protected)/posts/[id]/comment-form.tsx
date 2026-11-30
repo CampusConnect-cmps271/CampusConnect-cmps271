@@ -31,7 +31,10 @@ export default function CommentForm({
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    await submit();
+  }
 
+  async function submit() {
     if (loading || empty) return;
 
     setLoading(true);
@@ -65,6 +68,13 @@ export default function CommentForm({
           id={parentId ? undefined : "comment-box"}
           value={body}
           onChange={(event) => setBody(event.target.value)}
+          onKeyDown={(event) => {
+            // Ctrl or Cmd with Enter posts; plain Enter adds a line.
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              void submit();
+            }
+          }}
           placeholder={placeholder}
           autoFocus={autoFocus}
           aria-label={parentId ? "Write a reply" : "Write a comment"}
@@ -94,6 +104,9 @@ export default function CommentForm({
           </button>
         )}
       </div>
+
+      {/* The count appears only near the limit, so it is not noise on short comments. */}
+      {body.length >= 1800 ? <p className={styles.commentCount}>{body.length}/2000</p> : null}
 
       {error && (
         <p role="alert" className={styles.error}>
