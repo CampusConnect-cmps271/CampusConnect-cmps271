@@ -5,8 +5,13 @@ on:
       users:
         description: Synthetic browsing clients (one bounded stage)
         type: choice
-        options: ['5', '25']
+        options: ['5', '25', '200']
         default: '25'
+      hold_seconds:
+        description: Seconds to hold the selected user count
+        type: choice
+        options: ['300', '600']
+        default: '300'
 permissions:
   contents: read
   deployments: read
@@ -17,9 +22,10 @@ jobs:
   diagnostic:
     if: github.repository == 'CampusConnect-cmps271/CampusConnect-cmps271'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     env:
       DIAGNOSTIC_USERS: ${{ inputs.users || '25' }}
+      DIAGNOSTIC_HOLD: ${{ inputs.hold_seconds || '300' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -63,14 +69,31 @@ jobs:
           SCRUM309_DIAGNOSTIC_ACCESS: ${{ secrets.SCRUM309_DIAGNOSTIC_ACCESS }}
         run: node load-tests/prepare-sessions.mjs
       - name: Run one guarded browsing stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$DIAGNOSTIC_USERS" != 200 || sleep 180
+          sha=$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)
+          test "$sha" = "$DIAGNOSTIC_COMMIT"
+          python3 load-tests/run-diagnostics.py \
+            --users "$DIAGNOSTIC_USERS" \
+            --hold-seconds "$DIAGNOSTIC_HOLD" \
+            --sessions "$DIAGNOSTIC_PRIVATE_DIR/sessions.json" \
+            --jmeter "$RUNNER_TEMP/apache-jmeter-5.6.3/bin/jmeter" \
+            --out load-tests/results/current \
+            --generator github-hosted-ubuntu \
+            --expected-commit "$DIAGNOSTIC_COMMIT"
+          sha_after=$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)
+          test "$sha_after" = "$DIAGNOSTIC_COMMIT"
+      - name: Generate dashboard for an interrupted run
+        if: ${{ !cancelled() }}
         run: >-
-          python3 load-tests/run-diagnostics.py
-          --users "$DIAGNOSTIC_USERS"
-          --sessions "$DIAGNOSTIC_PRIVATE_DIR/sessions.json"
-          --jmeter "$RUNNER_TEMP/apache-jmeter-5.6.3/bin/jmeter"
-          --out load-tests/results/current
-          --generator github-hosted-ubuntu
-          --expected-commit "$DIAGNOSTIC_COMMIT"
+          test ! -s load-tests/results/current/samples.jtl ||
+          test -s load-tests/results/current/dashboard/index.html ||
+          "$RUNNER_TEMP/apache-jmeter-5.6.3/bin/jmeter"
+          -g load-tests/results/current/samples.jtl
+          -o load-tests/results/current/dashboard
+          -j "$RUNNER_TEMP/jmeter-report.log"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

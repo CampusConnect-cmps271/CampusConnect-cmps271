@@ -146,11 +146,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     <time dateTime={post.created_at} className="text-xs text-[var(--ink-soft)]">{dateFormat.format(new Date(post.created_at))}</time>
                   </div>
                   <h3 className="min-w-0 text-lg font-bold leading-snug text-[var(--ink)]">
-                    <Link href={`/posts/${post.id}`} dir="auto" className="block break-words [overflow-wrap:anywhere] hover:text-[var(--maroon)] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]">{post.title}</Link>
+                    <Link prefetch={false} href={`/posts/${post.id}`} dir="auto" className="block break-words [overflow-wrap:anywhere] hover:text-[var(--maroon)] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]">{post.title}</Link>
                   </h3>
                   {post.cover_path && coverLinks.has(post.cover_path) ? (
                     // The title above is the link for keyboards and screen readers; the picture is a shortcut for pointers.
-                    <Link href={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true" className="relative mt-3 block aspect-video w-full overflow-hidden rounded-2xl bg-[var(--maroon-50)]">
+                    <Link prefetch={false} href={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true" className="relative mt-3 block aspect-video w-full overflow-hidden rounded-2xl bg-[var(--maroon-50)]">
                       <Image src={coverLinks.get(post.cover_path)!} alt="" fill unoptimized sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 50vw, 100vw" className="object-cover" />
                       {post.image_count > 1 && (
                         <span className="absolute bottom-2 right-2 rounded-full bg-[#2B1720]/85 px-3 py-1 text-xs font-bold text-white">+{post.image_count - 1}</span>

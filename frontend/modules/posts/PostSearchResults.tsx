@@ -38,7 +38,7 @@ export async function PostSearchResults({ query, page }: { query: string; page: 
     <section className={styles.results} aria-label="Post search results">
       {result.posts.map((post) => <article key={post.id} className={styles.card}>
         <div className={styles.meta}><span>{post.category}</span><time dateTime={post.created_at}>{date.format(new Date(post.created_at))}</time></div>
-        <h2><Link href={`/posts/${post.id}`} dir="auto">{post.title}</Link></h2>
+        <h2><Link prefetch={false} href={`/posts/${post.id}`} dir="auto">{post.title}</Link></h2>
         <p dir="auto" className={styles.excerpt}>{post.body}</p>
         {post.edited_at && <p className={styles.hint}>Edited</p>}
         <MessageButton studentId={post.author_id} studentName={authorNames[post.author_id] ?? "CampusConnect student"} compact />

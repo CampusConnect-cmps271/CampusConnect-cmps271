@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { NOTIFICATIONS_CHANGED_EVENT } from "../../modules/notifications/events";
 
 // SP2-40..42 against the mocked Supabase. The mock creates message
 // notifications like the database trigger does; Realtime is not mocked, so
@@ -145,4 +146,34 @@ test("another student sees none of them", { tag: ["@critical", "@desktop"] }, as
 
   await page.goto("/notifications");
   await expect(page.getByText("You're all caught up.")).toBeVisible();
+});
+
+test("updates received during a slow bell request produce one follow-up", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await logIn(page, nadia.email);
+  await page.clock.install();
+
+  let calls = 0;
+  let finishFirst!: () => void;
+  const firstResponse = new Promise<void>((resolve) => { finishFirst = resolve; });
+  await page.route("**/api/notifications", async (route) => {
+    const call = ++calls;
+    if (call === 1) await firstResponse;
+    await route.fulfill({ json: { unreadCount: call === 1 ? 0 : 2, items: [] } });
+  });
+
+  await bell(page).click();
+  await expect.poll(() => calls).toBe(1);
+  try {
+    for (let burst = 0; burst < 2; burst++) {
+      await page.evaluate((name) => window.dispatchEvent(new Event(name)), NOTIFICATIONS_CHANGED_EVENT);
+      await page.clock.runFor(350);
+    }
+    expect(calls).toBe(1);
+  } finally {
+    finishFirst();
+  }
+
+  await expect(bell(page)).toHaveAccessibleName("Notifications, 2 unread");
+  expect(calls).toBe(2);
 });
