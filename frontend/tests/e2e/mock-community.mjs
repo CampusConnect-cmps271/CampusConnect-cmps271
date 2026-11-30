@@ -191,6 +191,20 @@ export async function handleCommunity(request, response, url) {
     return true;
   }
 
+  // SCRUM-308: editing and soft-deleting a post (the app filters by id, author
+  // and status, so the filters stand in for RLS here). Rows this mock doesn't
+  // hold, such as SkillSwap posts, are left to the mocks that do.
+  if (request.method === "PATCH") {
+    const id = url.searchParams.get("id")?.replace(/^eq\./, "");
+    if (id && !rows.some((row) => String(row.id) === id)) return false;
+    const changes = await readBody(request);
+    const changed = filterRows(rows, url.searchParams);
+    for (const row of changed) Object.assign(row, changes);
+    if (!String(request.headers.prefer ?? "").includes("return=representation")) return send(response, 204), true;
+    const wantsObject = String(request.headers.accept ?? "").includes("vnd.pgrst.object");
+    return send(response, 200, wantsObject ? (changed[0] ?? null) : changed), true;
+  }
+
   if (request.method === "DELETE") {
     const doomed = new Set(filterRows(rows, url.searchParams));
     for (let i = rows.length - 1; i >= 0; i--) {

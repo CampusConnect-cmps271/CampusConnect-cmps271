@@ -12,6 +12,8 @@
     "test:unit": "vitest run",
     "test:watch": "vitest",
     "test:regression": "playwright test --config playwright.regression.config.ts",
+    "test:timezones": "playwright test --config playwright.timezones.config.ts",
+    "test:inventory": "node scripts/test-inventory.mjs",
     "perf:electives": "vitest run --config vitest.performance.config.mts",
     "verify:redis": "vitest run --config vitest.upstash.config.mts",
     "test:db": "node --test tests/db/*.test.mjs",

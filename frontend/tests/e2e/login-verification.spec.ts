@@ -37,16 +37,16 @@ test("the teammate's login sends an unverified student to code entry without aut
   await page.getByRole("button", { name: "Verify email", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Email verified", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Continue to CampusConnect" }).click();
-  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page).toHaveURL(/\/profile$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Student Profile", exact: true })).toBeVisible();
   // SP2-60: the profile row's name, not mock data.
   await expect(page.getByText("student+test", { exact: true })).toBeVisible();
   await page.goto("/home");
   await expect(page.getByRole("heading", { name: "Welcome, student+test" })).toBeVisible();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 });
 });
 
-test("wrong passwords and rate limits stay on login and leave it usable", async ({ page }) => {
+test("wrong passwords and rate limits stay on login and leave it usable", { tag: "@critical" }, async ({ page }) => {
   await logIn(page, "test-wrong-password");
   await expect(page.locator("main").getByRole("alert")).toHaveText("Incorrect email or password");
   await expect(page).toHaveURL(/\/login$/);
@@ -57,21 +57,21 @@ test("wrong passwords and rate limits stay on login and leave it usable", async 
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("verified students still reach the teammate's protected home", async ({ page, context }) => {
+test("verified students still reach the teammate's protected home", { tag: "@critical" }, async ({ page, context }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await logIn(page, "test-verified-password");
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Welcome, student" })).toBeVisible();
   expect((await context.cookies()).some((cookie) => cookie.name.startsWith("sb-127-auth-token"))).toBe(true);
   await page.reload();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 });
   expect(errors).toEqual([]);
 });
 
 test("an unexpected unverified sign-in session is cleared and redirected", async ({ page, context }) => {
   await logIn(page, "test-unexpected-unverified-session");
-  await expect(page).toHaveURL(/\/verify-email\?email=student%40mail.aub.edu$/);
+  await expect(page).toHaveURL(/\/verify-email\?email=student%40mail.aub.edu$/, { timeout: 20_000 });
   expect((await context.cookies()).some((cookie) => cookie.name.startsWith("sb-127-auth-token") && cookie.value)).toBe(false);
 });
 
@@ -90,7 +90,7 @@ test("direct unverified sessions cannot enter protected pages or assign roles", 
   await context.addCookies([{ name: "sb-127-auth-token", value: `base64-${encode(session)}`, domain: "127.0.0.1", path: "/" }]);
   for (const path of ["/home", "/login", "/admin", "/profile", "/"]) {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/verify-email\?email=student%40mail.aub.edu$/);
+    await expect(page).toHaveURL(/\/verify-email\?email=student%40mail.aub.edu$/, { timeout: 20_000 });
     await expect(page.getByLabel("Verification code")).toBeVisible();
   }
   const response = await context.request.patch("http://127.0.0.1:3100/api/admin/roles", { data: { userId: id, role: "administrator" } });

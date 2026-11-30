@@ -29,7 +29,7 @@ test.beforeAll(async ({ request }) => {
   await request.post("http://127.0.0.1:3101/test/community/reset");
 });
 
-test.describe("signed-out visitors", () => {
+test.describe("signed-out visitors", { tag: "@critical" }, () => {
   for (const path of ["/saved", "/posts/new"]) {
     test(`${path} sends a signed-out visitor to login`, async ({ page }) => {
       await page.goto(path);
@@ -38,7 +38,7 @@ test.describe("signed-out visitors", () => {
   }
 });
 
-test.describe("student journey", () => {
+test.describe("student journey", { tag: "@critical" }, () => {
   const title = "E2E journey: where to find quiet study space";
 
   test.beforeEach(async ({ page }) => {
@@ -194,7 +194,7 @@ test.describe("student journey", () => {
 
 // SCRUM-296: discussion polish. Appended last so the shared fixture is in the
 // state the tests above leave it (no saved posts), and each test here restores it.
-test.describe("discussion polish", () => {
+test.describe("discussion polish", { tag: "@critical" }, () => {
   const title = "E2E polish: tips for the first week";
 
   test.beforeEach(async ({ page }) => {

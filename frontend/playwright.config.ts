@@ -1,12 +1,20 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// SCRUM-308: in CI each run (PLAYWRIGHT_REPORT_NAME, set per workflow step)
+// writes its own HTML report, JUnit report and failure traces, so a later run
+// in the same job doesn't replace them. Locally, the list reporter only.
+const reportName = process.env.PLAYWRIGHT_REPORT_NAME ?? "e2e";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
   testIgnore: ["**/catalogue-cache.spec.ts", "**/auth-context.spec.ts"],
   forbidOnly: Boolean(process.env.CI),
   workers: 2,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never", outputFolder: `playwright-report/${reportName}` }], ["junit", { outputFile: `playwright-report/junit/${reportName}.xml` }]]
+    : "list",
+  ...(process.env.CI ? { outputDir: `test-results/${reportName}` } : {}),
   use: {
     baseURL: "http://127.0.0.1:3100",
     trace: "retain-on-failure",

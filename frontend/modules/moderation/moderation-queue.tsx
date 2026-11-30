@@ -55,13 +55,16 @@ export default function ModerationQueue({ items }: { items: ModerationQueueItem[
     router.refresh();
   }
 
+  const notice = message ? <p role={message.kind === "error" ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm ${message.kind === "error" ? "border-red-200 bg-red-50 text-[var(--danger)]" : "border-emerald-200 bg-emerald-50 text-[var(--success)]"}`}>{message.text}</p> : null;
+
+  // The decision's result stays above "Queue clear" when it emptied the queue.
   if (items.length === 0) {
-    return <div className="rounded-xl border border-dashed border-[var(--border)] bg-white p-8 text-center"><h2 className="text-lg font-bold text-[var(--ink)]">Queue clear</h2><p className="mt-2 text-sm text-[var(--ink-soft)]">There are no open reports requiring a decision.</p></div>;
+    return <div className="space-y-4">{notice}<div className="rounded-xl border border-dashed border-[var(--border)] bg-white p-8 text-center"><h2 className="text-lg font-bold text-[var(--ink)]">Queue clear</h2><p className="mt-2 text-sm text-[var(--ink-soft)]">There are no open reports requiring a decision.</p></div></div>;
   }
 
   return (
     <div className="space-y-4">
-      {message ? <p role={message.kind === "error" ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm ${message.kind === "error" ? "border-red-200 bg-red-50 text-[var(--danger)]" : "border-emerald-200 bg-emerald-50 text-[var(--success)]"}`}>{message.text}</p> : null}
+      {notice}
       {items.map((item) => (
         <article key={`${item.target_type}-${item.target_id}`} className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-[var(--shadow-sm)]">
           <div className="flex flex-wrap items-center justify-between gap-2">

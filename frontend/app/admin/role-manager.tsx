@@ -67,7 +67,7 @@ export default function RoleManager({ users: initialUsers }: { users: ManagedUse
         className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900"
       />
 
-      {message ? <p className="mt-3 text-sm text-gray-700">{message}</p> : null}
+      {message ? <p role="status" className="mt-3 text-sm text-gray-700">{message}</p> : null}
 
       <div className="mt-5 overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
@@ -83,6 +83,7 @@ export default function RoleManager({ users: initialUsers }: { users: ManagedUse
                 <td className="px-3 py-3 text-gray-900">{user.email ?? user.user_id}</td>
                 <td className="px-3 py-3">
                   <select
+                    aria-label={`Role for ${user.email ?? user.user_id}`}
                     value={user.role}
                     disabled={savingUserId === user.user_id}
                     onChange={(event) =>
