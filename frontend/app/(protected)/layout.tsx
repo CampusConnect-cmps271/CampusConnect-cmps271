@@ -18,7 +18,7 @@ export default async function ProtectedLayout({
   await requireUser();
 
   return (
-    <div className={`${fraunces.variable} ${jakarta.variable} ${plexArabic.variable} flex flex-1 flex-col`}>
+    <div className={`${fraunces.variable} ${jakarta.variable} ${plexArabic.variable} flex flex-1 flex-col bg-[#FFF9F6]`}>
       <AppHeader />
       {children}
       <BackToTop />
