@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { addComment } from "@/modules/comments/actions";
+import styles from "./post-page.module.css";
 
 type CommentFormProps = {
   postId: string;
@@ -15,20 +15,20 @@ type CommentFormProps = {
 export default function CommentForm({
   postId,
   parentId,
-  placeholder = "Write a comment…",
-  submitLabel = "Comment",
+  placeholder = "Share an answer or ask a follow-up",
+  submitLabel = "Post comment",
   onDone,
 }: CommentFormProps) {
-  const router = useRouter();
-
   const [body, setBody] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const empty = body.trim().length === 0;
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
 
-    if (loading) return;
+    if (loading || empty) return;
 
     setLoading(true);
     setError("");
@@ -44,8 +44,8 @@ export default function CommentForm({
         return;
       }
 
+      // The action revalidates this page, which brings in the new comment.
       setBody("");
-      router.refresh();
       onDone?.();
     } catch {
       setError("Something went wrong. Please try again.");
@@ -55,39 +55,37 @@ export default function CommentForm({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <textarea
-        value={body}
-        onChange={(event) => setBody(event.target.value)}
-        placeholder={placeholder}
-        aria-label={parentId ? "Write a reply" : "Write a comment"}
-        maxLength={2000}
-        rows={parentId ? 2 : 3}
-        className="w-full rounded-lg border border-[var(--border)] bg-transparent p-3 text-sm"
-      />
+    <form onSubmit={handleSubmit} className={parentId ? styles.replyForm : undefined}>
+      <div className={styles.compose}>
+        <textarea
+          id={parentId ? undefined : "comment-box"}
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          placeholder={placeholder}
+          aria-label={parentId ? "Write a reply" : "Add a comment"}
+          maxLength={2000}
+          rows={2}
+          dir="auto"
+          className={styles.field}
+        />
 
-      <div className="mt-2 flex items-center gap-3">
         <button
           type="submit"
-          disabled={loading || body.trim().length === 0}
-          className="rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--maroon-dark)] disabled:opacity-50"
+          disabled={loading || empty}
+          className={`${styles.pill} ${styles.send} ${loading || empty ? styles.pillDisabled : styles.pillOn} ${styles.btn}`}
         >
           {loading ? "Posting…" : submitLabel}
         </button>
 
         {onDone && (
-          <button
-            type="button"
-            onClick={onDone}
-            className="text-sm text-[var(--ink-soft)] hover:underline"
-          >
+          <button type="button" onClick={onDone} className={`${styles.pill} ${styles.pillSoft} ${styles.btn}`}>
             Cancel
           </button>
         )}
       </div>
 
       {error && (
-        <p role="alert" className="mt-2 text-xs text-[var(--danger)]">
+        <p role="alert" className={styles.error}>
           {error}
         </p>
       )}

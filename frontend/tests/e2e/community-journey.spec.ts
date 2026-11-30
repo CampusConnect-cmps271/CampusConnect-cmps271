@@ -73,16 +73,16 @@ test.describe("student journey", () => {
     const comments = page.getByRole("region", { name: /Comments/ });
     await expect(comments).toContainText("No comments yet");
 
-    await comments.getByLabel("Write a comment").fill("Try the third floor of the library.");
-    await comments.getByRole("button", { name: "Comment", exact: true }).click();
+    await comments.getByLabel("Add a comment").fill("Try the third floor of the library.");
+    await comments.getByRole("button", { name: "Post comment", exact: true }).click();
     await expect(comments.getByText("Try the third floor of the library.")).toBeVisible();
-    await expect(comments.getByRole("heading", { name: "Comments (1)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Comment 1", exact: true })).toBeVisible();
 
     await comments.getByRole("button", { name: "Reply" }).click();
     await comments.getByLabel("Write a reply").fill("Thanks, that helped!");
     await comments.getByRole("button", { name: "Reply", exact: true }).last().click();
     await expect(comments.getByText("Thanks, that helped!")).toBeVisible();
-    await expect(comments.getByRole("heading", { name: "Comments (2)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Comment 2", exact: true })).toBeVisible();
 
     // Replies are one level deep: only the top-level comment offers Reply.
     await expect(comments.getByRole("button", { name: "Reply", exact: true })).toHaveCount(1);
@@ -92,25 +92,24 @@ test.describe("student journey", () => {
     await page.goto("/home");
     await page.getByRole("link", { name: title }).click();
     const comments = page.getByRole("region", { name: /Comments/ });
-    await expect(comments.getByRole("button", { name: "Comment", exact: true })).toBeDisabled();
-    await comments.getByLabel("Write a comment").fill("   ");
-    await expect(comments.getByRole("button", { name: "Comment", exact: true })).toBeDisabled();
+    await expect(comments.getByRole("button", { name: "Post comment", exact: true })).toBeDisabled();
+    await comments.getByLabel("Add a comment").fill("   ");
+    await expect(comments.getByRole("button", { name: "Post comment", exact: true })).toBeDisabled();
   });
 
   test("a student upvotes and removes the upvote", async ({ page }) => {
     await page.goto("/home");
     await page.getByRole("link", { name: title }).click();
 
-    const upvote = page.getByRole("button", { name: /Upvote/ });
-    await upvote.click();
-    await expect(page.getByRole("button", { name: /Upvoted \(1\)/ })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Upvote 0" }).click();
+    await expect(page.getByRole("button", { name: "Upvote 1" })).toHaveAttribute("aria-pressed", "true");
 
     await page.goto("/home");
-    await expect(page.getByRole("article").filter({ hasText: title })).toContainText("1 upvotes");
+    await expect(page.getByRole("article").filter({ hasText: title }).getByRole("button", { name: /, 1 votes$/ })).toBeVisible();
 
     await page.getByRole("link", { name: title }).click();
-    await page.getByRole("button", { name: /Upvoted/ }).click();
-    await expect(page.getByRole("button", { name: /Upvote \(0\)/ })).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("button", { name: "Upvote 1" }).click();
+    await expect(page.getByRole("button", { name: "Upvote 0" })).toHaveAttribute("aria-pressed", "false");
   });
 
   test("a student saves a post, finds it on the Saved page and unsaves it", async ({ page }) => {
@@ -119,18 +118,17 @@ test.describe("student journey", () => {
 
     await page.goto("/home");
     await page.getByRole("link", { name: title }).click();
-    await page.getByRole("button", { name: "☆ Save" }).click();
-    await expect(page.getByRole("button", { name: "★ Saved" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Saved", exact: true })).toHaveAttribute("aria-pressed", "true");
 
     await page.goto("/home");
-    await page.getByRole("link", { name: "Saved", exact: true }).click();
-    await expect(page).toHaveURL(/\/saved$/);
-    await expect(page.getByRole("heading", { name: "Saved posts" })).toBeVisible();
+    await page.getByRole("link", { name: "Pinned", exact: true }).click();
+    await expect(page).toHaveURL(/category=Pinned/);
     await page.getByRole("link", { name: title }).click();
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 20_000 });
 
-    await page.getByRole("button", { name: "★ Saved" }).click();
-    await expect(page.getByRole("button", { name: "☆ Save" })).toBeVisible();
+    await page.getByRole("button", { name: "Saved", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
     await page.goto("/saved");
     await expect(page.getByText("You haven't saved any posts yet.")).toBeVisible();
   });

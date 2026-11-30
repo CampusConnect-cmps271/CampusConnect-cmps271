@@ -50,8 +50,9 @@ test("the demo student reads the feed, posts, deletes the post and logs out", as
   await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
+  await page.getByRole("button", { name: /Post options/ }).click();
   await page.getByRole("button", { name: "Delete post" }).click();
-  await page.getByRole("button", { name: "Yes, delete" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByText(title)).toHaveCount(0);
 

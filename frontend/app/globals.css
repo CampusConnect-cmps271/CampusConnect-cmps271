@@ -1226,6 +1226,16 @@ html {
 }
 
 /* The home feed page colour, so the header strip above it matches. */
-body:has([data-home-feed]) {
+body:has([data-home-feed], [data-warm-page]) {
   background: #FFF9F6;
+}
+
+/* The post page is narrower than the feed, so its header pill is too. */
+body:has([data-narrow-page]) [data-app-header] {
+  max-width: 760px;
+}
+@media (min-width: 905px) {
+  body:has([data-narrow-page]) [data-app-header] {
+    padding-right: 20px;
+  }
 }

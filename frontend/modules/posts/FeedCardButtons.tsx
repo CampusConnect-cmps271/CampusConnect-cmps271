@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toggleSavedPost } from "@/modules/saved/actions";
 import { togglePostUpvote } from "./upvote-actions";
 import styles from "./home-feed.module.css";
+import { useToggle } from "./use-toggle";
 
 const ICON = {
   width: 18,
@@ -17,28 +17,6 @@ const ICON = {
   strokeLinejoin: "round",
   "aria-hidden": true,
 } as const;
-
-/** Flips at once and rolls back if the server refuses. */
-function useToggle(initial: boolean, run: () => Promise<{ error?: string } & Record<string, unknown>>) {
-  const [on, setOn] = useState(initial);
-  const [pending, setPending] = useState(false);
-  async function toggle(onSettled?: () => void) {
-    if (pending) return;
-    const before = on;
-    setPending(true);
-    setOn(!before);
-    try {
-      const result = await run();
-      if (result.error) throw new Error(result.error);
-      onSettled?.();
-    } catch {
-      setOn(before);
-    } finally {
-      setPending(false);
-    }
-  }
-  return { on, pending, toggle };
-}
 
 export function VoteButton({ postId, title, count, voted, lead }: {
   postId: string; title: string; count: number; voted: boolean; lead: boolean;

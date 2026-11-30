@@ -1,0 +1,82 @@
+/* The post page, from the CampusConnect post design (760px column, 32px card). */
+.root { flex: 1; background: #FFF9F6; color: #2B1720; font-family: var(--font-jakarta), var(--font-plex-arabic), sans-serif; font-size: 15px; }
+.page { max-width: 760px; margin: 0 auto; padding: 20px 20px 48px; display: flex; flex-direction: column; gap: 20px; }
+
+.btn { cursor: pointer; font-family: inherit; transition: transform .18s ease, box-shadow .18s ease; }
+.btn:hover { transform: translateY(-2px); }
+.btn:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+.btn:disabled { cursor: default; }
+
+.back { align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; color: #7A1E36; }
+.back:hover { color: #541225; }
+.back:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+
+.card { padding: 32px; border-radius: 32px; background: #FFFFFF; box-shadow: 0 18px 40px -22px rgba(74,20,38,.4); display: flex; flex-direction: column; gap: 18px; }
+.who { display: flex; align-items: center; gap: 12px; }
+.avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #7A1E36; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.whoText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.name { font-weight: 700; overflow-wrap: anywhere; }
+.name a { color: inherit; text-decoration: none; }
+.name a:hover, .name a:focus-visible { text-decoration: underline; }
+.when { font-size: 13px; color: #5E4A53; }
+.slot { position: relative; }
+.more { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F6E9EA; color: #2B1720; font-size: 18px; font-weight: 700; }
+.menu { position: absolute; right: 0; top: 52px; z-index: 2; width: 200px; padding: 8px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 18px 44px -12px rgba(74,20,38,.35); display: flex; flex-direction: column; }
+.menuItem { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; text-align: left; font-size: 14px; font-weight: 600; color: #2B1720; display: flex; align-items: center; text-decoration: none; }
+.menuDanger { color: #B42318; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 700; }
+.tag { padding: 6px 14px; border-radius: 999px; }
+.tagPinned { background: #F6E9EA; }
+
+.reading { display: flex; flex-direction: column; gap: 12px; }
+.title { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 34px; line-height: 1.2; overflow-wrap: anywhere; }
+.text { margin: 0; font-size: 18px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.edited { margin: 0; font-size: 13px; color: #5E4A53; }
+
+.editing { display: flex; flex-direction: column; gap: 10px; }
+.field { box-sizing: border-box; width: 100%; padding: 12px 16px; border: 1px solid #A8929B; border-radius: 16px; background: #FFFFFF; color: #2B1720; font-family: inherit; }
+.field:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+.fieldTitle { font-size: 20px; }
+.fieldBody { font-size: 16px; }
+.buttons { display: flex; justify-content: flex-end; gap: 8px; }
+
+.pill { height: 44px; padding: 0 18px; border-radius: 999px; border: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; text-decoration: none; }
+.pillSoft { background: #F6E9EA; color: #2B1720; }
+.pillOn { background: #7A1E36; color: #FFFFFF; }
+.pillWhite { background: #FFFFFF; color: #2B1720; }
+.pillDanger { background: #B42318; color: #FFFFFF; }
+.pillDisabled { background: #EADDE0; color: #5E4A53; }
+
+.confirm { padding: 16px 20px; border-radius: 20px; background: #FDECEA; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.confirmText { font-weight: 600; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.save { margin-left: auto; }
+.error { margin: 0; font-size: 14px; color: #B42318; }
+.extras { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.comments { display: flex; flex-direction: column; gap: 12px; }
+.commentsTitle { margin: 8px 0 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 22px; }
+.compose { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.compose textarea { flex: 1 1 280px; width: auto; resize: vertical; font-size: 16px; }
+.send { margin-left: auto; }
+.none { margin: 8px 0; text-align: center; color: #5E4A53; }
+.list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.comment { padding: 14px 20px; border-radius: 20px; background: #F6E9EA; display: flex; flex-direction: column; gap: 4px; }
+.commentHead { font-size: 13px; }
+.commentHead span { color: #5E4A53; }
+.commentText { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.removed { font-style: italic; color: #5E4A53; }
+.commentTools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 4px; }
+.link { border: 0; background: transparent; padding: 0; min-height: 28px; font-size: 13px; font-weight: 600; color: #7A1E36; }
+.replies { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; padding: 0 0 0 16px; list-style: none; border-left: 2px solid #EADDE0; }
+.replyForm { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+
+@media (prefers-reduced-motion: reduce) { .root *, .root *::before, .root *::after { transition: none !important; } }
+
+@media (max-width: 600px) {
+  .page { padding: 12px 14px 32px; gap: 20px; }
+  .card { padding: 20px; border-radius: 24px; }
+  .title { font-size: 28px; }
+}

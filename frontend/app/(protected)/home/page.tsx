@@ -10,6 +10,7 @@ import {
   type FeedSort,
 } from "@/modules/posts/feed";
 import { PinButton, VoteButton } from "@/modules/posts/FeedCardButtons";
+import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts/category-tones";
 import styles from "@/modules/posts/home-feed.module.css";
 
 export const metadata: Metadata = {
@@ -23,15 +24,6 @@ type HomePageProps = {
 const PINNED = "Pinned";
 const TIMEZONE = "Asia/Beirut";
 
-// Card colour and tag text colour. Academics and General are not in the design file.
-const TONES: Record<string, { card: string; tagInk: string }> = {
-  Housing: { card: "#E3EEFB", tagInk: "#174A80" },
-  "Campus Life": { card: "#FFEBD2", tagInk: "#87470A" },
-  "Clubs & Events": { card: "#F9E0E8", tagInk: "#7A1E36" },
-  Academics: { card: "#E4F2E7", tagInk: "#1E5B35" },
-  General: { card: "#ECE6F8", tagInk: "#4B3A8A" },
-};
-const FALLBACK_TONE = TONES.General;
 const LEAD = { card: "#6B1830", tagInk: "#6B1830" };
 
 const dayKey = (date: Date) =>
@@ -161,7 +153,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             {posts.map((post, index) => {
               const lead = index === 0;
               const wide = index % 4 === 0 || index % 4 === 3;
-              const tone = lead ? LEAD : (TONES[post.category] ?? FALLBACK_TONE);
+              const tone = lead ? LEAD : (CATEGORY_TONES[post.category] ?? FALLBACK_TONE);
               const article: CSSProperties = {
                 flex: wide ? "3 1 440px" : "2 1 300px",
                 background: tone.card,

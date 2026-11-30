@@ -1,19 +1,16 @@
-
 import type { Metadata } from "next";
-import { AppShell } from "@/components/AppShell";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { PostedIn } from "@/modules/communities";
 import { MessageButton } from "@/modules/messaging";
-import { getProfile, PinPostButton } from "@/modules/profiles";
+import { getMyProfile, getProfile } from "@/modules/profiles";
 import { SkillSwapDetails } from "@/modules/skillswap";
 import { createClient } from "@/lib/supabase/server";
-import DeletePostButton from "./delete-post-button";
-import UpvoteButton from "./upvote-button";
-import SaveButton from "./save-button";
+import PostCard from "./PostCard";
 import CommentSection, { loadComments } from "./comment-section";
 import ReportDialog from "@/modules/moderation/report-dialog";
+import styles from "./post-page.module.css";
 
 type PostPageProps = {
   params: Promise<{
@@ -24,6 +21,34 @@ type PostPageProps = {
 export const metadata: Metadata = {
   title: "Post · CampusConnect",
 };
+
+const TIMEZONE = "Asia/Beirut";
+
+/** "Nov 30, 12:17 AM", with the year when it is not this year. */
+function postedAt(iso: string) {
+  const date = new Date(iso);
+  const year = (value: Date) => new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, year: "numeric" }).format(value);
+  return date.toLocaleString("en-US", {
+    timeZone: TIMEZONE,
+    month: "short",
+    day: "numeric",
+    ...(year(date) === year(new Date()) ? {} : { year: "numeric" }),
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function BackToHome() {
+  return (
+    <Link href="/home" className={styles.back}>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 12H5M11 6l-6 6 6 6" />
+      </svg>
+      Back to home
+    </Link>
+  );
+}
 
 export default async function PostPage({
   params,
@@ -46,26 +71,29 @@ export default async function PostPage({
   }
 
   const isAuthor = post.author_id === user.id;
-  const author = isAuthor ? null : await getProfile(post.author_id);
 
   if (post.status === "removed") {
     return (
-      <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
-        <Link href="/home" className="mb-8 inline-block text-sm text-blue-700 hover:underline dark:text-blue-300">
-          ← Back to feed
-        </Link>
-        <article className="rounded-xl border border-red-700/30 p-6">
-          <h1 className="text-2xl font-bold">Removed by a moderator</h1>
-          <p className="mt-3 text-sm opacity-75">
-            This post violated the CampusConnect community guidelines and is no longer available.
-          </p>
-        </article>
-      </main>
+      <div className={styles.root} data-warm-page data-narrow-page>
+        <main className={styles.page}>
+          <BackToHome />
+          <article className={styles.card}>
+            <h1 className={styles.title}>Removed by a moderator</h1>
+            <p className={styles.text}>
+              This post violated the CampusConnect community guidelines and is no longer available.
+            </p>
+          </article>
+        </main>
+      </div>
     );
   }
 
-  const [countResult, myUpvoteResult, mySaveResult, comments] =
+  // Everything the page needs is read at once. The categories and the pinned
+  // post are only read for the author, who is the only one who can edit or pin.
+  const editable = isAuthor && post.category !== "SkillSwap";
+  const [author, countResult, myUpvoteResult, mySaveResult, comments, myProfile, categoriesResult] =
     await Promise.all([
+      isAuthor ? null : getProfile(post.author_id),
       supabase
         .from("post_upvotes")
         .select("*", { count: "exact", head: true })
@@ -83,6 +111,10 @@ export default async function PostPage({
         .eq("user_id", user.id)
         .maybeSingle(),
       loadComments(post.id),
+      isAuthor ? getMyProfile() : null,
+      editable
+        ? supabase.from("categories").select("id, name").order("id", { ascending: true })
+        : null,
     ]);
 
   const { count: upvoteCount, error: countError } = countResult;
@@ -104,112 +136,54 @@ export default async function PostPage({
     throw new Error("Failed to load saved status.");
   }
 
+  if (categoriesResult?.error) {
+    throw new Error("Failed to load categories.");
+  }
+
+  const authorName = isAuthor ? "You" : (author?.fullName ?? "CampusConnect student");
+  const categories = (categoriesResult?.data ?? [])
+    .map((category) => category.name as string)
+    .filter((name) => name !== "SkillSwap");
+
   return (
-    <AppShell>
-<main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
-      <Link
-        href="/home"
-        className="mb-8 inline-block text-sm text-[var(--maroon)] hover:underline"
-      >
-        ← Back to home
-      </Link>
+    <div className={styles.root} data-warm-page data-narrow-page>
+      <main className={styles.page}>
+        <BackToHome />
 
-      <article className="rounded-xl border border-[var(--border)] p-6">
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <span className="rounded-full bg-[var(--maroon-100)] px-3 py-1 text-xs font-medium text-[var(--maroon)]">
-            {post.category}
-          </span>
-
-          <time className="text-xs text-[var(--ink-soft)]">
-            Posted{" "}
-            {new Date(post.created_at).toLocaleString("en-US", { timeZone: "Asia/Beirut" })}
-          </time>
-        </div>
-
-        <h1 className="mb-4 text-3xl font-bold">
-          {post.title}
-        </h1>
-
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <p className="text-sm text-gray-400">
-            Author:{" "}
-            {isAuthor ? (
-              "You"
-            ) : author ? (
-              <Link
-                href={`/profile/${author.id}`}
-                className="font-medium text-blue-400 hover:underline"
-              >
-                {author.fullName}
-              </Link>
-            ) : (
-              "CampusConnect student"
-            )}
-            <PostedIn postId={post.id} />
-          </p>
-
-          {author ? (
-            <MessageButton studentId={author.id} studentName={author.fullName} />
-          ) : null}
-        </div>
-
-        {post.category === "SkillSwap" ? (
-          <SkillSwapDetails postId={post.id} body={post.body} />
-        ) : (
-          <div className="whitespace-pre-wrap break-words leading-7">
-            {post.body}
-          </div>
-        )}
-
-        {post.edited_at && (
-          <p className="mt-6 text-xs text-[var(--ink-soft)]">
-            Last edited{" "}
-            {new Date(post.edited_at).toLocaleString("en-US", { timeZone: "Asia/Beirut" })}
-          </p>
-        )}
-
-        <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-[var(--border)] pt-5">
-          <UpvoteButton
-            postId={post.id}
-            initialCount={upvoteCount ?? 0}
-            initiallyUpvoted={Boolean(myUpvote)}
-          />
-
-          <SaveButton
-            postId={post.id}
-            initiallySaved={Boolean(mySave)}
-          />
-
-          <span className="text-sm text-[var(--ink-soft)]">
-            {comments.length}{" "}
-            {comments.length === 1 ? "comment" : "comments"}
-          </span>
-
-          {!isAuthor ? <ReportDialog targetType="post" targetId={post.id} /> : null}
-        </div>
-
-        {isAuthor && (
-          <div className="mt-6 flex flex-wrap gap-3 border-t border-[var(--border)] pt-5">
-            <Link
-              href={`/posts/${post.id}/edit`}
-              className="inline-block rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--maroon-dark)]"
-            >
-              Edit post
-            </Link>
-
-            <DeletePostButton postId={post.id} />
-
-            <PinPostButton postId={post.id} />
-          </div>
-        )}
-
-        <CommentSection
-          postId={post.id}
-          userId={user.id}
-          comments={comments}
+        <PostCard
+          post={{ id: post.id, title: post.title, body: post.body, category: post.category }}
+          when={postedAt(post.created_at)}
+          editedWhen={
+            post.edited_at
+              ? new Date(post.edited_at).toLocaleString("en-US", { timeZone: TIMEZONE })
+              : null
+          }
+          author={{
+            name: authorName,
+            initial: authorName.trim().charAt(0).toUpperCase() || "C",
+            href: author ? `/profile/${author.id}` : null,
+          }}
+          isOwner={isAuthor}
+          upvotes={upvoteCount ?? 0}
+          upvoted={Boolean(myUpvote)}
+          saved={Boolean(mySave)}
+          commentCount={comments.length}
+          pinned={myProfile?.pinnedPostId === post.id}
+          categories={categories}
+          details={
+            post.category === "SkillSwap" ? (
+              <SkillSwapDetails postId={post.id} body={post.body} />
+            ) : null
+          }
+          postedIn={<PostedIn postId={post.id} />}
+          extras={
+            author ? <MessageButton studentId={author.id} studentName={author.fullName} /> : null
+          }
+          report={!isAuthor ? <ReportDialog targetType="post" targetId={post.id} /> : null}
         />
-      </article>
-    </main>
-</AppShell>
+
+        <CommentSection postId={post.id} userId={user.id} comments={comments} />
+      </main>
+    </div>
   );
 }
