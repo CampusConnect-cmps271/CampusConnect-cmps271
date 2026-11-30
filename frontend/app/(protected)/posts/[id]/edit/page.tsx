@@ -20,7 +20,7 @@ export default async function EditPostPage({
 
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, author_id, title, body, category")
+    .select("id, author_id, title, body, category, edited_at")
     .eq("id", id)
     .eq("status", "published")
     .maybeSingle();

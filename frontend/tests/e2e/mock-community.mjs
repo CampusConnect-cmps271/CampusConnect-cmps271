@@ -23,7 +23,7 @@ async function readBody(request) {
   return raw ? JSON.parse(raw) : null;
 }
 
-// Applies PostgREST `column=eq.value` / `column=in.(a,b)` filters (anything
+// Applies PostgREST `column=eq.value` / `column=is.null` / `column=in.(a,b)` filters (anything
 // else throws so unsupported queries cannot pass silently) to a list of rows.
 function filterRows(rows, params, prefix = "") {
   return rows.filter((row) => {
@@ -33,6 +33,8 @@ function filterRows(rows, params, prefix = "") {
       const column = prefix ? key.slice(prefix.length) : key;
       if (value.startsWith("eq.")) {
         if (String(row[column]) !== value.slice(3)) return false;
+      } else if (value === "is.null") {
+        if (row[column] != null) return false;
       } else if (value.startsWith("gte.")) {
         if (String(row[column]) < value.slice(4)) return false;
       } else if (value.startsWith("in.(") && value.endsWith(")")) {

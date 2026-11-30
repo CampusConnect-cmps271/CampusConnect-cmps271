@@ -15,6 +15,7 @@ type Post = {
   title: string;
   body: string;
   category: string;
+  edited_at: string | null;
 };
 
 export default function EditPostForm({
@@ -46,7 +47,7 @@ export default function EditPostForm({
         title,
         body,
         category,
-      });
+      }, post.edited_at);
 
       if (result.fieldErrors) {
         setError(

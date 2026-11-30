@@ -103,13 +103,9 @@ test("a post deleted in one tab can't be saved from an edit form left open in an
   }
 });
 
-// Known defect (docs/TEST_REPORT.md, "Defects found"): post edits have no
-// stale-write check, so the second of two tabs to save silently replaces the
-// first's edit. Course reviews refuse that case; posts should too. Marked as
-// failing on purpose: when it is fixed this test passes, Playwright reports
-// that, and the mark should go.
-test("of two tabs editing one post, the later save is told the post changed (known defect: it overwrites)", async ({ browser }) => {
-  test.fail();
+// The save carries the edited_at its form loaded, so the second of two tabs
+// can't silently replace the first's edit (SCRUM-308; reviews do the same).
+test("of two tabs editing one post, the later save is told the post changed", async ({ browser }) => {
   const { context, first, second } = await twoTabs(browser, freshAuthor());
   try {
     const path = await createPost(first, uniqueTitle("Ride to Byblos"), "Leaving Bliss gate at 4pm Friday.");
@@ -123,7 +119,7 @@ test("of two tabs editing one post, the later save is told the post changed (kno
     await second.getByLabel("Content").fill("Leaving Bliss gate at 4pm Friday. One seat left.");
     await second.getByRole("button", { name: "Save changes" }).click();
     // The form's own alert (Next's route announcer is an alert too), and no save.
-    await expect(second.locator("form").getByRole("alert")).toBeVisible({ timeout: 10_000 });
+    await expect(second.locator("form").getByRole("alert")).toHaveText(/changed since you opened it/, { timeout: 10_000 });
     await expect(second).toHaveURL(new RegExp(`${path}/edit$`));
     await first.goto(path);
     await expect(first.getByText("Two seats left.")).toBeVisible();
