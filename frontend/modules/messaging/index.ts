@@ -40,7 +40,9 @@ export {
 export type { ConversationSummary, ConversationThread, Message } from "./types";
 
 export { ConversationView } from "./components/ConversationView";
-export { InboxList } from "./components/InboxList";
+export { ConversationList } from "./components/ConversationList";
+export { MessagesShell } from "./components/MessagesShell";
+export { avatarInitial, avatarTint } from "./avatar";
 export { InboxLiveRefresh } from "./components/InboxLiveRefresh";
 export { MessageButton } from "./components/MessageButton";
 export { UnreadMessagesBadge } from "./components/UnreadMessagesBadge";

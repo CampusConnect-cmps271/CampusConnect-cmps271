@@ -1,10 +1,11 @@
-import { BackLink } from "@/modules/navigation/components/BackLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AppShell } from "@/components/AppShell";
+import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/modules/auth";
-import { ConversationView, getConversation } from "@/modules/messaging";
+import { avatarInitial, avatarTint, ConversationView, getConversation } from "@/modules/messaging";
+import styles from "@/modules/messaging/messages.module.css";
+import { BackLink } from "@/modules/navigation/components/BackLink";
 
 type ConversationPageProps = {
   params: Promise<{ id: string }>;
@@ -37,40 +38,29 @@ export default async function ConversationPage({ params }: ConversationPageProps
   const { otherStudent } = conversation;
 
   return (
-    <AppShell>
-    <main className="flex-1 px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
-      <div className="flex w-full flex-col gap-4">
-        <BackLink href="/messages" className="text-sm font-medium text-[var(--maroon)] hover:underline">
-          ← All messages
+    <section aria-labelledby="conversation-heading" className={styles.thread}>
+      <div className={styles.threadHead}>
+        <BackLink href="/messages" aria-label="Back to conversations" title="Back to conversations" className={styles.back}>
+          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
         </BackLink>
-
-        <section
-          aria-labelledby="conversation-heading"
-          className="overflow-hidden rounded-lg border border-[var(--border)] bg-white text-[var(--ink)] shadow-sm"
-        >
-          <header className="border-b border-[var(--border)] px-4 py-3">
-            <h1 id="conversation-heading" className="break-words text-lg font-semibold">
-              <Link
-                href={`/profile/${otherStudent.id}`}
-                className="hover:underline focus-visible:underline"
-              >
-                {otherStudent.name}
-              </Link>
-            </h1>
-          </header>
-
-          <ConversationView
-            key={conversation.id}
-            conversationId={conversation.id}
-            currentUserId={user.id}
-            otherStudentName={otherStudent.name}
-            initialMessages={conversation.messages}
-            initialHasEarlier={conversation.hasEarlier}
-            lastReadAt={conversation.lastReadAt}
-          />
-        </section>
+        <span aria-hidden="true" className={styles.avatar} style={{ background: avatarTint(otherStudent.id) }}>
+          {avatarInitial(otherStudent.name)}
+        </span>
+        <h2 id="conversation-heading" className={styles.threadName} dir="auto">
+          <Link href={`/profile/${otherStudent.id}`}>{otherStudent.name}</Link>
+        </h2>
       </div>
-    </main>
-    </AppShell>
+
+      <ConversationView
+        key={conversation.id}
+        conversationId={conversation.id}
+        currentUserId={user.id}
+        otherStudentId={otherStudent.id}
+        otherStudentName={otherStudent.name}
+        initialMessages={conversation.messages}
+        initialHasEarlier={conversation.hasEarlier}
+        lastReadAt={conversation.lastReadAt}
+      />
+    </section>
   );
 }

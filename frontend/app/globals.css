@@ -1328,3 +1328,17 @@ body:has([data-electives-page]) [data-app-header] {
     padding-left: 92px;
   }
 }
+
+/* Messages: a 1040px column with both bubbles beside its header pill; on a phone thread the back bubble is hidden. */
+@media (min-width: 601px) and (max-width: 1199px) {
+  body:has([data-messages-page]) [data-app-header] {
+    padding-left: 92px;
+    padding-right: 92px;
+  }
+}
+@media (max-width: 600px) {
+  body:has([data-thread-view]) [data-app-header] {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
