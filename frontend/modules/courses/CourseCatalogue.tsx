@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { CatalogueUnavailable, getCourseCatalogue, type Course } from "./catalogue";
 import { COURSES_PER_PAGE, COURSE_RANGE_FILTERS, coursesUrl, type CourseFilters } from "./search";
@@ -64,7 +65,8 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
         <input id="course-search" name="q" type="search" dir="auto" maxLength={120} aria-label="Course name or code"
           defaultValue={filters.query} placeholder="e.g. CMPS 240 or mathematics"
           className={`${styles.input} ${styles.search}`} />
-        <button type="submit" className={`${styles.pill} ${styles.primary} ${styles.btn}`}>Search courses</button>
+        <button type="submit" aria-label="Search courses" title="Search courses"
+          className={`${styles.pill} ${styles.primary} ${styles.btn}`}><Search size={18} strokeWidth={1.8} aria-hidden="true" /></button>
       </div>
       <div className={styles.rowEnd}>
         <label className={styles.field} htmlFor="course-semester">Semester
