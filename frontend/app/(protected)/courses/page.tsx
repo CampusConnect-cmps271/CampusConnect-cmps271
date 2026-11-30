@@ -1,23 +1,28 @@
 import type { Metadata } from "next";
-import { AppShell } from "@/components/AppShell";
 import Link from "next/link";
 import { requireUser } from "@/modules/auth";
 import { CourseCatalogue } from "@/modules/courses/CourseCatalogue";
 import { parseCourseFilters, type CourseSearchParams } from "@/modules/courses/search";
-import styles from "@/modules/courses/courses.module.css";
+import styles from "@/modules/courses/catalogue.module.css";
 
 export const metadata: Metadata = { title: "Courses · CampusConnect" };
 
 export default async function CoursesPage({ searchParams }: { searchParams: Promise<CourseSearchParams> }) {
   await requireUser();
   const filters = parseCourseFilters(await searchParams);
-  return <AppShell><main className={styles.page}>
-    <Link href="/home">← Campus home</Link>
-    <header className={styles.header}>
-      <p className={styles.eyebrow}>Explore your academics</p>
-      <h1>Course catalogue</h1>
-      <p>Find your next course. Browse AUB departments or search by a course name or code.</p>
-    </header>
-    <CourseCatalogue filters={filters} />
-  </main></AppShell>;
+  return <div className={styles.root} data-warm-page data-wide-page data-back-bubble>
+    <main className={styles.page}>
+      <Link href="/home" aria-label="Campus home" title="Campus home" className={styles.backBubble}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M19 12H5M11 6l-6 6 6 6" />
+        </svg>
+      </Link>
+      <div className={styles.intro}>
+        <h1 className={styles.heading}>Course catalogue</h1>
+        <p className={styles.lead}>Find your next course. Browse AUB departments or search by course name or code.</p>
+      </div>
+      <CourseCatalogue filters={filters} />
+    </main>
+  </div>;
 }

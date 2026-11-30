@@ -35,14 +35,14 @@ test("browse by department, paginate and reset the page when searching", async (
   expect(new URL(page.url()).searchParams.has("page")).toBe(false);
   await expect(page.locator("article")).toContainText("CMPS 240");
   await expect(page.locator("article")).toContainText("3 credits");
-  await page.getByRole("link", { name: "Clear", exact: true }).click();
+  await page.getByRole("link", { name: "Clear all", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("32 courses found");
 });
 
 test("searches by title, shows no matches and safely handles filter punctuation", async ({ page }) => {
   await login(page);
   await page.goto("/courses?q=calculus");
-  await expect(page.getByRole("heading", { name: "Mathematics", exact: true })).toBeVisible();
+  await expect(page.locator("article").first()).toContainText("Mathematics");
   await expect(page.getByRole("heading", { name: "Calculus III", exact: true })).toBeVisible();
   for (const text of ["unknown course xyz", '50%_\\",department.neq.secret)']) {
     await page.getByLabel("Course name or code").fill(text);
@@ -51,7 +51,7 @@ test("searches by title, shows no matches and safely handles filter punctuation"
     await expect(page.getByRole("status")).toContainText("0 courses found");
     await expect(page.locator("article")).toHaveCount(0);
   }
-  await page.getByRole("link", { name: "Browse all courses" }).click();
+  await page.getByRole("link", { name: "Clear filters" }).click();
   await expect(page.locator("article")).toHaveCount(24);
 });
 
@@ -63,7 +63,7 @@ test("course cards reveal the entire description by mouse or keyboard on desktop
   const toggle = card.locator("summary");
   const fullDescription = card.locator("details > p");
   await expect(fullDescription).not.toBeVisible();
-  await card.getByText("CMPS 101", { exact: true }).click();
+  await card.getByText("Read full description ↓", { exact: true }).click();
   await expect(disclosure).toHaveAttribute("open", "");
   await expect(fullDescription).toBeVisible();
   await expect(fullDescription).toContainText("This sentence marks the end of the complete course description.");

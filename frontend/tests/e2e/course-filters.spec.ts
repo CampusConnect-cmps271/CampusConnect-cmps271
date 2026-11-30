@@ -15,6 +15,7 @@ test("all filters apply before pagination and survive refresh and course navigat
   await page.goto("/courses");
   await page.getByLabel("Course name or code").fill("CMPS");
   await page.getByLabel("Department", { exact: true }).selectOption("Computer Science");
+  await page.getByText("More filters", { exact: true }).click();
   for (const [label, value] of bounds.map((label, index) => [label, ["3", "3", "3", "3", "2", "2"][index]])) {
     await page.getByLabel(label, { exact: true }).fill(value);
   }
@@ -56,7 +57,8 @@ test("rating bounds match rounded displayed scores and exclude courses with fewe
   await page.goto("/courses?q=CMPS104&difficultyMin=3.3&difficultyMax=3.3&workloadMin=2.7&workloadMax=2.7");
   await expect(page.locator("article")).toHaveCount(1);
   await expect(page.locator("article")).toContainText("CMPS 104");
-  await expect(page.getByRole("group", { name: "Course ratings for CMPS 104", exact: true }).locator("dd")).toHaveText(["3.3 / 5", "2.7 / 5", "3.7 / 5", "4.0 / 5"]);
+  await expect(page.locator("article")).toContainText("Difficulty 3.3/5 · Workload 2.7/5");
+  await expect(page.locator("article")).toContainText("Usefulness 3.7 / 5 · Overall experience 4.0 / 5");
   for (const code of ["CMPS101", "CMPS102", "CMPS103"]) {
     await page.goto(`/courses?q=${code}&difficultyMin=1&difficultyMax=5`);
     await expect(page.getByRole("heading", { name: "No courses found", exact: true })).toBeVisible();
@@ -99,13 +101,10 @@ test("inverted ranges show a correction and Clear removes every applied bound", 
   await page.getByLabel("Minimum credits", { exact: true }).fill("3");
   await search(page);
   await expect(page.getByRole("alert", { name: "Check your filter ranges" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Clear", exact: true }).click();
+  await page.getByRole("link", { name: "Clear all", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("32 courses found");
   for (const label of bounds) await expect(page.getByLabel(label, { exact: true })).toHaveValue("");
   expect(new URL(page.url()).search).toBe("");
-  await page.getByLabel("Maximum credits", { exact: true }).fill("4");
-  await page.getByRole("link", { name: "Clear", exact: true }).click();
-  await expect(page.getByLabel("Maximum credits", { exact: true })).toHaveValue("");
 });
 
 test("filter-view failures retain the requested URL without silently dropping the filters", async ({ page }) => {

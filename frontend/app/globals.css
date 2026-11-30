@@ -1271,3 +1271,18 @@ body:has([data-compact-page]) [data-app-header] {
     padding-left: 92px;
   }
 }
+
+/* The course catalogue is a 900px column, so its header pill is too. */
+body:has([data-wide-page]) [data-app-header] {
+  max-width: 900px;
+}
+@media (min-width: 1045px) {
+  body:has([data-wide-page]) [data-app-header] {
+    padding-right: 20px;
+  }
+}
+@media (min-width: 601px) and (max-width: 1044px) {
+  body:has([data-wide-page]) [data-app-header] {
+    padding-left: 92px;
+  }
+}

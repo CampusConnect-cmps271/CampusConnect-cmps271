@@ -1,12 +1,31 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { CatalogueUnavailable, getCourseCatalogue, type Course } from "./catalogue";
 import { COURSES_PER_PAGE, COURSE_RANGE_FILTERS, coursesUrl, type CourseFilters } from "./search";
-import styles from "./courses.module.css";
+import styles from "./catalogue.module.css";
 import { courseUrl } from "./references";
 import { getCourseRatings } from "@/modules/ratings/queries";
-import { RatingSummary } from "@/modules/ratings/RatingSummary";
-import { CourseFilterForm, ClearCourseFilters } from "./CourseFilterForm";
-import { ComparisonSelection, ComparisonToggle } from "./ComparisonSelection";
+import { formatRating, MIN_RATING_REVIEWS, type RatingSummary } from "@/modules/ratings/model";
+import { CourseFilterForm } from "./CourseFilterForm";
+import { MAX_COMPARISON_COURSES } from "./codes";
+import { comparisonUrl, toggleComparison } from "./comparison";
+
+/** One line of ratings: the design's difficulty and workload, plus the other averages and the review count. */
+function ratingParts(summary: RatingSummary | undefined) {
+  if (!summary || summary.status === "unavailable") {
+    return { difficulty: "—", workload: "—", more: "Ratings are temporarily unavailable. Refresh to try again." };
+  }
+  const reviews = `${summary.reviewCount.toLocaleString("en-US")} ${summary.reviewCount === 1 ? "review" : "reviews"}`;
+  if (summary.status === "insufficient") {
+    return { difficulty: "—", workload: "—", more: `${reviews} · Not enough reviews yet. Averages appear after ${MIN_RATING_REVIEWS} reviews.` };
+  }
+  const { averages } = summary;
+  return {
+    difficulty: formatRating(averages.average_difficulty),
+    workload: formatRating(averages.average_workload),
+    more: `Usefulness ${formatRating(averages.average_usefulness)} / 5 · Overall experience ${formatRating(averages.average_overall)} / 5 · ${reviews}`,
+  };
+}
 
 export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
   // Authentication redirects must escape this catch, rather than becoming
@@ -21,7 +40,7 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
     },
   );
   if (result.failed) return (
-    <section className={styles.notice} role="alert" aria-labelledby="courses-error-title">
+    <section className={styles.alert} role="alert" aria-labelledby="courses-error-title">
       <h2 id="courses-error-title">Courses couldn’t be loaded</h2>
       <p>The catalogue is temporarily unavailable. Please try again.</p>
       <a href={coursesUrl(filters)}>Try again</a>
@@ -29,113 +48,152 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
   );
   const { courses, departments, semesters, total, page, pages, filterError } = result.data;
   const ratings = result.data.ratings ?? await getCourseRatings(courses.map((course) => course.id));
-  const groups = new Map<string, Course[]>();
-  for (const course of courses) {
-    const group = groups.get(course.department) ?? [];
-    group.push(course);
-    groups.set(course.department, group);
-  }
+
+  const compare = filters.compare ?? [];
+  const activeRanges = COURSE_RANGE_FILTERS.reduce(
+    (count, range) => count + Number(filters[range.minimum] !== undefined) + Number(filters[range.maximum] !== undefined), 0);
+  const clearHref = coursesUrl({ query: "", department: "", page: 1, compare: filters.compare });
+  const dirty = Boolean(filters.query || filters.department || filters.semester) || activeRanges > 0;
 
   return <>
-    <ComparisonSelection filters={{ ...filters, page }} />
-    <CourseFilterForm key={coursesUrl(filters)}>
+    <CourseFilterForm key={coursesUrl(filters)} className={styles.form}>
+      <input type="checkbox" id="course-more-filters" className={styles.toggle}
+        defaultChecked={activeRanges > 0} aria-label="Show more filters" />
       {filters.compare?.map((code) => <input key={code} type="hidden" name="compare" value={code} />)}
-      <div className={styles.departmentField}>
-        <label htmlFor="course-semester">Semester</label>
-        <select id="course-semester" name="semester" defaultValue={filters.semester ?? ""}>
-          <option value="">All catalogue courses</option>
-          {filters.semester && !semesters.some((s) => s.id === filters.semester) &&
-            <option value={filters.semester}>Semester {filters.semester} (not imported)</option>}
-          {semesters.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
+      <div className={styles.row}>
+        <input id="course-search" name="q" type="search" dir="auto" maxLength={120} aria-label="Course name or code"
+          defaultValue={filters.query} placeholder="e.g. CMPS 240 or mathematics"
+          className={`${styles.input} ${styles.search}`} />
+        <button type="submit" className={`${styles.pill} ${styles.primary} ${styles.btn}`}>Search courses</button>
       </div>
-      <div className={styles.searchField}>
-        <label htmlFor="course-search">Course name or code</label>
-        <input id="course-search" name="q" type="search" maxLength={120}
-          defaultValue={filters.query} placeholder="e.g. CMPS 240 or mathematics" />
+      <div className={styles.rowEnd}>
+        <label className={styles.field} htmlFor="course-semester">Semester
+          <select id="course-semester" name="semester" defaultValue={filters.semester ?? ""} className={styles.select}>
+            <option value="">All catalogue courses</option>
+            {filters.semester && !semesters.some((s) => s.id === filters.semester) &&
+              <option value={filters.semester}>Semester {filters.semester} (not imported)</option>}
+            {semesters.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+        <label className={styles.field} htmlFor="course-department">Department
+          <select id="course-department" name="department" defaultValue={filters.department} className={styles.select}>
+            <option value="">All departments</option>
+            {filters.department && !departments.includes(filters.department) &&
+              <option value={filters.department}>{filters.department} (unavailable)</option>}
+            {departments.map((department) => <option key={department}>{department}</option>)}
+          </select>
+        </label>
+        <label htmlFor="course-more-filters" className={`${styles.pill} ${styles.soft} ${styles.moreButton}`}>
+          <span className={styles.more}>More filters{activeRanges > 0 ? ` (${activeRanges})` : ""}</span>
+          <span className={styles.fewer}>Fewer filters{activeRanges > 0 ? ` (${activeRanges})` : ""}</span>
+        </label>
       </div>
-      <div className={styles.departmentField}>
-        <label htmlFor="course-department">Department</label>
-        <select id="course-department" name="department" defaultValue={filters.department}>
-          <option value="">All departments</option>
-          {filters.department && !departments.includes(filters.department) &&
-            <option value={filters.department}>{filters.department} (unavailable)</option>}
-          {departments.map((department) => <option key={department}>{department}</option>)}
-        </select>
+      <div className={styles.panel}>
+        <div className={styles.ranges}>
+          {COURSE_RANGE_FILTERS.map((range) => <fieldset key={range.name} className={styles.range}>
+            <legend>{range.name === "Credits" ? "Credits" : `${range.name} (out of 5)`}</legend>
+            <div className={styles.rangeInputs}>
+              {([["Minimum", range.minimum, "Min"], ["Maximum", range.maximum, "Max"]] as const).map(([label, key, short], index) => <Fragment key={key}>
+                {index === 1 && <span aria-hidden="true">–</span>}
+                <input id={`course-${key}`} type="number" name={key} aria-label={`${label} ${range.name.toLowerCase()}`}
+                  min={range.min} max={range.max} step={range.step} inputMode="decimal"
+                  defaultValue={filters[key] ?? ""} placeholder={short} className={styles.input} />
+              </Fragment>)}
+            </div>
+          </fieldset>)}
+        </div>
+        <p className={styles.hint}>Leave a box empty for any value. Difficulty and workload only include courses with at least {MIN_RATING_REVIEWS} reviews.</p>
       </div>
-      <div className={styles.rangeFilters}>
-        {COURSE_RANGE_FILTERS.map((range) => <fieldset key={range.name} className={styles.rangeFilter}>
-          <legend>{range.name}</legend>
-          <div className={styles.rangeInputs}>
-            {([['Minimum', range.minimum], ['Maximum', range.maximum]] as const).map(([label, key]) => <div key={key}>
-              <label htmlFor={`course-${key}`}>{label}</label>
-              <input id={`course-${key}`} type="number" name={key} aria-label={`${label} ${range.name.toLowerCase()}`}
-                min={range.min} max={range.max} step={range.step} inputMode="decimal"
-                defaultValue={filters[key] ?? ""} placeholder="Any" />
-            </div>)}
-          </div>
-        </fieldset>)}
-        <p className={styles.filterHint}>Leave bounds empty for any value. Difficulty and workload use displayed averages out of 5 and require at least 3 reviews.</p>
-      </div>
-      <button type="submit">Search courses</button>
-      <ClearCourseFilters href={coursesUrl({ query: "", department: "", page: 1, compare: filters.compare })} />
     </CourseFilterForm>
 
-    {!filterError && <p className={styles.summary} role="status">
-      {total.toLocaleString("en-US")} {total === 1 ? "course" : "courses"} found
-      {filters.query && <> for “{filters.query}”</>}
-      {total > 0 && <> · Showing {(page - 1) * COURSES_PER_PAGE + 1}–{Math.min(page * COURSES_PER_PAGE, total)}</>}
-    </p>}
-    <p className={styles.filterHint}>Semester offerings, instructors and attributes are provided by <a href="https://resis.org/" target="_blank" rel="noreferrer">Resis</a>.
-      {filters.semester ? " Choose View course for section details and semester-specific registration rules. Saved offerings may change; verify registration details in AUB SIS." : " Select a semester to see courses offered that term."}</p>
+    <div className={styles.status}>
+      {!filterError && <strong role="status">
+        {total.toLocaleString("en-US")} {total === 1 ? "course" : "courses"} found
+        {filters.query && <> for “{filters.query}”</>}
+        {total > 0 && <> · Showing {(page - 1) * COURSES_PER_PAGE + 1}–{Math.min(page * COURSES_PER_PAGE, total)}</>}
+      </strong>}
+      {dirty && <Link href={clearHref} className={`${styles.pill} ${styles.ghost} ${styles.btn}`}>Clear all</Link>}
+    </div>
 
-    {filterError ? <section className={`${styles.notice} ${styles.filterError}`} role="alert" aria-labelledby="filter-error-title">
+    {filterError ? <section className={styles.alert} role="alert" aria-labelledby="filter-error-title">
       <h2 id="filter-error-title">Check your filter ranges</h2>
       <p>{filterError}</p>
       <p>Adjust the bounds above and search again.</p>
-    </section> : total === 0 ? <section className={styles.notice}>
-      <h2>No courses found</h2>
-      <p>Try another name or code, adjust the ranges, or choose a different department.</p>
-      <Link href={coursesUrl({ query: "", department: "", page: 1, compare: filters.compare })}>Browse all courses</Link>
-    </section> : [...groups].map(([department, rows]) => (
-      <section key={department} className={styles.department} aria-label={department}>
-        <h2>{department}</h2>
-        <div className={styles.grid}>
-          {rows.map((course) => <article key={course.id} className={styles.card}>
-            <details className={styles.courseDetails}>
-              <summary className={styles.courseToggle}>
-                <div className={styles.cardTop}>
-                  <span className={styles.code}>{course.code}</span>
-                  <span className={styles.credits}>{Number(course.credits)} {Number(course.credits) === 1 ? "credit" : "credits"}</span>
-                </div>
-                <h3>{course.name}</h3>
+    </section> : total === 0 ? <div className={styles.empty}>
+      <h2 className={styles.emptyTitle}>No courses found</h2>
+      <p className={styles.emptyText}>Try another name or code, widen the ranges, or choose a different department.</p>
+      <Link href={clearHref} className={`${styles.pill} ${styles.primary} ${styles.btn}`}>Clear filters</Link>
+    </div> : <div className={styles.list}>
+      {courses.map((course: Course) => {
+        const on = compare.includes(course.code);
+        const locked = !on && compare.length >= MAX_COMPARISON_COURSES;
+        const credits = Number(course.credits);
+        const rating = ratingParts(ratings.get(course.id));
+        return <article key={course.id} className={`${styles.course} ${on ? styles.courseOn : ""}`}>
+          <div className={styles.info}>
+            <span className={styles.code}>{course.code}</span>
+            <h2 className={styles.title}>{course.name}</h2>
+            <span className={styles.meta}>
+              {course.department} · {credits} {credits === 1 ? "credit" : "credits"} · Difficulty {rating.difficulty}/5 · Workload {rating.workload}/5
+            </span>
+            <p className={styles.metaMore}>{rating.more}</p>
+            {course.description && <details className={styles.details}>
+              <summary>
                 <p className={styles.description}>{course.description}</p>
-                <span className={styles.descriptionToggle}>
-                  <span className={styles.collapsedLabel}>Read full description ↓</span>
-                  <span className={styles.expandedLabel}>Hide description ↑</span>
+                <span className={styles.expand}>
+                  <span className={styles.collapsed}>Read full description ↓</span>
+                  <span className={styles.expanded}>Hide description ↑</span>
                 </span>
               </summary>
-              <p className={styles.fullDescription}>{course.description}</p>
-            </details>
-            <RatingSummary courseCode={course.code} summary={ratings.get(course.id)} compact />
-            {filters.semester && <div className={styles.offeringMetadata}>
-              <p><strong>Instructors:</strong> {course.instructors?.join(", ") || "Not listed"}</p>
-              <p><strong>Attributes:</strong> {course.attributes?.join(", ") || "Not listed"}</p>
-            </div>}
-            <Link href={courseUrl(course.code, { ...filters, page })} className={styles.coursePageLink}
-              aria-label={`View course ${course.code}`}>
-              View course →
-            </Link>
-            <div><ComparisonToggle code={course.code} filters={{ ...filters, page }} /></div>
-          </article>)}
-        </div>
-      </section>
-    ))}
+              <p className={styles.full}>{course.description}</p>
+            </details>}
+            {filters.semester && <>
+              <p className={styles.metaMore}><strong>Instructors:</strong> {course.instructors?.join(", ") || "Not listed"}</p>
+              <p className={styles.metaMore}><strong>Attributes:</strong> {course.attributes?.join(", ") || "Not listed"}</p>
+            </>}
+            <Link href={courseUrl(course.code, { ...filters, page })} className={styles.view}
+              aria-label={`View course ${course.code}`}>View course →</Link>
+          </div>
+          {locked
+            ? <button type="button" disabled aria-label={`Comparison full for ${course.code}`}
+                className={`${styles.pill} ${styles.compare} ${styles.compareLocked}`}>Limit of {MAX_COMPARISON_COURSES}</button>
+            : <Link scroll={false} prefetch={false}
+                href={coursesUrl(toggleComparison({ ...filters, page }, course.code))}
+                aria-label={`${on ? "Remove" : "Add"} ${course.code} ${on ? "from" : "to"} comparison`}
+                className={`${styles.pill} ${styles.compare} ${on ? styles.compareOn : styles.soft} ${styles.btn}`}>
+                {on ? "✓ Added" : "+ Compare"}
+              </Link>}
+        </article>;
+      })}
+    </div>}
 
-    {total > 0 && <nav className={styles.pagination} aria-label="Course pages">
+    {total > 0 && <nav className={styles.pages} aria-label="Course pages">
       <span>{page > 1 && <Link href={coursesUrl(filters, page - 1)}>← Previous</Link>}</span>
       <span>Page {page} of {pages}</span>
       <span>{page < pages && <Link href={coursesUrl(filters, page + 1)}>Next →</Link>}</span>
     </nav>}
+
+    <p className={styles.foot}>Semester offerings, instructors and attributes are provided by <a href="https://resis.org/" target="_blank" rel="noreferrer">Resis</a>.
+      {filters.semester ? " Choose View course for section details and semester-specific registration rules. Saved offerings may change; verify registration details in AUB SIS." : " Select a semester to see courses offered that term."}</p>
+
+    {compare.length > 0 && <section className={styles.bar} aria-label="Course comparison selection">
+      <div className={styles.barText}>
+        <strong aria-live="polite">{compare.length} of {MAX_COMPARISON_COURSES} selected</strong>
+        <span className={styles.barCodes}>
+          {compare.map((code, index) => <Fragment key={code}>
+            {index > 0 && " · "}
+            <Link href={coursesUrl(toggleComparison({ ...filters, page }, code))} scroll={false} prefetch={false}
+              aria-label={`Remove ${code} from selection`}>{code} ×</Link>
+          </Fragment>)}
+        </span>
+      </div>
+      <div className={styles.barButtons}>
+        <Link href={coursesUrl({ ...filters, compare: [] })} scroll={false}
+          className={`${styles.pill} ${styles.reset} ${styles.btn}`}>Reset</Link>
+        {compare.length < 2
+          ? <span aria-disabled="true" className={`${styles.pill} ${styles.goOff}`}>Add 1 more</span>
+          : <Link href={comparisonUrl(filters)} className={`${styles.pill} ${styles.go} ${styles.btn}`}>Compare courses</Link>}
+      </div>
+    </section>}
   </>;
 }

@@ -13,8 +13,8 @@ const comparisonTable = (page: Page) => page.getByRole("table", { name: "Course 
 test("selects across pages and searches, caps at three, compares and restores selection", async ({ page }) => {
   await login(page);
   await page.goto("/courses?q=CMPS&creditsMin=0");
-  await expect(selection(page)).toContainText("0 of 3 selected");
-  await expect(page.getByRole("link", { name: "Compare selected courses", exact: true })).toHaveCount(0);
+  await expect(selection(page)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Compare courses", exact: true })).toHaveCount(0);
   await page.getByRole("link", { name: "Add CMPS 101 to comparison", exact: true }).click();
   await expect(selection(page)).toContainText("1 of 3 selected");
   await page.getByRole("link", { name: "Next →", exact: true }).click();
@@ -28,7 +28,7 @@ test("selects across pages and searches, caps at three, compares and restores se
   await expect(page.getByRole("button", { name: "Comparison full for MATH 202", exact: true })).toBeDisabled();
   await page.reload();
   await expect(selection(page)).toContainText("3 of 3 selected");
-  await page.getByRole("link", { name: "Compare selected courses", exact: true }).click();
+  await page.getByRole("link", { name: "Compare courses", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Compare courses");
   await expect(comparisonTable(page).locator("thead th")).toHaveText(["Course", "CMPS 101Computing elective 1", "CMPS 127Computing elective 27", "MATH 201Calculus III"]);
   await expect(comparisonTable(page).getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Credits", exact: true }) })).toHaveText("Credits333");
@@ -40,10 +40,10 @@ test("selects across pages and searches, caps at three, compares and restores se
   await expect(selection(page)).toContainText("3 of 3 selected");
   await selection(page).getByRole("link", { name: "Remove CMPS 101 from selection", exact: true }).click();
   await expect(selection(page)).toContainText("2 of 3 selected");
-  await page.getByRole("link", { name: "Clear", exact: true }).click();
+  await page.getByRole("link", { name: "Clear all", exact: true }).click();
   await expect(selection(page)).toContainText("2 of 3 selected");
-  await selection(page).getByRole("link", { name: "Clear selection", exact: true }).click();
-  await expect(selection(page)).toContainText("0 of 3 selected");
+  await selection(page).getByRole("link", { name: "Reset", exact: true }).click();
+  await expect(selection(page)).toHaveCount(0);
 });
 
 test("compares complete prerequisites, departments, fractional and zero credits", async ({ page }) => {

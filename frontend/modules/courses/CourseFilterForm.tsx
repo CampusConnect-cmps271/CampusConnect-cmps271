@@ -14,7 +14,7 @@ function restoredDocumentLoad() {
   return entry?.type === "back_forward" || entry?.type === "reload";
 }
 
-export function CourseFilterForm({ children }: { children: ReactNode }) {
+export function CourseFilterForm({ children, className }: { children: ReactNode; className?: string }) {
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     let frame = 0;
@@ -44,7 +44,7 @@ export function CourseFilterForm({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <form ref={form} action="/courses" method="get" className={styles.form}
+  return <form ref={form} action="/courses" method="get" className={className ?? styles.form}
     role="search" aria-label="Course catalogue">{children}</form>;
 }
 
