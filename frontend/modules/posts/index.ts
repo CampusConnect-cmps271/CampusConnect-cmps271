@@ -11,6 +11,7 @@ export { editPost } from "./edit-actions";
 export { togglePostUpvote } from "./upvote-actions";
 export { getFeedPosts, POSTS_PER_PAGE } from "./feed";
 export { signPostImages } from "./images";
+export { PostImages } from "./PostImages";
 export { PostSearchForm } from "./PostSearchForm";
 export { PostSearchResults } from "./PostSearchResults";
 export { postSchema } from "./schema";

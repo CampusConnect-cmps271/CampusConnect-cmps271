@@ -5,14 +5,14 @@ It lists tests; it is not a coverage measure. Coverage percentages are SCRUM-316
 
 | Suite | Files | Tests | Runs (projects) | Command |
 |---|---:|---:|---:|---|
-| E2E (playwright.config.ts) | 38 | 218 | 218 | `npm run test:e2e` |
+| E2E (playwright.config.ts) | 38 | 219 | 219 | `npm run test:e2e` |
 | Accessibility (playwright.a11y.config.ts) | 6 | 17 | 34 | `npm run test:a11y` |
 | Course cache (playwright.course-cache.config.ts) | 1 | 2 | 2 | `npx playwright test --config playwright.course-cache.config.ts` |
 | Auth context (playwright.auth-context.config.ts) | 1 | 11 | 11 | `npx playwright test --config playwright.auth-context.config.ts` |
 | Performance (playwright.performance.config.ts) | 2 | 4 | 4 | `npx playwright test --config playwright.performance.config.ts` |
 | Live smoke (playwright.smoke.config.ts, not in CI) | 1 | 3 | 3 | `npm run test:smoke` |
-| Database and integration (node:test, PGlite with the real migrations) | 53 | 706 | 706 | `npm run test:db` |
-| Unit and API (Vitest; `vitest list` counts an `it.each` table once, a run counts each case) | 125 | 1100 | 1454 | `npm run test:unit` |
+| Database and integration (node:test, PGlite with the real migrations) | 53 | 710 | 710 | `npm run test:db` |
+| Unit and API (Vitest; `vitest list` counts an `it.each` table once, a run counts each case) | 125 | 1106 | 1460 | `npm run test:unit` |
 
 Tests tagged `@critical` (run by `npm run test:regression`): 64.
 
@@ -280,8 +280,9 @@ Tests tagged `@critical` (run by `npm run test:regression`): 64.
 
 ### post-images.spec.ts
 
-- a student posts a photo, and it shows shrunk and without its hidden details on the post and in the feed `@critical`
-- a post can go without its image, and a file that isn't one is refused
+- a student posts several photos, shrunk and without their hidden details, shown as a grid and in the feed `@critical`
+- a removed image is deleted, a file that isn't one is refused, and one image shows whole
+- a post takes up to 10 images
 
 ### post-search.spec.ts
 
@@ -383,7 +384,7 @@ Tests tagged `@critical` (run by `npm run test:regression`): 64.
 
 ### post-images.spec.ts
 
-- the new-post form with an image, the post showing it and the feed's thumbnail have no serious or critical issues
+- the new-post form with images, the post's image grid and the feed's thumbnail have no serious or critical issues
 
 ### skillswap.spec.ts
 
@@ -1133,13 +1134,17 @@ Tests tagged `@critical` (run by `npm run test:regression`): 64.
 ### tests/db/post-images.test.mjs
 
 - keeps images in a private bucket that takes JPEG, PNG and WebP up to 2 MB
-- lets a student upload only into their own folder, and not while suspended
-- attaches only an image from the author's own folder, once, with a short description
-- shows an image to every student who can see its post, and to no signed-out visitor
+- lets students write to the bucket only through the server, which checks and limits uploads
+- posts 1 to 10 images in order, with their thumbnails, as one request
+- takes only the author's own uploads, each once, and keeps nothing when one is refused
+- lets nobody add images to someone else's post, or change or remove a post's images
+- shows a post's images and thumbnails to every student who can see it, and to no signed-out visitor
 - keeps an upload that is on no post to its own student
-- hides the image of a deleted or removed post, and of a suspended student's posts
+- hides the images of a deleted or removed post, and of a suspended student's posts
 - lets students delete only their own images
-- gives the campus feed each post's image path
+- gives the campus feed each post's first thumbnail and how many images it has
+- moves an image posted before galleries over, and it keeps showing
+- gives signed-out visitors no access to post_images, and students only select and insert
 
 ### tests/db/post-search.test.mjs
 
@@ -1408,7 +1413,7 @@ Tests tagged `@critical` (run by `npm run test:regression`): 64.
 | modules/planner/zone-note.test.ts | 5 | planner TZ=Asia/Beirut, planner TZ=UTC, unit |
 | modules/posts/delete-actions.test.ts | 4 | unit |
 | modules/posts/feed.test.ts | 5 | unit |
-| modules/posts/images.test.ts | 10 | unit |
+| modules/posts/images.test.ts | 16 | unit |
 | modules/posts/schema.test.ts | 14 | unit |
 | modules/posts/search-navigation.test.ts | 8 | unit |
 | modules/posts/search.test.ts | 13 | unit |

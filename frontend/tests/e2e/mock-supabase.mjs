@@ -1,6 +1,6 @@
 import { signedSession, handleLiveContext } from "./mock-live-context.mjs";
 import { createServer } from "node:http";
-import { handleCommunity, matchingPosts } from "./mock-community.mjs";
+import { createPostWithImages, handleCommunity, matchingPosts, publishedPostImage } from "./mock-community.mjs";
 import { handleStorage } from "./mock-storage.mjs";
 import { handleMessaging, unreadConversationCount } from "./mock-messaging.mjs";
 import { handleNotifications, unreadNotificationCount } from "./mock-notifications.mjs";
@@ -183,8 +183,14 @@ createServer(async (request, response) => {
   if (await handleLiveContext(request, response, url, profiles)) return;
   if (path === "/health") return response.end("{}");
   // Post images: the "post-images" bucket, readable through published posts.
-  const publishedImage = (name) => matchingPosts(new URLSearchParams()).some((post) => post.image_path === name && post.status === "published");
-  if (await handleStorage(request, response, url, bearerClaims(request), publishedImage)) return;
+  if (await handleStorage(request, response, url, bearerClaims(request), publishedPostImage)) return;
+  if (path === "/rest/v1/rpc/create_post_with_images" && request.method === "POST") {
+    let raw = "";
+    for await (const chunk of request) raw += chunk;
+    const { status, body } = createPostWithImages(bearerClaims(request).sub, JSON.parse(raw || "{}"));
+    response.statusCode = status;
+    return response.end(JSON.stringify(body));
+  }
   if (path === "/test/role-lookups") return response.end(JSON.stringify({ roleLookups }));
   // SCRUM-308: POST /test/reset?emails=a,b starts these test accounts afresh
   // in every store that keeps what they create (profile, password recovery,

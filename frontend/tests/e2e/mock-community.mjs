@@ -148,6 +148,36 @@ function select(request, response, name, rows, params) {
   return send(response, 200, result);
 }
 
+// create_post_with_images (20261130160000): a post with up to 10 images from
+// its author's folder, all or nothing, as RLS and the function check them.
+const IMAGE_NAME = /^([0-9a-f-]{36})\.(jpg|png|webp)$/;
+export function createPostWithImages(author, args) {
+  const paths = args.p_paths ?? [];
+  const thumbs = args.p_thumb_paths ?? [];
+  if (!author) return { status: 401, body: { code: "42501", message: "not signed in" } };
+  if (paths.length < 1 || paths.length > 10 || thumbs.length !== paths.length) {
+    return { status: 400, body: { code: "22023", message: "A post takes 1 to 10 images, each with a thumbnail" } };
+  }
+  const folder = `${author}/`;
+  const own = paths.every((path, i) => {
+    const id = path.startsWith(folder) ? IMAGE_NAME.exec(path.slice(folder.length))?.[1] : undefined;
+    return Boolean(id) && thumbs[i].startsWith(`${folder}${id}.thumb.`);
+  });
+  if (!own) return { status: 403, body: { code: "42501", message: "new row violates row-level security policy" } };
+  const post = {
+    id: randomUUID(), created_at: new Date().toISOString(), status: "published", edited_at: null,
+    author_id: author, title: args.p_title, body: args.p_body, category: args.p_category,
+    post_images: paths.map((path, position) => ({ position, path, thumb_path: thumbs[position] })),
+  };
+  posts.push(post);
+  return { status: 200, body: post.id };
+}
+
+/** Whether a published post shows this image or thumbnail (mock-storage reads it). */
+export function publishedPostImage(name) {
+  return posts.some((post) => post.status === "published" && post.post_images?.some((image) => image.path === name || image.thumb_path === name));
+}
+
 // Published posts matching the request's `column=eq.value` filters, for the
 // shared mock to merge with its own seeded post.
 export function matchingPosts(params) {
@@ -165,7 +195,12 @@ export async function handleCommunity(request, response, url) {
     const ranked = rankedFeed({ ...body, p_page_size: 20, p_category: selectedCategory || null });
     return send(response, 200, {
       categories, selectedCategory, hasMore: ranked.length > 20,
-      posts: ranked.slice(0, 20).map((post) => ({ ...post, comment_count: comments.filter((c) => c.post_id === post.id).length })),
+      posts: ranked.slice(0, 20).map(({ post_images: images = [], ...post }) => ({
+        ...post,
+        comment_count: comments.filter((c) => c.post_id === post.id).length,
+        cover_path: images[0]?.thumb_path ?? null,
+        image_count: images.length,
+      })),
     }), true;
   }
 

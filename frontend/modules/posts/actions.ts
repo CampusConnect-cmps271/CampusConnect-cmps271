@@ -4,8 +4,7 @@ import { z } from "zod";
 import { requireUser } from "@/modules/auth";
 import { createClient } from "@/lib/supabase/server";
 import { checkContentRestrictions } from "@/modules/moderation";
-import { POST_IMAGE_ALT_MAX } from "./image-rules";
-import { newPostImagePath, readPostImage, removePostImage, uploadPostImage } from "./images";
+import { isOwnPostImage, POST_IMAGES_MAX } from "./image-rules";
 import { postSchema } from "./schema";
 
 export type CreatePostResult = {
@@ -14,19 +13,17 @@ export type CreatePostResult = {
   postId?: string;
 };
 
-const imageAltSchema = z
-  .string()
-  .trim()
-  .max(POST_IMAGE_ALT_MAX, `Keep the image description under ${POST_IMAGE_ALT_MAX} characters.`)
+const imagesSchema = z
+  .array(z.object({ path: z.string(), thumbPath: z.string() }))
+  .max(POST_IMAGES_MAX, `A post can have up to ${POST_IMAGES_MAX} images.`)
   .optional();
 
 /**
- * Creates a post, with an optional image (a JPEG, PNG or WebP of at most
- * 2 MB, which the browser has already shrunk) and its optional description.
+ * Creates a post, with up to 10 images the browser has already uploaded
+ * through uploadPostImage (their names come back in `images`).
  */
 export async function createPost(
-  input: unknown,
-  image?: unknown
+  input: unknown
 ): Promise<CreatePostResult> {
   const user = await requireUser();
 
@@ -47,15 +44,15 @@ export async function createPost(
     };
   }
 
-  const picture = image == null ? null : await readPostImage(image);
-  if (picture && "error" in picture) {
-    return { fieldErrors: { image: picture.error } };
-  }
-  const alt = imageAltSchema.safeParse(
-    input && typeof input === "object" && "imageAlt" in input ? input.imageAlt : undefined
+  const images = imagesSchema.safeParse(
+    input && typeof input === "object" && "images" in input ? input.images : undefined
   );
-  if (!alt.success) {
-    return { fieldErrors: { imageAlt: alt.error.issues[0].message } };
+  if (!images.success) {
+    return { fieldErrors: { images: images.error.issues[0].message } };
+  }
+  const attached = images.data ?? [];
+  if (attached.some((image) => !isOwnPostImage(user.id, image.path, image.thumbPath))) {
+    return { fieldErrors: { images: "Add the images again, then publish." } };
   }
 
   const restriction = await checkContentRestrictions({
@@ -71,26 +68,29 @@ export async function createPost(
 
   const supabase = await createClient();
 
-  const imagePath = picture ? newPostImagePath(user.id, picture.type) : null;
-  if (picture && imagePath && !(await uploadPostImage(supabase, imagePath, picture))) {
-    return { error: "Unable to upload the image. Please try again." };
-  }
-
-  const { data, error } = await supabase
-    .from("posts")
-    .insert({
-      author_id: user.id,
-      title: validation.data.title,
-      body: validation.data.body,
-      category: validation.data.category,
-      // Only with an image, so a post without one never depends on these columns.
-      ...(imagePath ? { image_path: imagePath, image_alt: alt.data || null } : {}),
-    })
-    .select("id")
-    .single();
+  // With images, the post and its images go in one request, all or nothing.
+  const { data, error } = attached.length
+    ? await supabase
+        .rpc("create_post_with_images", {
+          p_title: validation.data.title,
+          p_body: validation.data.body,
+          p_category: validation.data.category,
+          p_paths: attached.map((image) => image.path),
+          p_thumb_paths: attached.map((image) => image.thumbPath),
+        })
+        .then(({ data, error }) => ({ data: typeof data === "string" ? { id: data } : null, error }))
+    : await supabase
+        .from("posts")
+        .insert({
+          author_id: user.id,
+          title: validation.data.title,
+          body: validation.data.body,
+          category: validation.data.category,
+        })
+        .select("id")
+        .single();
 
   if (error || !data) {
-    if (imagePath) await removePostImage(supabase, imagePath);
     return {
       error: "Unable to create post. Please try again.",
     };

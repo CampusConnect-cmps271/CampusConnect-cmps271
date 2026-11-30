@@ -1,14 +1,13 @@
 
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { PostedIn } from "@/modules/communities";
 import { MessageButton } from "@/modules/messaging";
 import { getProfile, PinPostButton } from "@/modules/profiles";
-import { signPostImages } from "@/modules/posts";
+import { PostImages, signPostImages } from "@/modules/posts";
 import { PosterFacts, SkillSwapDetails } from "@/modules/skillswap";
 import { createClient } from "@/lib/supabase/server";
 import DeletePostButton from "../delete-post-button";
@@ -63,6 +62,8 @@ export default async function PostPage({
     );
   }
 
+  // One image shows whole; several show as thumbnails that open the image.
+  const images = (post.post_images ?? []) as { path: string; thumb_path: string }[];
   const [countResult, myUpvoteResult, mySaveResult, comments, imageLinks] =
     await Promise.all([
       supabase
@@ -82,9 +83,13 @@ export default async function PostPage({
         .eq("user_id", user.id)
         .maybeSingle(),
       loadComments(post.id),
-      signPostImages(supabase, [post.image_path]),
+      signPostImages(images.flatMap((image) => (images.length === 1 ? [image.path] : [image.path, image.thumb_path]))),
     ]);
-  const imageUrl = post.image_path ? imageLinks.get(post.image_path) : undefined;
+  const gallery = images.flatMap((image) => {
+    const url = imageLinks.get(image.path);
+    const thumbUrl = images.length === 1 ? url : imageLinks.get(image.thumb_path);
+    return url && thumbUrl ? [{ url, thumbUrl }] : [];
+  });
 
   const { count: upvoteCount, error: countError } = countResult;
   const { data: myUpvote, error: myUpvoteError } = myUpvoteResult;
@@ -166,20 +171,7 @@ export default async function PostPage({
           </div>
         )}
 
-        {imageUrl ? (
-          <div className="relative mt-6 aspect-[4/3] w-full overflow-hidden rounded-lg border border-[var(--border)] bg-black/5">
-            {/* A signed Storage link that expires; served as-is, not through the optimizer. */}
-            <Image
-              src={imageUrl}
-              alt={post.image_alt ?? "Image shared with this post"}
-              fill
-              unoptimized
-              loading="eager"
-              sizes="(min-width: 42rem) 42rem, 100vw"
-              className="object-contain"
-            />
-          </div>
-        ) : null}
+        <PostImages images={gallery} />
 
         {post.edited_at && (
           <p className="mt-6 text-xs text-[var(--ink-soft)]">
