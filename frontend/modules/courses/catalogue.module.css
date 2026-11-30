@@ -66,8 +66,7 @@
 .details summary::-webkit-details-marker { display: none; }
 .details summary:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; border-radius: 8px; }
 .description { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.details[open] .description { display: none; }
-.full { margin: 0; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.details[open] .description { display: block; -webkit-line-clamp: unset; overflow: visible; white-space: pre-wrap; }
 .expand { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #7A1E36; }
 .expanded { display: none; }
 .details[open] .collapsed { display: none; }

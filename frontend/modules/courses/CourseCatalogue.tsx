@@ -144,7 +144,6 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
                   <span className={styles.expanded}>Hide description ↑</span>
                 </span>
               </summary>
-              <p className={styles.full}>{course.description}</p>
             </details>}
             {filters.semester && <>
               <p className={styles.metaMore}><strong>Instructors:</strong> {course.instructors?.join(", ") || "Not listed"}</p>
