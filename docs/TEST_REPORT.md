@@ -143,13 +143,13 @@ Rerun on `SCRUM-308-defect-fixes`, 30 November 2026, same machine. Expected: eve
 
 Lint and typecheck pass.
 
+Then `SCRUM-308-join-club` added joining and leaving a club (migration 20261130110000): e2e 216 tests in 37 files, `@critical` 63 (120 runs passed, desktop + 360px), accessibility 32 passed, database 698 listed in 52 files (709 passed, 4 todo).
+
 ## Known gaps
 
 From TEST_MATRIX.md:
 
-- **Clubs:**
-  - no "join a club" journey exists (written exception: no join control, and `club_memberships` is read-only);
-  - no last-page or empty-page test for the club directory.
+- **Clubs:** no last-page or empty-page test for the club directory. (Joining a club was missing too; `SCRUM-308-join-club` added it, with its tests.)
 - **Events:** organizers creating and editing events have no browser test; the reminder notification is tested in the database only.
 - **Feed:** no browser test pages through the feed itself (post search's pages are tested).
 - **Search:** no phone-width test of the post search page.

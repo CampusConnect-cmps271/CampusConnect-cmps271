@@ -20,7 +20,7 @@ Where the tests are:
 | Create, edit and delete a post | post-edits › a student edits and deletes their post, and its old link is then not found; community-journey › a student publishes a post that appears in the feed | passes |
 | Comment and vote | community-journey › a student comments on a post and replies to the comment; › a student upvotes and removes the upvote | passes |
 | Report and moderate | admin › a student reports a post, and a moderator removes it from the queue | passes |
-| Join a club and RSVP | **Written exception**: students can't join a club (no such feature; see Clubs). RSVP is "I'm going": events › a student pages through events, saves one with a reminder, changes it, and it joins the calendar once they're going | passes |
+| Join a club and RSVP | club-membership › a student joins a verified club and leaves it, and each sticks; RSVP is "I'm going": events › a student pages through events, saves one with a reminder, changes it, and it joins the calendar once they're going | passes |
 | Event reminders | events › (same test: save with a reminder, change it, turn it off) | passes |
 | Browse and review courses | courses › browse by department, paginate and reset the page when searching; reviews › a student creates, reloads, edits and explicitly deletes their own review | passes |
 | Elective recommendations | electives › recommendations work without AI configuration and show prerequisite uncertainty | passes |
@@ -135,18 +135,19 @@ Course, community, club and SkillSwap search are under their own features.
 
 ## Clubs
 
-**Browse clubs and read announcements** (critical as "join a club")
+**Browse clubs, join one, read announcements** (critical as "join a club")
 - E2E:
+  - club-membership › a student joins a verified club and leaves it, and each sticks `@critical`
+  - › an unverified club offers no Join, and its representative is never offered Leave
   - clubs › club directory searches, filters and paginates with keyboard-friendly controls `@critical`
   - › profile exposes only public contact details and a published announcement
   - › verified representative can create a club announcement
   - › unknown club has a distinct not-found page
   - messaging-polish › a club's announcement reaches its members, and the bell and /notifications open the same announcement
 - Unit: modules/clubs/schema.test.ts, search.test.ts.
-- DB: clubs › lets authenticated students read clubs but not memberships belonging to others; › allows only a verified representative or administrator to publish; club-notifications.test.mjs.
+- DB: clubs › lets authenticated students read clubs but not memberships belonging to others; › allows only a verified representative or administrator to publish; club-notifications.test.mjs; club-membership (join only as yourself, as a member, a verified club, not suspended; leave only your member row).
 - Pagination: the next page (clubs spec). Gap: no last-page or empty-page test for clubs.
 - Mobile: sprint5-polish › Sprint 5 club directory polish is responsive and captured.
-- Written exception, joining a club: a student can't join a club. There is no join control, and `club_memberships` has a read policy only, so memberships are set up outside the app. The nearest journeys, joining a community and RSVPing to an event, are critical and tested.
 - Old links: events › unknown event, plan and club links answer a real 404 (a club and a club's announcement).
 
 ## Events and reminders
