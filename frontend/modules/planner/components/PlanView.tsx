@@ -7,7 +7,7 @@ import { invalidMeetingHelp } from "../conflict-text";
 import { creditHundredths, creditLabel, totalCreditHundredths } from "../credits";
 import type { PlanSectionState, SectionPicker as SectionPickerData } from "../queries";
 import { importedOn, sectionCountLabel, sectionNoticeText, type SectionNotice } from "../sections";
-import { AUB_CALENDAR_SOURCE, formatTermDate, resisSemesterName } from "../terms";
+import { resisSemesterName } from "../terms";
 import { timeFromMinutes, weekdayLabel } from "../time";
 import type { CourseSearchResult, ImportedSemester, Meeting, PlanDetails, PlannedCourse, PlannerEvent, SectionChange } from "../types";
 import { CalendarWeek } from "./CalendarWeek";
@@ -95,11 +95,7 @@ export function PlanView({
           <p aria-live="polite" className={styles.meta}>
             <span>
               <strong>{creditLabel(total)}</strong> · {count} {count === 1 ? "course" : "courses"}
-            </span>{" "}
-            · Classes{" "}
-            <a href={AUB_CALENDAR_SOURCE} target="_blank" rel="noreferrer">
-              {formatTermDate(plan.starts_on)} – {formatTermDate(plan.ends_on)}
-            </a>
+            </span>
           </p>
         </div>
         <label htmlFor="plan-delete-toggle" className={`${styles.pill} ${styles.ghostDanger} ${styles.deleteLabel}`}>

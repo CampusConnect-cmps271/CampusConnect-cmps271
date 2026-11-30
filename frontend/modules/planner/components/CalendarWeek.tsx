@@ -71,7 +71,6 @@ export function CalendarWeek({ plan, monday, range, today, days, courses, dateRa
           <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm border border-[var(--danger)]" style={CONFLICT_STYLE} />
           Overlap
         </li>
-        <li className="hidden sm:block">Click a square to add an item.</li>
       </ul>
 
       <WeekBoard
