@@ -19,7 +19,6 @@ import {
   parsePages,
   parsePostFeed,
   TOPIC_LABELS,
-  WritePostPicker,
   type CommunitiesView,
   type CommunitySummary,
   type Membership,
@@ -71,11 +70,6 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
   const inviteCourse = discovered?.communities.length === 0 && search.q ? await findCourseByCode(search.q) : null;
 
   const memberships = new Map<string, Membership>(mine.map(({ community, membership }) => [community.id, membership]));
-  // The post picker offers the active communities the student can post in.
-  const postable = mine
-    .filter(({ community, membership }) => membership.role !== null && community.status === "active")
-    .map(({ community }) => ({ slug: community.slug, name: community.name }));
-
   function relation(community: CommunitySummary) {
     const membership = memberships.get(community.id);
     if (membership?.role === "owner") return "You own this →";
@@ -148,10 +142,6 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
             </aside>
 
             <section id="posts" aria-label="Posts" className={styles.main}>
-              <div className={`${styles.card} ${styles.composer}`}>
-                <WritePostPicker communities={postable} />
-              </div>
-
               <nav aria-label="Show posts from" className={styles.tabs}>
                 {(
                   [

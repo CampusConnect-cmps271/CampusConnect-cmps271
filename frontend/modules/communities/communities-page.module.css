@@ -1,6 +1,6 @@
 /* The communities page, from the CampusConnect communities design (pill switch, pastel rows, white cards). */
 .root { flex: 1; background: transparent; color: #2B1720; font-family: var(--font-jakarta), var(--font-plex-arabic), sans-serif; font-size: 15px; line-height: normal; }
-.page { max-width: 1040px; margin: 0 auto; padding: 14px 20px 32px; display: flex; flex-direction: column; gap: 12px; }
+.page { max-width: 1040px; margin: 0 auto; padding: 36px 20px 32px; display: flex; flex-direction: column; gap: 12px; }
 
 .btn { cursor: pointer; font-family: inherit; transition: transform .18s ease, box-shadow .18s ease; }
 .btn:hover { transform: translateY(-2px); }
@@ -97,8 +97,26 @@
 
 @media (max-width: 600px) {
   .backBubble { left: 14px; top: 12px; width: 56px; height: 56px; }
-  .page { padding: 16px 14px 28px; }
+  .page { padding: 28px 14px 28px; }
   .card { border-radius: 22px; }
   .side { flex-basis: 100%; }
   .tabs { flex-wrap: wrap; }
 }
+
+/* Community pages: a narrow column with a header card and form cards. */
+.narrow { max-width: 720px; }
+.headCard { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+.headTitle { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
+.about { margin: 0; font-size: 14px; line-height: 1.5; color: #5E4A53; white-space: pre-wrap; overflow-wrap: anywhere; }
+.facts { margin: 0; font-size: 13px; color: #5E4A53; }
+.facts a, .headCard a.inline { color: #7A1E36; font-weight: 700; }
+.chipRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.divider { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid #EADBDF; }
+.actionsRow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.notice { margin: 0; padding: 10px 16px; border-radius: 16px; background: #E4F2E7; color: #1E5B35; font-size: 14px; font-weight: 700; }
+.note { margin: 0; padding: 10px 14px; border-radius: 16px; background: #F6E9EA; font-size: 14px; }
+.sectionRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.sectionTitle { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 18px; }
+.formCard { padding: 18px 20px; }
+.formWrap { display: flex; flex-direction: column; gap: 12px; }
+.plain { padding: 0; }

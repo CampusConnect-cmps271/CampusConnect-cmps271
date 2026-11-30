@@ -7,13 +7,13 @@ import { formatDate } from "./styles";
 import styles from "../communities-page.module.css";
 
 /** A community post in the feed: the vote and comment count are icons with numbers, as on the home feed. */
-export function FeedPost({ post, upvoted }: { post: CommunityPost; upvoted: boolean }) {
+export function FeedPost({ post, upvoted, showCommunity = true }: { post: CommunityPost; upvoted: boolean; showCommunity?: boolean }) {
   const tone = CATEGORY_TONES[post.category] ?? CATEGORY_TONES.General;
 
   return (
     <article className={`${styles.card} ${styles.post}`}>
       <div className={styles.postHead}>
-        <Link href={`/communities/${post.communitySlug}`}>{post.communityName}</Link>
+        {showCommunity ? <Link href={`/communities/${post.communitySlug}`}>{post.communityName}</Link> : null}
         <span>
           {post.authorName ?? "CampusConnect student"} · <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
         </span>

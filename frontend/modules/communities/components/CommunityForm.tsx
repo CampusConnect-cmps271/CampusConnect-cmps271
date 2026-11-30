@@ -94,7 +94,7 @@ export function CommunityForm({ action, initialValues, submitLabel, pendingLabel
     <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <label htmlFor="topic" className={LABEL_CLASS}>
-          Topic
+          Topic <span aria-hidden="true" style={{ color: "#B42318" }}>*</span>
         </label>
         <select
           id="topic"
@@ -154,7 +154,7 @@ export function CommunityForm({ action, initialValues, submitLabel, pendingLabel
 
       <div className="flex flex-col gap-1">
         <label htmlFor="name" className={LABEL_CLASS}>
-          Name
+          Name <span aria-hidden="true" style={{ color: "#B42318" }}>*</span>
         </label>
         <input
           id="name"
@@ -172,7 +172,7 @@ export function CommunityForm({ action, initialValues, submitLabel, pendingLabel
 
       <div className="flex flex-col gap-1">
         <label htmlFor="description" className={LABEL_CLASS}>
-          Description <span className="font-normal text-[var(--ink-soft)]">(optional)</span>
+          Description
         </label>
         <textarea
           id="description"
@@ -203,7 +203,7 @@ export function CommunityForm({ action, initialValues, submitLabel, pendingLabel
         <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
           {pending ? pendingLabel : submitLabel}
         </button>
-        <Link href={cancelHref} className="text-sm font-medium text-[var(--ink-soft)] hover:underline">
+        <Link href={cancelHref} className="inline-flex min-h-[38px] items-center rounded-full bg-[#F6E9EA] px-4 text-sm font-bold text-[#2B1720]">
           Cancel
         </Link>
       </div>

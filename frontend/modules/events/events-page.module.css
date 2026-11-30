@@ -132,3 +132,4 @@
 .cardWrap > section button { min-height: 38px; padding: 0 18px; border-radius: 999px; border: 0; background: #F6E9EA; color: #2B1720; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .cardWrap > section button[class*="bg-blue-600"], .cardWrap > section button[class*="bg-[var(--maroon)]"] { background: #7A1E36; color: #FFFFFF; }
 .cardWrap > section button[class*="border-red"] { background: #FDECEA; color: #B42318; }
+.cardWrap > section button svg { display: block; }

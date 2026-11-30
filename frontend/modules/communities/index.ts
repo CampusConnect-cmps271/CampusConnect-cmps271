@@ -98,7 +98,7 @@ export { CommunityPostForm } from "./components/CommunityPostForm";
 export { JoinToPostButton } from "./components/JoinToPostButton";
 export { MembershipControls } from "./components/MembershipControls";
 export { PostedIn } from "./components/PostedIn";
-export { WritePostPicker } from "./components/WritePostPicker";
 export { FeedPost } from "./components/FeedPost";
+export { CommunityFrame } from "./components/CommunityFrame";
 export { FindForm } from "./components/FindForm";
 export { formatDate, plural } from "./components/styles";

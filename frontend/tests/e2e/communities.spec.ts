@@ -95,10 +95,9 @@ test("a student creates a course community; another finds it, joins and posts; t
   });
 
   await test.step("a restricted word is refused, then the post goes up", async () => {
-    // Write a post from /communities, choosing the community.
-    await member.goto("/communities");
-    await member.getByLabel("Post in").selectOption({ label: "CMPS 240 study group" });
-    await member.getByRole("button", { name: "Write a post" }).click();
+    // Write a post from the community's own page.
+    await member.goto("/communities/cmps-240-study-group");
+    await member.getByRole("main").getByRole("link", { name: "New post" }).click();
     await expect(member).toHaveURL(/\/communities\/cmps-240-study-group\/new$/);
     await member.getByLabel("Title").fill("Only an idiot skips the review");
     await member.getByLabel("Category").selectOption("Academics");
@@ -171,7 +170,6 @@ test("a non-member can read but not post; an archived community refuses joining 
   // All communities shows posts from communities dani doesn't follow, each with its community.
   await page.goto("/communities");
   await expect(posts(page)).toContainText("Follow a community to see its newest posts here.");
-  await expect(posts(page)).toContainText("Join a community to post in it.");
   await posts(page).getByRole("link", { name: "All communities" }).click();
   await expect(page).toHaveURL(/posts=all/);
   await expect(posts(page).getByRole("link", { name: "All communities" })).toHaveAttribute("aria-current", "page");

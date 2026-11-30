@@ -3,6 +3,7 @@
 
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { Bookmark, BookmarkMinus, Check } from "lucide-react";
 
 import {
   changeEventSaveAction,
@@ -48,9 +49,15 @@ function ActionButton({
     <button
       type="submit"
       disabled={pending}
+      aria-label={pending ? pendingLabel : label}
+      title={label}
       className="rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
     >
-      {pending ? pendingLabel : label}
+      {label === "Save Event" ? (
+        <Bookmark size={18} strokeWidth={1.8} aria-hidden="true" />
+      ) : (
+        <Check size={18} strokeWidth={1.8} aria-hidden="true" />
+      )}
     </button>
   );
 }
@@ -62,9 +69,11 @@ function UnsaveButton() {
     <button
       type="submit"
       disabled={pending}
+      aria-label={pending ? "Removing..." : "Unsave Event"}
+      title="Unsave Event"
       className="rounded-lg border border-red-400 px-4 py-2.5 font-medium text-red-500 hover:bg-red-50 disabled:opacity-50 dark:hover:bg-gray-800"
     >
-      {pending ? "Removing..." : "Unsave Event"}
+      <BookmarkMinus size={18} strokeWidth={1.8} aria-hidden="true" />
     </button>
   );
 }
@@ -138,11 +147,6 @@ function ReminderFields({
           />
         )}
 
-        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-          Reminder times are calculated from the
-          event start time. Notifications appear
-          in the CampusConnect bell.
-        </p>
       </div>
     </div>
   );
@@ -204,11 +208,6 @@ export default function EventSaveControls({
         {saved ? "Saved Event" : "Save This Event"}
       </h2>
 
-      <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-        {saved
-          ? "This event is in your saved events. You can change your reminder settings without removing it."
-          : "Save this event and choose whether to receive an in-app reminder."}
-      </p>
 
       <form
         action={formAction}

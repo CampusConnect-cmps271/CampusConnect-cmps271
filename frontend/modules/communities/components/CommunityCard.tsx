@@ -6,7 +6,7 @@ import { CARD, FOCUS, plural } from "./styles";
 /** A community's topic, and its course's code for a course community. */
 export function TopicBadge({ community }: { community: Pick<CommunitySummary, "topic" | "courseCode"> }) {
   return (
-    <span className="inline-flex items-center rounded-full bg-[var(--maroon-100)] px-2.5 py-0.5 text-xs font-semibold text-[var(--maroon)]">
+    <span className="inline-flex items-center rounded-full bg-[#F6E9EA] px-3 py-1 text-[13px] font-bold text-[#7A1E36]">
       {community.topic === "course" && community.courseCode ? community.courseCode : TOPIC_LABELS[community.topic]}
     </span>
   );
