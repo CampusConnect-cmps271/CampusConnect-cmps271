@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
   // Lets the dev server hydrate pages opened at http://127.0.0.1:3000 too;
   // otherwise buttons that need JavaScript (Show password) do nothing there.
   allowedDevOrigins: ["127.0.0.1"],
+  // A post's image reaches createPost as part of the request: at most 2 MB
+  // after the browser shrinks it, plus the form's own bytes (default 1 MB).
+  experimental: {
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   // Build-time values for Sentry in the browser (SCRUM-317), which cannot read
   // server variables. Changing any of them needs a redeploy. The DSN is listed
   // too so an unset DSN becomes the constant "" rather than a runtime lookup:

@@ -1,12 +1,13 @@
 import {beforeEach,expect,it,vi} from 'vitest';
-const m=vi.hoisted(()=>({requireUser:vi.fn(),rpc:vi.fn(),error:vi.fn()}));
+const m=vi.hoisted(()=>({requireUser:vi.fn(),rpc:vi.fn(),error:vi.fn(),warn:vi.fn(),sign:vi.fn()}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/modules/auth',()=>({requireUser:m.requireUser}));
-vi.mock('@/lib/supabase/server',()=>({createClient:async()=>({rpc:m.rpc})}));
-vi.mock('@/modules/logging',()=>({log:{error:m.error}}));
+vi.mock('@/lib/supabase/server',()=>({createClient:async()=>({rpc:m.rpc,storage:{from:()=>({createSignedUrls:m.sign})}})}));
+vi.mock('@/modules/logging',()=>({log:{error:m.error,warn:m.warn}}));
 import {getFeedPosts} from './feed';
 beforeEach(()=>{vi.resetAllMocks();m.requireUser.mockResolvedValue({id:'student'});m.rpc.mockResolvedValue({data:{posts:[],categories:['General'],selectedCategory:'',hasMore:false},error:null});});
 it('loads categories, ranked posts and comment counts with one request',async()=>{expect(await getFeedPosts()).toEqual({posts:[],categories:['General'],selectedCategory:'',hasMore:false,nextPage:null});expect(m.rpc).toHaveBeenCalledExactlyOnceWith('get_campus_feed_page',{p_page:1,p_sort:'newest',p_category:''});});
 it('bounds the page and category before sending resource-heavy inputs',async()=>{await getFeedPosts(1000,'top','x'.repeat(201));expect(m.rpc).toHaveBeenCalledWith('get_campus_feed_page',{p_page:100,p_sort:'top',p_category:''});});
 it('reports invalid or failed reads instead of rendering an empty success',async()=>{m.rpc.mockResolvedValue({data:null,error:{code:'57014',message:'private'}});await expect(getFeedPosts()).rejects.toThrow('Failed to load posts.');});
 it('authenticates before fetching any feed data',async()=>{m.requireUser.mockRejectedValue(new Error('redirect'));await expect(getFeedPosts()).rejects.toThrow('redirect');expect(m.rpc).not.toHaveBeenCalled();});
+it('gives each post with an image a signed link to it, and the others none',async()=>{const post=(id:string,image_path:string|null)=>({id,author_id:'00000000-0000-4000-8000-000000000001',title:'T',body:'B',category:'General',created_at:'2026-11-30Z',edited_at:null,comment_count:0,upvote_count:0,image_path});m.rpc.mockResolvedValue({data:{posts:[post('00000000-0000-4000-8000-0000000000a1','u/1.jpg'),post('00000000-0000-4000-8000-0000000000a2',null)],categories:[],selectedCategory:'',hasMore:false},error:null});m.sign.mockResolvedValue({data:[{path:'u/1.jpg',signedUrl:'https://storage.test/u/1.jpg?token=t'}],error:null});const {posts}=await getFeedPosts();expect(posts.map(p=>p.image_url)).toEqual(['https://storage.test/u/1.jpg?token=t',null]);expect(posts[0]).not.toHaveProperty('image_path');expect(m.sign).toHaveBeenCalledExactlyOnceWith(['u/1.jpg'],3600);});

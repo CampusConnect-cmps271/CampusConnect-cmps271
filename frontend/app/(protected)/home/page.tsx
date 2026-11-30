@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/modules/auth";
@@ -143,6 +144,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   <h3 className="min-w-0 text-lg font-bold leading-snug text-[var(--ink)]">
                     <Link href={`/posts/${post.id}`} dir="auto" className="block break-words [overflow-wrap:anywhere] hover:text-[var(--maroon)] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]">{post.title}</Link>
                   </h3>
+                  {post.image_url ? (
+                    // The title above is the link for keyboards and screen readers; the picture is a shortcut for pointers.
+                    <Link href={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true" className="relative mt-3 block aspect-video w-full overflow-hidden rounded-lg bg-black/5">
+                      <Image src={post.image_url} alt="" fill unoptimized sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 50vw, 100vw" className="object-cover" />
+                    </Link>
+                  ) : null}
                   <p dir="auto" className="mt-3 line-clamp-4 min-w-0 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--ink-soft)] [overflow-wrap:anywhere]">{post.body}</p>
                   <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--border)] pt-4 text-xs text-[var(--ink-soft)]" style={{ marginTop: "auto", paddingTop: "1rem" }}>
                     <span aria-label={`${post.upvote_count} upvotes`}>{post.upvote_count} {post.upvote_count === 1 ? "upvote" : "upvotes"}</span>

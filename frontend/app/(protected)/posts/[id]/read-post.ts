@@ -11,7 +11,7 @@ export const readPost = cache(async (id: string) => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("posts")
-    .select("id, author_id, title, body, category, status, created_at, edited_at")
+    .select("id, author_id, title, body, category, status, created_at, edited_at, image_path, image_alt")
     .eq("id", id)
     .maybeSingle();
   return { post: data, error };
