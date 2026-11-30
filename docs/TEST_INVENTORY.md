@@ -5,16 +5,16 @@ It lists tests; it is not a coverage measure. Coverage percentages are SCRUM-316
 
 | Suite | Files | Tests | Runs (projects) | Command |
 |---|---:|---:|---:|---|
-| E2E (playwright.config.ts) | 36 | 214 | 214 | `npm run test:e2e` |
+| E2E (playwright.config.ts) | 37 | 216 | 216 | `npm run test:e2e` |
 | Accessibility (playwright.a11y.config.ts) | 5 | 16 | 32 | `npm run test:a11y` |
 | Course cache (playwright.course-cache.config.ts) | 1 | 2 | 2 | `npx playwright test --config playwright.course-cache.config.ts` |
 | Auth context (playwright.auth-context.config.ts) | 1 | 11 | 11 | `npx playwright test --config playwright.auth-context.config.ts` |
 | Performance (playwright.performance.config.ts) | 2 | 4 | 4 | `npx playwright test --config playwright.performance.config.ts` |
 | Live smoke (playwright.smoke.config.ts, not in CI) | 1 | 3 | 3 | `npm run test:smoke` |
-| Database and integration (node:test, PGlite with the real migrations) | 51 | 692 | 692 | `npm run test:db` |
+| Database and integration (node:test, PGlite with the real migrations) | 52 | 698 | 698 | `npm run test:db` |
 | Unit and API (Vitest; `vitest list` counts an `it.each` table once, a run counts each case) | 124 | 1089 | 1443 | `npm run test:unit` |
 
-Tests tagged `@critical` (run by `npm run test:regression`): 62.
+Tests tagged `@critical` (run by `npm run test:regression`): 63.
 
 ## E2E (playwright.config.ts)
 
@@ -54,6 +54,11 @@ Tests tagged `@critical` (run by `npm run test:regression`): 62.
 - forgot-password email field asks phones for an email keyboard without auto-capitalising
 - forgot-password moves focus to the field that needs fixing, then to each new step
 - a new-password error is linked to its field for screen readers
+
+### club-membership.spec.ts
+
+- a student joins a verified club and leaves it, and each sticks `@critical`
+- an unverified club offers no Join, and its representative is never offered Leave
 
 ### clubs.spec.ts
 
@@ -600,6 +605,15 @@ Tests tagged `@critical` (run by `npm run test:regression`): 62.
 - allows authenticated users to read categories
 - prevents anonymous users from reading categories
 - prevents students from inserting categories
+
+### tests/db/club-membership.test.mjs
+
+- lets a student join a verified club as a member, and see their membership
+- refuses joining twice
+- never lets a student add someone else, or make themselves a representative
+- refuses unverified clubs and suspended students
+- lets members leave, but never removes someone else or a representative
+- gives students no update and signed-out visitors nothing
 
 ### tests/db/club-notifications.test.mjs
 

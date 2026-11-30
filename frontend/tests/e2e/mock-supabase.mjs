@@ -8,7 +8,7 @@ import { handleCourses } from "./mock-courses.mjs";
 import { handleReviews, resetReviewsFor } from "./mock-reviews.mjs";
 import { handleRatings } from "./mock-ratings.mjs";
 import { handlePostSearch, postSearchFixtures } from "./mock-post-search.mjs";
-import { clubTestAccounts, handleClubs } from "./mock-clubs.mjs";
+import { clubTestAccounts, handleClubs, resetClubsFor } from "./mock-clubs.mjs";
 import { electiveAccounts, handleElectives } from "./mock-electives.mjs";
 import { handlePlanner, plannerTestAccounts, resetPlannerStudents } from "./mock-planner.mjs";
 import { eventTestAccounts, handleEvents } from "./mock-events.mjs";
@@ -64,6 +64,7 @@ const profileAccounts = {
   "skillswap-dana@mail.aub.edu": "00000000-0000-4000-8000-00000000000d",
   "clubs-representative@mail.aub.edu": clubTestAccounts.REP_ID,
   "clubs-admin@mail.aub.edu": clubTestAccounts.ADMIN_ID,
+  "clubs-joiner@mail.aub.edu": clubTestAccounts.JOINER_ID,
   ...plannerTestAccounts,
   // SCRUM-308: the events journey (mock-events.mjs) and the admin and moderator journeys (mock-admin.mjs).
   ...eventTestAccounts,
@@ -183,7 +184,7 @@ createServer(async (request, response) => {
   if (path === "/test/role-lookups") return response.end(JSON.stringify({ roleLookups }));
   // SCRUM-308: POST /test/reset?emails=a,b starts these test accounts afresh
   // in every store that keeps what they create (profile, password recovery,
-  // reviews, communities, plans and calendar), so a test can run again
+  // reviews, communities, plans and calendar, clubs joined), so a test can run again
   // (--repeat-each) without meeting its own earlier data. Other accounts,
   // in tests running alongside, are left alone.
   if (path === "/test/reset" && request.method === "POST") {
@@ -197,6 +198,7 @@ createServer(async (request, response) => {
     resetReviewsFor(ids);
     resetCommunitiesFor(ids);
     resetPlannerStudents(emails);
+    resetClubsFor(ids);
     return response.end("{}");
   }
   if (path === "/test/resends") return response.end(JSON.stringify({ resends }));

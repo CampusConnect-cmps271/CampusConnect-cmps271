@@ -1,6 +1,8 @@
 const REP_ID = "00000000-0000-4000-8000-000000000201";
 const ADMIN_ID = "00000000-0000-4000-8000-000000000202";
 const ROBOTICS_ID = "20000000-0000-4000-8000-000000000001";
+// SCRUM-308: a student who joins and leaves clubs.
+const JOINER_ID = "00000000-0000-4000-8000-000000000203";
 
 export const clubFixtures = [
   { id: ROBOTICS_ID, slug: "robotics-club", name: "Robotics Club", description: "Students building robots, sharing engineering skills, and competing together.", category: "Technology", public_email: "robotics@example.edu", public_website: "https://example.edu/robotics", verification_status: "verified", verification_reason: null },
@@ -9,6 +11,14 @@ export const clubFixtures = [
 ];
 
 let announcements = [{ id: "30000000-0000-4000-8000-000000000001", club_id: ROBOTICS_ID, author_id: REP_ID, title: "Robotics workshop", body: "Bring your laptop and join our robotics workshop next Wednesday.", status: "published", published_at: "2026-10-24T10:00:00Z", created_at: "2026-10-24T10:00:00Z", updated_at: "2026-10-24T10:00:00Z" }];
+
+/** SCRUM-308: memberships students made themselves: { club_id, user_id, role: "member" }. */
+let joined = [];
+
+/** Forgets the clubs these accounts joined, for /test/reset. */
+export function resetClubsFor(ids) {
+  joined = joined.filter((row) => !ids.includes(row.user_id));
+}
 
 function json(response, value, status = 200) { response.statusCode = status; response.end(JSON.stringify(value)); return true; }
 function eq(url, key) { const value = url.searchParams.get(key); return value?.startsWith("eq.") ? value.slice(3) : null; }
@@ -35,7 +45,24 @@ export async function handleClubs(request, response, url, claims) {
   if (url.pathname === "/rest/v1/club_memberships" && request.method === "GET") {
     const clubId = eq(url, "club_id"), userId = eq(url, "user_id");
     const rows = claims.sub === REP_ID && clubId === ROBOTICS_ID && userId === REP_ID ? [{ club_id: ROBOTICS_ID, user_id: REP_ID, role: "representative" }] : [];
-    return json(response, rows);
+    // RLS: a student reads only their own memberships.
+    rows.push(...joined.filter((row) => row.user_id === claims.sub && (!clubId || row.club_id === clubId) && (!userId || row.user_id === userId)));
+    const wantsObject = String(request.headers.accept ?? "").includes("vnd.pgrst.object");
+    return json(response, wantsObject ? (rows[0] ?? null) : rows);
+  }
+  // SCRUM-308: joining (own row, as a member, verified clubs only) and leaving (own member row).
+  if (url.pathname === "/rest/v1/club_memberships" && request.method === "POST") {
+    const body = await parseBody(request);
+    const club = clubFixtures.find((candidate) => candidate.id === body.club_id);
+    if (body.user_id !== claims.sub || body.role !== "member" || club?.verification_status !== "verified") return json(response, { code: "42501", message: "new row violates row-level security policy" }, 403);
+    if (body.user_id === REP_ID || joined.some((row) => row.club_id === body.club_id && row.user_id === body.user_id)) return json(response, { code: "23505", message: "duplicate key" }, 409);
+    joined.push({ club_id: body.club_id, user_id: body.user_id, role: "member" });
+    return json(response, [], 201);
+  }
+  if (url.pathname === "/rest/v1/club_memberships" && request.method === "DELETE") {
+    const clubId = eq(url, "club_id"), userId = eq(url, "user_id");
+    joined = joined.filter((row) => !(row.user_id === claims.sub && row.club_id === clubId && row.user_id === userId && eq(url, "role") === "member"));
+    response.statusCode = 204; response.end(); return true;
   }
   if (url.pathname === "/rest/v1/club_announcements" && request.method === "GET") {
     let rows = announcements.filter((item) => (!eq(url, "club_id") || item.club_id === eq(url, "club_id")) && (!eq(url, "id") || item.id === eq(url, "id")));
@@ -68,4 +95,4 @@ export async function handleClubs(request, response, url, claims) {
   return false;
 }
 
-export const clubTestAccounts = { REP_ID, ADMIN_ID };
+export const clubTestAccounts = { REP_ID, ADMIN_ID, JOINER_ID };
