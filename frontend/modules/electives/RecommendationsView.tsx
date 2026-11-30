@@ -41,7 +41,7 @@ export function RecommendationsView({ preferences }: { preferences: ElectivePref
       {result.studentMajor ? <p>Major from your profile: <strong>{result.studentMajor}</strong>. Department checks are advisory.</p>
         : <p>{result.majorStatus === "unavailable" ? "Your major could not be loaded. Major-specific restrictions have not been checked." : "Add your major in Profile for major-specific department checks."} <Link href="/profile">Open Profile</Link></p>}
       {!result.recommendations.length && <p>{browsing ? "No available courses match your semester and section filters. Try another attribute or schedule." : "No available courses match a complete interest group. Try different interests or browse the course catalogue."}</p>}
-      {result.recommendations.slice(0,visible).map(course => <article key={course.course_id} className={styles.card}>
+      {result.recommendations.slice(0,visible).map(course => <article key={course.course_id} className={styles.cardResult}>
         <h2><Link href={`/courses/${encodeURIComponent(course.code.replace(/ /g, "-"))}${course.offering ? `?semester=${course.offering.semester_id}` : ""}`}>{course.code} · {course.name}</Link></h2>
         <p className={styles.muted}>Department: {course.department}</p>
         {course.registration.status !== "unverified" && <aside aria-label={`Registration check for ${course.code}`} className={styles.registration}>

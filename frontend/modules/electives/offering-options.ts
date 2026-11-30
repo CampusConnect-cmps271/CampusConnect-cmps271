@@ -3,26 +3,32 @@ import { requireUser } from "@/modules/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getImportedSemesters, type ImportedSemester } from "@/modules/courses/semesters";
 
-export type OfferingOptions = { semesters: ImportedSemester[]; instructors: Record<string, string[]>; attributes: Record<string, string[]>; unavailable?: boolean };
+/** What the page needs up front: the semesters. Instructor and attribute suggestions load per semester, on demand. */
+export type OfferingOptions = { semesters: ImportedSemester[]; unavailable?: boolean };
+export type SemesterSuggestions = { instructors: string[]; attributes: string[] };
+
 export async function getOfferingOptions(): Promise<OfferingOptions> {
   await requireUser();
   try {
-    const client = await createClient();
-    const semesters = await getImportedSemesters();
-    const instructors: Record<string, Set<string>> = {};
-    const attributes: Record<string, Set<string>> = {};
-    for (let start = 0; ; start += 1000) {
-      const { data, error } = await client.from("course_semester_catalogue").select("id,semester_id,instructors,attributes")
-        .order("semester_id").order("id").range(start, start + 999);
-      if (error) throw error;
-      for (const row of data ?? []) {
-        instructors[row.semester_id] ??= new Set(); attributes[row.semester_id] ??= new Set();
-        for (const name of row.instructors ?? []) if (name !== "TBA") instructors[row.semester_id].add(name);
-        for (const name of row.attributes ?? []) attributes[row.semester_id].add(name);
-      }
-      if ((data ?? []).length < 1000) break;
+    return { semesters: await getImportedSemesters() };
+  } catch { return { semesters: [], unavailable: true }; }
+}
+
+/** Instructor and attribute suggestions for one semester, read only when the student picks it. */
+export async function getSemesterSuggestions(semesterId: string): Promise<SemesterSuggestions> {
+  await requireUser();
+  const client = await createClient();
+  const instructors = new Set<string>();
+  const attributes = new Set<string>();
+  for (let start = 0; ; start += 1000) {
+    const { data, error } = await client.from("course_semester_catalogue").select("instructors,attributes")
+      .eq("semester_id", semesterId).order("id").range(start, start + 999);
+    if (error) throw error;
+    for (const row of data ?? []) {
+      for (const name of row.instructors ?? []) if (name !== "TBA") instructors.add(name);
+      for (const name of row.attributes ?? []) attributes.add(name);
     }
-    const lists = (value: Record<string, Set<string>>) => Object.fromEntries(Object.entries(value).map(([key, names]) => [key, [...names].sort()]));
-    return { semesters, instructors: lists(instructors), attributes: lists(attributes) };
-  } catch { return { semesters: [], instructors: {}, attributes: {}, unavailable: true }; }
+    if ((data ?? []).length < 1000) break;
+  }
+  return { instructors: [...instructors].sort(), attributes: [...attributes].sort() };
 }

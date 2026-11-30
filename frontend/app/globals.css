@@ -1313,3 +1313,18 @@ body:has([data-plan-page]) [data-app-header] {
     padding-right: 92px;
   }
 }
+
+/* The elective preferences are a 680px column, so its header pill is too; room for both bubbles beside it. */
+body:has([data-electives-page]) [data-app-header] {
+  max-width: 680px;
+}
+@media (min-width: 825px) {
+  body:has([data-electives-page]) [data-app-header] {
+    padding-right: 20px;
+  }
+}
+@media (min-width: 601px) and (max-width: 824px) {
+  body:has([data-electives-page]) [data-app-header] {
+    padding-left: 92px;
+  }
+}

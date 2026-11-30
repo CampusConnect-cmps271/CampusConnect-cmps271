@@ -1,9 +1,25 @@
 import Link from "next/link";
-import { AppShell } from "@/components/AppShell";
+import { ArrowLeft } from "lucide-react";
 import { getMyPreferences, RecommendationsView } from "@/modules/electives";
 import styles from "@/modules/electives/electives.module.css";
+
 export const metadata = { title: "Elective recommendations · CampusConnect" };
+
 export default async function RecommendationsPage() {
   const preferences = await getMyPreferences();
-  return <AppShell><main className={styles.page}><Link href="/home">← Back to feed</Link><h1>Find your next elective</h1><RecommendationsView preferences={preferences} /></main></AppShell>;
+  return (
+    <div className={styles.root} data-warm-page data-wide-page data-back-bubble>
+      <main className={`${styles.page} ${styles.wide}`}>
+        <Link href="/home" aria-label="Back to feed" title="Back to feed" className={styles.backBubble}>
+          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+        </Link>
+
+        <h1 className={styles.heading}>
+          Find your next <span className={styles.accent}>elective</span>
+        </h1>
+
+        <RecommendationsView preferences={preferences} />
+      </main>
+    </div>
+  );
 }

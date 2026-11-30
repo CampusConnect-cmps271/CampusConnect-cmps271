@@ -9,10 +9,10 @@ async function login(page: Page, email: string) {
 test("recommendations work without AI configuration and show prerequisite uncertainty", async ({ page }) => {
   await login(page, "recommendations-ranking@mail.aub.edu"); await page.goto("/electives/preferences");
   await page.getByLabel("Interests", { exact: true }).fill("computing");
-  await page.getByLabel("Academic goals", { exact: true }).fill("Learn programming");
-  await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(page.getByRole("status")).toHaveText("Preferences saved.");
-  await page.getByRole("link", { name: "View elective recommendations →" }).click();
+  await page.getByLabel("Learning goals", { exact: true }).fill("Learn programming");
+  await page.getByRole("button", { name: "Save and finish" }).click();
+  await expect(page.getByRole("status")).toContainText("Preferences saved");
+  await page.getByRole("link", { name: "View elective recommendations" }).click();
   await page.getByRole("button", { name: "Get recommendations" }).click();
   await expect(page.getByRole("status")).toHaveText("20 recommendations found.");
   await expect(page.getByText("Showing catalogue-based recommendations.", { exact: false })).toBeVisible();
@@ -43,8 +43,8 @@ test("recommendations work without AI configuration and show prerequisite uncert
 test("empty catalogue has a useful empty state", async ({ page }) => {
   await login(page, "recommendations-empty@mail.aub.edu"); await page.goto("/electives/preferences");
   await page.getByLabel("Interests", { exact: true }).fill("computing");
-  await page.getByLabel("Academic goals", { exact: true }).fill("Learn programming");
-  await page.getByRole("button", { name: "Save preferences" }).click(); await expect(page.getByRole("status")).toHaveText("Preferences saved.");
+  await page.getByLabel("Learning goals", { exact: true }).fill("Learn programming");
+  await page.getByRole("button", { name: "Save and finish" }).click(); await expect(page.getByRole("status")).toContainText("Preferences saved");
   await page.goto("/electives/recommendations"); await page.getByRole("button", { name: "Get recommendations" }).click();
   await expect(page.getByRole("status")).toHaveText("0 recommendations found.");
 });
@@ -52,9 +52,9 @@ test("students without a major still get all-department results and a Profile pr
   await login(page, "recommendations-no-major@mail.aub.edu");
   await page.goto("/electives/preferences");
   await page.getByLabel("Interests", { exact: true }).fill("computing");
-  await page.getByLabel("Academic goals", { exact: true }).fill("Learn programming");
-  await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(page.getByRole("status")).toHaveText("Preferences saved.");
+  await page.getByLabel("Learning goals", { exact: true }).fill("Learn programming");
+  await page.getByRole("button", { name: "Save and finish" }).click();
+  await expect(page.getByRole("status")).toContainText("Preferences saved");
   await page.goto("/electives/recommendations");
   await page.getByRole("button", { name: "Get recommendations" }).click();
   await expect(page.getByRole("status")).toHaveText("20 recommendations found.");
@@ -66,14 +66,14 @@ test("students without a major still get all-department results and a Profile pr
 test("comma-separated interests stay grouped when saved and only complete groups are recommended", async ({ page }) => {
   await login(page, "recommendations-groups@mail.aub.edu");
   await page.goto("/electives/preferences");
-  await expect(page.locator("#interests-hint")).toContainText("software AND security, OR cryptography");
   await page.getByLabel("Interests", { exact: true }).fill("software security, cryptography");
-  await page.getByLabel("Academic goals", { exact: true }).fill("software security");
-  await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(page.getByRole("status")).toHaveText("Preferences saved.");
+  await page.getByLabel("Learning goals", { exact: true }).fill("software security");
+  await page.getByRole("button", { name: "Save and finish" }).click();
+  await expect(page.getByRole("status")).toContainText("Preferences saved");
   await page.reload();
-  await expect(page.getByLabel("Interests", { exact: true })).toHaveValue("software security, cryptography");
-  await page.getByRole("link", { name: "View elective recommendations →" }).click();
+  await expect(page.getByRole("button", { name: "Remove software security" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove cryptography" })).toBeVisible();
+  await page.getByRole("link", { name: "View elective recommendations" }).click();
   await page.getByRole("button", { name: "Get recommendations" }).click();
   await expect(page.getByRole("status")).toHaveText("2 recommendations found.");
   await expect(page.locator("article")).toHaveCount(2);
@@ -83,9 +83,9 @@ test("comma-separated interests stay grouped when saved and only complete groups
   await expect(page.getByRole("link", { name: /Software Design|Security Policy|Econometrics II/ })).toHaveCount(0);
   await page.getByRole("link", { name: "Edit your preferences" }).click();
   await page.getByLabel("Interests", { exact: true }).fill("software security cryptography");
-  await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(page.getByRole("status")).toHaveText("Preferences saved.");
-  await page.getByRole("link", { name: "View elective recommendations →" }).click();
+  await page.getByRole("button", { name: "Save and finish" }).click();
+  await expect(page.getByRole("status")).toContainText("Preferences saved");
+  await page.getByRole("link", { name: "View elective recommendations" }).click();
   await page.getByRole("button", { name: "Get recommendations" }).click();
   await expect(page.getByRole("status")).toHaveText("0 recommendations found.");
   await expect(page.getByText("No available courses match a complete interest group.", { exact: false })).toBeVisible();
@@ -101,9 +101,9 @@ test("AI-assisted explanations are identified while course facts remain visible"
   await login(page, "recommendations-ai@mail.aub.edu");
   await page.goto("/electives/preferences");
   await page.getByLabel("Interests", { exact: true }).fill("computing");
-  await page.getByLabel("Academic goals", { exact: true }).fill("programming");
-  await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(page.getByRole("status")).toHaveText("Preferences saved.");
+  await page.getByLabel("Learning goals", { exact: true }).fill("programming");
+  await page.getByRole("button", { name: "Save and finish" }).click();
+  await expect(page.getByRole("status")).toContainText("Preferences saved");
   let expectedCourse: { code: string; name: string; prerequisite_status: string } | undefined;
   // The test server supplies synthetic catalogue data; no external AI is called.
   await page.route("**/api/electives/recommendations", async route => {
@@ -112,7 +112,7 @@ test("AI-assisted explanations are identified while course facts remain visible"
     expectedCourse = baseline.recommendations[0];
     await route.fulfill({ response, json: { ...baseline, mode: "provider", providerStatus: "available" } });
   });
-  await page.getByRole("link", { name: "View elective recommendations →" }).click();
+  await page.getByRole("link", { name: "View elective recommendations" }).click();
   await page.getByRole("button", { name: "Get recommendations" }).click();
   await expect(page.getByRole("status")).toHaveText("20 recommendations found.");
   await expect(page.getByText("AI-assisted explanations for catalogue-matched courses.", { exact: true })).toBeVisible();
