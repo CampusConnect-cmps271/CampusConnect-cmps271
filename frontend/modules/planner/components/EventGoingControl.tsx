@@ -5,9 +5,10 @@ import { PlannerButton } from "./PlannerButton";
 /**
  * For an event's page: once the student has saved the event, lets them mark
  * it as going so it shows on their calendar. Renders
- * nothing for an event they haven't saved.
+ * nothing for an event they haven't saved. A cancelled event can only be
+ * taken off the calendar.
  */
-export async function EventGoingControl({ eventId }: { eventId: string }) {
+export async function EventGoingControl({ eventId, cancelled = false }: { eventId: string; cancelled?: boolean }) {
   const state = await getEventPlannerState(eventId);
 
   if (state === null) {
@@ -17,7 +18,7 @@ export async function EventGoingControl({ eventId }: { eventId: string }) {
       </p>
     );
   }
-  if (!state.saved) return null;
+  if (!state.saved || (cancelled && !state.going)) return null;
 
   return (
     <section aria-labelledby="event-going-heading" className="rounded-xl border border-[var(--border)] bg-white p-6">
@@ -25,7 +26,9 @@ export async function EventGoingControl({ eventId }: { eventId: string }) {
         Planner calendar
       </h2>
       <p className="mt-2 text-sm text-[var(--ink-soft)]">
-        {state.going
+        {cancelled
+          ? "It's still on your calendar, marked cancelled."
+          : state.going
           ? "You're going: it's on your calendar."
           : "Going? Mark it and it shows on your calendar."}
       </p>

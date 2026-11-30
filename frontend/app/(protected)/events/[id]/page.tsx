@@ -407,7 +407,7 @@ export default async function EventDetailsPage({
 
         <SavedEventSection event={event} />
 
-        <EventGoingControl eventId={event.id} />
+        <EventGoingControl eventId={event.id} cancelled={cancelled} />
 
         <RegistrationSection event={event} />
       </div>

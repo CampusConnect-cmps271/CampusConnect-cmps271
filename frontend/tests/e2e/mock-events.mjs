@@ -70,7 +70,11 @@ function respond(request, response, status, rows) {
 }
 
 const eq = (params, key) => (params.get(key)?.startsWith("eq.") ? params.get(key).slice(3) : undefined);
-const visible = (event, userId) => event.status === "published" || event.organizer_id === userId;
+// RLS: published events, the organizer's own, and cancelled ones the student saved (SCRUM-308).
+const visible = (event, userId) =>
+  event.status === "published" ||
+  event.organizer_id === userId ||
+  (event.status === "cancelled" && saved.some((row) => row.student_id === userId && row.event_id === event.id));
 
 // Returns true when the request was handled here.
 export async function handleEvents(request, response, url, { sub: userId }) {
@@ -126,7 +130,7 @@ export async function handleEvents(request, response, url, { sub: userId }) {
       const rows = saved
         .filter(mine)
         .map((row) => ({ ...row, events: events.find((event) => event.id === row.event_id) ?? null }))
-        // RLS: a cancelled event is hidden from students, embedded or not.
+        // RLS, embedded or not: a cancelled event stays visible to students who saved it.
         .filter((row) => row.events && visible(row.events, userId))
         .map((row) => ({
           ...row,

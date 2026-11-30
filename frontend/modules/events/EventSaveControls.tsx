@@ -209,7 +209,9 @@ export default function EventSaveControls({
 
       <p className="mt-2 text-sm text-[var(--ink-soft)]">
         {saved
-          ? "This event is in your saved events. You can change your reminder settings without removing it."
+          ? canSave
+            ? "This event is in your saved events. You can change your reminder settings without removing it."
+            : "This event is in your saved events."
           : "Save this event and choose whether to receive an in-app reminder."}
       </p>
 
@@ -217,7 +219,8 @@ export default function EventSaveControls({
         {saved ? "Saved to your events" : "Not saved yet"}
       </p>
 
-      <form
+      {/* A saved event that was cancelled can only be removed (SCRUM-308). */}
+      {canSave && <form
         action={formAction}
         className="mt-5 space-y-5"
       >
@@ -261,7 +264,17 @@ export default function EventSaveControls({
           }
           pendingLabel="Saving..."
         />
-      </form>
+      </form>}
+
+      {!canSave && state.message && (
+        <p
+          role="status"
+          aria-live="polite"
+          className={`mt-5 rounded-lg border px-3 py-2 text-sm ${state.success ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}
+        >
+          {state.message}
+        </p>
+      )}
 
       {saved && (
         <form

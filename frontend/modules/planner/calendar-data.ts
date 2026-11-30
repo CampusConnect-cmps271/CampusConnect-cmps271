@@ -78,7 +78,6 @@ const text = (value: string | null | undefined) => (value ?? "").replace(/\s+/g,
 
 /** A saved event as getCalendarData reads it. */
 export type SavedCalendarEvent = PlannerEvent & {
-  cancelled: boolean;
   reminder_enabled: boolean;
   reminder_minutes_before: number;
 };
