@@ -88,7 +88,7 @@ Where the tests are:
 - Failure: post-edits (same test) refuses a blank edit.
 - Stale updates:
   - post-edits › a post deleted in one tab can't be saved from an edit form left open in another
-  - known defect: post-edits › of two tabs editing one post, the later save is told the post changed (known defect: it overwrites). It's marked `test.fail()`; see TEST_REPORT.md, Defects found.
+  - post-edits › of two tabs editing one post, the later save is told the post changed
 - Old links: community-journey › a post that does not exist shows not found; skillswap › no Message button for a suspended student, and a missing post is a real 404.
 - Unit: modules/posts/schema.test.ts, delete-actions.test.ts, feed.test.ts (bounds the page; reports failed reads).
 - DB:
@@ -147,7 +147,7 @@ Course, community, club and SkillSwap search are under their own features.
 - Pagination: the next page (clubs spec). Gap: no last-page or empty-page test for clubs.
 - Mobile: sprint5-polish › Sprint 5 club directory polish is responsive and captured.
 - Written exception, joining a club: a student can't join a club. There is no join control, and `club_memberships` has a read policy only, so memberships are set up outside the app. The nearest journeys, joining a community and RSVPing to an event, are critical and tested.
-- Known defect: an unknown club answers HTTP 200 (events › unknown event, plan and club links answer a real 404, `test.fail()`).
+- Old links: events › unknown event, plan and club links answer a real 404 (a club and a club's announcement).
 
 ## Events and reminders
 
@@ -156,8 +156,8 @@ Course, community, club and SkillSwap search are under their own features.
   - events › a student pages through events, saves one with a reminder, changes it, and it joins the calendar once they're going `@critical` `@desktop`
   - › on a 360px phone the events list and an event's reminder settings fit `@critical`
 - Pagination: the same test covers page 1 (20), Next to the last page (5, no Next), and `?page=9` (No events found).
-- Stale updates: events › an event cancelled after a student saved it leaves their list and calendar, and its old link is not found.
-- Failure and auth: events › an unknown event is not found, and signed-out visitors are sent to log in.
+- Stale updates: events › an event cancelled after a student saved it stays in their list and calendar, marked cancelled.
+- Failure and auth: events › an unknown event is not found, and signed-out visitors are sent to log in; › unknown event, plan and club links answer a real 404.
 - Unit: modules/events/discovery.test.ts, save-actions.test.ts, validation.test.ts.
 - DB:
   - event-reminders › prevents saving on behalf of another student
@@ -165,11 +165,11 @@ Course, community, club and SkillSwap search are under their own features.
   - events › prevents an organizer from updating another organizer's event; › hides private drafts from other students
   - event-discovery › shows only published upcoming events by default; › filters inclusively by Beirut start date
   - event-consistency, event-creation, event-management
+  - saved-cancelled-events › stay readable to the student who saved them, marked cancelled; › stay hidden from students who didn't save them
 - Time zones: events.spec is in the time-zone runs; the calendar week is picked in Beirut time.
 - Gaps:
   - the reminder notification itself is tested in the db only (delivery runs in the database);
   - creating and editing events as an organizer has no browser test (db event-creation and event-management cover the rules).
-- Known defects: unknown event pages answer 200; a cancelled saved event silently leaves the student's list and calendar (TEST_REPORT.md).
 
 ## Courses
 
@@ -239,7 +239,7 @@ Course, community, club and SkillSwap search are under their own features.
   - planner-polish › Today on the calendar lists the Beirut day in time order, with Now, Next and the day's overlap marks
   - both planner specs are in the time-zone runs
 - Mobile: planner › at phone width › the planner and the calendar fit without sideways scrolling…; planner-polish › the planner's typical week at desktop, tablet and 360px…
-- Known defect: an unknown plan answers HTTP 200 (shows "Plan not found").
+- Old links: events › unknown event, plan and club links answer a real 404 (an unknown plan).
 
 ## Communities
 

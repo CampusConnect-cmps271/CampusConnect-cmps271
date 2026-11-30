@@ -1,6 +1,6 @@
 # Test report (SCRUM-308)
 
-Branch `SCRUM-308-regression-coverage`, 30 November 2026.
+Branch `SCRUM-308-regression-coverage`, 30 November 2026. Updated the same day on `SCRUM-308-defect-fixes`, which fixed the five open defects: see [After the defect fixes](#after-the-defect-fixes).
 The runs were local, on Windows with Node 22 and Chromium, against the mocked Supabase, unless marked CI.
 What each journey's tests are: [TEST_MATRIX.md](TEST_MATRIX.md). Every test by file and title: [TEST_INVENTORY.md](TEST_INVENTORY.md) (`npm run test:inventory`).
 
@@ -10,14 +10,14 @@ Listed: what the code defines (`npm run test:inventory`). Before: `main` at ffc5
 
 | Suite | Files | Tests listed (before) | Result of the last run |
 | --- | ---: | ---: | --- |
-| E2E (`npm run test:e2e`) | 36 (33) | 214 (200) | 211 passed, 2 known defects failed as expected, 1 `test.fixme` skipped |
+| E2E (`npm run test:e2e`) | 36 (33) | 214 (200) | 213 passed, 1 `test.fixme` skipped |
 | `@critical`, desktop + 360px (`npm run test:regression`) | 17 | 62 (0) | 62 + 56 passed (6 `@desktop` tests don't run on the phone) |
-| Time zones, UTC + Beirut (`npm run test:timezones`) | 7 | 40 per zone | 40 + 40 as expected (the 404 known defect in each) |
+| Time zones, UTC + Beirut (`npm run test:timezones`) | 7 | 40 per zone | 40 + 40 passed |
 | Accessibility (`npm run test:a11y`, Chromium + Firefox) | 5 | 16 (16) | 32 of 32 runs passed |
 | Course cache config | 1 | 2 (2) | 2 passed |
 | Auth context config | 1 | 11 (11) | 11 passed |
-| Database and integration (`npm run test:db`) | 50 (49) | 687 (680) | 698 passed, 0 failed, 4 `todo` (event-consistency, already there) |
-| Unit and API (`npm run test:unit`) | 124 (124) | 1088 titles, 1440 listed runs | 1694 of 1694 passed (158 file runs, with the two planner time-zone projects; `vitest list` lists an `it.each` table once, a run counts each case) |
+| Database and integration (`npm run test:db`) | 51 (49) | 692 (680) | 703 passed, 0 failed, 4 `todo` (event-consistency, already there) |
+| Unit and API (`npm run test:unit`) | 124 (124) | 1089 titles, 1443 listed runs | 1697 of 1697 passed (158 file runs, with the two planner time-zone projects; `vitest list` lists an `it.each` table once, a run counts each case) |
 | Performance, live smoke | 3 | 7 | not run: they measure timings or call real services, and aren't in CI |
 
 Lint, typecheck and the production build pass.
@@ -26,7 +26,7 @@ The skipped test is course-discovery › optional filters and removable chips wo
 
 ## Runs: expected and actual
 
-Expected: every test passes, except the two known-defect tests marked `test.fail()`. Playwright counts those as passed while they fail, and they turn red once the defect is fixed:
+These are the runs of the original report. Then, every test was expected to pass except two known-defect tests marked `test.fail()` (now fixed, and the marks removed):
 
 - events › unknown event, plan and club links answer a real 404 (known defect: they answer 200)
 - post-edits › of two tabs editing one post, the later save is told the post changed (known defect: it overwrites)
@@ -107,24 +107,41 @@ Fixed here, each in its own commit (`SCRUM-308: fix … found by regression test
 2. **The role manager's role select had no name** (87c75c9). Screen readers heard only "combo box". It's now "Role for <email>", and "Role updated successfully." is announced.
 3. **The moderation queue lost its result message** (ee00bb0). Deciding the last open report swapped the list for "Queue clear" and dropped "Content removed and audit history preserved." The message now stays above the empty state.
 
-Not fixed: bigger, or a behaviour choice. Yours to decide.
+Found but left open by the original report, then fixed on `SCRUM-308-defect-fixes` (details under each):
 
 1. **Unknown event, plan and club pages answer HTTP 200** (a soft 404).
    - They show "not found", but a loading screen above their `notFound()` makes Next send 200 once streaming starts.
    - Affected: `/events/[id]` (and `/edit`), `/planner/[id]`, `/clubs/[slug]` (and announcements).
-   - The fix is the one posts, messages and SkillSwap already use: a route group plus a layout that checks the row before the loading screen.
-   - Test: events › unknown event, plan and club links answer a real 404 (`test.fail()`).
+   - Fixed: the list pages' loading screens moved into route groups, and the plan and club pages check their row in a layout above their own loading screen (as posts, messages and SkillSwap do).
+   - Test: events › unknown event, plan and club links answer a real 404 (five paths, `test.fail()` removed).
 2. **The second of two tabs editing one post silently overwrites the first.**
-   - Post edits have no stale-write check; course reviews do. The fix compares `edited_at` as loaded with `edited_at` now and refuses a stale save.
-   - Test: post-edits › of two tabs editing one post… (`test.fail()`).
+   - Fixed: the edit form sends the `edited_at` it loaded, and a save that no longer matches is refused with "This post changed since you opened it."
+   - Test: post-edits › of two tabs editing one post… (`test.fail()` removed).
 3. **A saved event that is cancelled silently disappears** from the student's saved list and calendar, and its link says "not found". The student is never told it was cancelled (no notification, no "cancelled" state).
-   - Test: events › an event cancelled after a student saved it leaves their list and calendar, and its old link is not found. It records the current behaviour.
+   - Fixed (product decision: mark it, no notification): a new RLS policy (20261130100100) lets a student who saved an event read it after it's cancelled. It stays in their saved list and on their calendar as "(cancelled)", leaves the overlap check, and its page opens with the cancellation notice and only Not going / Unsave.
+   - Tests: events › an event cancelled after a student saved it stays in their list and calendar, marked cancelled; db saved-cancelled-events.
 4. **`post_upvotes` keeps Supabase's default grants to `anon`.** Its migration (20261011170000) grants to `authenticated` but never revokes, unlike later migrations. RLS has no `anon` policy, so signed-out visitors still get nothing, but RLS is the only barrier.
-   - Test: cross-student-access › shows signed-out visitors no votes and takes none from them.
-   - The fix is a new migration revoking `anon`'s privileges.
+   - Fixed: migration 20261130100000 revokes everything from `anon` and leaves students select, insert and delete.
+   - Tests: cross-student-access › gives signed-out visitors no access at all; › lets students select, insert and delete votes, nothing more.
 5. **Admin times are in the device's time zone, unlabelled.** Account management's "until …" and the moderation queue's "First reported" use `toLocaleString()` without a zone; the rest of the app shows Beirut time.
+   - Fixed: they, the audit log, review dates and saved-post dates use Beirut time (`formatCampusDateTime` and `formatCampusDate` in lib/campus-time.ts, unit-tested).
 
 Already open elsewhere: PR #86 (SCRUM-302, campus assistant chat) is still open and isn't covered by these tests.
+
+## After the defect fixes
+
+Rerun on `SCRUM-308-defect-fixes`, 30 November 2026, same machine. Expected: every test passes; no `test.fail()` marks remain.
+
+| Run | Command | Duration | Result |
+| --- | --- | --- | --- |
+| Full e2e | `npm run test:e2e`, in chunks of spec files | 12.0 min | 213 passed, 1 skipped (the `test.fixme`) |
+| Critical, desktop + 360px | `npm run test:regression` | 5.0 min | 118 passed (62 + 56) |
+| Time zones, UTC and Beirut | `npm run test:timezones -- --project=utc`, then `--project=beirut --no-deps` | 3.3 + 2.9 min | 40 + 40 passed |
+| Accessibility | `npm run test:a11y` | 5.7 min | 32 passed |
+| Database | `npm run test:db` | about 40 s | 703 passed, 4 todo |
+| Unit | `npm run test:unit` | 13 s | 1697 passed |
+
+Lint and typecheck pass.
 
 ## Known gaps
 
