@@ -79,7 +79,7 @@ export function PlanView({
   const courseOptions = plan.courses.map((planned) => ({ planCourseId: planned.plan_course_id, code: planned.code }));
 
   return (
-    <div className={`${styles.plan} mx-auto flex w-full max-w-[96rem] flex-col gap-5`}>
+    <div className={`${styles.plan} mx-auto flex w-full max-w-[96rem] flex-col gap-3`}>
       <input type="checkbox" id="plan-delete-toggle" className={styles.toggle} aria-label="Show delete confirmation" />
 
       <Link href="/planner" aria-label="All plans" title="All plans" className={styles.backBubble}>
