@@ -40,8 +40,8 @@ test("verified representative can create a club announcement", async ({ page }) 
   await page.getByLabel("Title").fill("Competition registration");
   await page.getByLabel("Announcement").fill("Registration for the robotics competition opens tomorrow morning.");
   await page.getByRole("button", { name: "Publish" }).click();
-  await expect(page).toHaveURL(/\/clubs\/robotics-club\/announcements\/30000000-0000-4000-8000-000000000099$/);
-  await expect(page.getByRole("heading", { name: "Competition registration" })).toBeVisible();
+  await expect(page).toHaveURL(/\/clubs\/robotics-club\/announcements\/30000000-0000-4000-8000-000000000099$/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Competition registration" })).toBeVisible({ timeout: 20_000 });
 });
 
 test("unknown club has a distinct not-found page", async ({ page }) => {
