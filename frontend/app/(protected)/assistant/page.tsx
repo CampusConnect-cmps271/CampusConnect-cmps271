@@ -1,7 +1,9 @@
-import { AppShell } from "@/components/AppShell";
 import type { Metadata } from "next";
+import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/modules/auth";
 import { AssistantPanel } from "@/modules/campus-assistant";
+import styles from "@/modules/campus-assistant/components/assistant.module.css";
+import { BackLink } from "@/modules/navigation/components/BackLink";
 
 export const metadata: Metadata = {
   title: "Campus assistant · CampusConnect",
@@ -11,19 +13,13 @@ export default async function AssistantPage() {
   await requireUser();
 
   return (
-    <AppShell>
-      <main className="flex-1 bg-white px-4 py-6 sm:py-10">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-          <div>
-            <h1 className="text-2xl font-bold text-[var(--ink)]">Campus assistant</h1>
-            <p className="mt-1 text-sm text-[var(--ink-soft)]">
-              Ask a question about AUB. Answers are drawn from official AUB pages and the course catalogue, and link to their sources. Check the
-              source before relying on a deadline or fee.
-            </p>
-          </div>
-          <AssistantPanel />
-        </div>
+    <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
+      <main className={styles.page}>
+        <BackLink href="/home" aria-label="Back to home" title="Back to home" className={styles.backBubble}>
+          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+        </BackLink>
+        <AssistantPanel />
       </main>
-    </AppShell>
+    </div>
   );
 }

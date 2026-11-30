@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
+import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { citationSourceText } from "../citation-text";
+import { decideKey, splitBilingual } from "../composer";
 import {
   HISTORY_ANSWER_MAX_LENGTH,
   HISTORY_MAX_TURNS,
@@ -10,18 +12,24 @@ import {
   QUESTION_MIN_LENGTH,
   type AssistantAnswer,
 } from "../schema";
-
-const FIELD_CLASS =
-  "w-full rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-soft)] focus:border-[var(--maroon)] focus:outline-none focus:ring-2 focus:ring-[var(--maroon-200)]";
+import styles from "./assistant.module.css";
 
 const GENERIC_ERROR = "Something went wrong. Your question is still here; please try again.";
+const AUB_WEBSITE = "https://www.aub.edu.lb";
 
 /** The conversation is kept for this browser tab only, and capped. */
 const STORAGE_KEY = "campus-assistant-conversation";
 const MAX_SAVED_TURNS = 20;
 
-type Turn = { question: string; answer: AssistantAnswer };
+/** The cards on the welcome screen. Each sends its question when clicked. */
+const SUGGESTIONS = [
+  { tag: "Records", text: "How can I request a transcript?", bg: "#E3EEFB", fg: "#174A80" },
+  { tag: "Deadlines", text: "When is the course drop deadline?", bg: "#FFEBD2", fg: "#87470A" },
+  { tag: "Courses", text: "What are the prerequisites for CMPS 240?", bg: "#DDF1EF", fg: "#0F5C57" },
+  { tag: "Fees", text: "Where can I find tuition fees?", bg: "#F9E0E8", fg: "#7A1E36" },
+] as const;
 
+type Turn = { question: string; answer: AssistantAnswer };
 
 /** Reads the endpoint's reply; anything off-shape is treated as a failure. */
 function readAnswer(body: unknown): AssistantAnswer | null {
@@ -77,39 +85,54 @@ function parseTurns(saved: string): Turn[] {
   }
 }
 
-/** Conversation with the assistant: each question, its answer and clickable citations. */
+/** The assistant: a welcome with suggested questions, then a conversation with sources. */
 export function AssistantPanel() {
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The question that failed, so Retry asks it again whatever is in the box now.
+  const [failedQuestion, setFailedQuestion] = useState<string | null>(null);
   // Kept in this tab's session storage; the server render sees an empty conversation.
   const saved = useSyncExternalStore(subscribe, readSaved, () => "[]");
   const turns = useMemo(() => parseTurns(saved), [saved]);
   const [asked, setAsked] = useState<string | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
+  const sending = useRef(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
+  // The newest message comes into view.
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: "nearest" });
+    endRef.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
   }, [turns.length, pending]);
 
-  const trimmed = question.trim();
-  const tooShort = trimmed.length < QUESTION_MIN_LENGTH;
-  const followUp = turns.length > 0;
+  // The box grows with what is typed, up to a limit.
+  useEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${Math.min(box.scrollHeight, 140)}px`;
+  }, [question]);
 
-  async function ask(event?: FormEvent) {
-    event?.preventDefault();
-    if (pending || tooShort) return;
+  const trimmed = question.trim();
+  const canSend = !pending && trimmed.length >= QUESTION_MIN_LENGTH;
+  const chatting = turns.length > 0 || pending;
+
+  async function ask(text: string) {
+    const value = text.trim();
+    // `sending` closes the gap before `pending` renders, so a quick second press cannot send twice.
+    if (sending.current || value.length < QUESTION_MIN_LENGTH) return;
+    sending.current = true;
 
     setPending(true);
-    setAsked(trimmed);
+    setAsked(value);
     setError(null);
+    setFailedQuestion(null);
     try {
       const response = await fetch("/api/campus-assistant", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          question: trimmed,
+          question: value,
           history: turns.slice(-HISTORY_MAX_TURNS).map((turn) => ({
             question: turn.question,
             answer: turn.answer.answer.slice(0, HISTORY_ANSWER_MAX_LENGTH),
@@ -121,146 +144,230 @@ export function AssistantPanel() {
       if (!response.ok) {
         const message = (body as { message?: unknown } | null)?.message;
         setError(typeof message === "string" ? message : GENERIC_ERROR);
+        setFailedQuestion(value);
         return;
       }
       const answer = readAnswer(body);
       if (!answer) {
         setError(GENERIC_ERROR);
+        setFailedQuestion(value);
         return;
       }
-      const next = [...turns, { question: trimmed, answer }].slice(-MAX_SAVED_TURNS);
-      saveTurns(next);
-      setQuestion("");
+      saveTurns([...turns, { question: value, answer }].slice(-MAX_SAVED_TURNS));
+      // Only a question typed in the box clears it; a card leaves the box alone.
+      if (value === trimmed) setQuestion("");
     } catch {
       setError(GENERIC_ERROR);
+      setFailedQuestion(value);
     } finally {
+      sending.current = false;
       setPending(false);
       setAsked(null);
     }
   }
 
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
+    void ask(question);
+  }
+
   function clearConversation() {
     setError(null);
+    setFailedQuestion(null);
     saveTurns([]);
+    inputRef.current?.focus();
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      formRef.current?.requestSubmit();
-    }
+    const decision = decideKey(
+      { key: event.key, shiftKey: event.shiftKey, isComposing: event.nativeEvent.isComposing, keyCode: event.keyCode },
+      canSend,
+    );
+    if (decision.preventDefault) event.preventDefault();
+    if (decision.send) void ask(question);
   }
 
-  return (
-    <div className="flex flex-col gap-5">
-      {(followUp || pending) && (
-        <div aria-live="polite" aria-busy={pending} className="flex flex-col gap-4">
-          {turns.map((turn, index) => (
-            <TurnView key={index} question={turn.question} answer={turn.answer} />
-          ))}
-          {pending && asked && (
-            <>
-              <QuestionBubble text={asked} />
-              <p className="text-sm text-[var(--ink-soft)]">Searching AUB pages…</p>
-            </>
-          )}
-          <div ref={endRef} />
-        </div>
-      )}
-
-      <form ref={formRef} onSubmit={ask} className="flex flex-col gap-3 rounded-lg border border-[var(--border)] bg-white p-4">
-        <label htmlFor="assistant-question" className="block text-sm font-semibold text-[var(--ink)]">
-          {followUp ? "Ask a follow-up" : "Your question"}
+  const composer = (
+    <div className={`${styles.dock} ${chatting ? styles.dockSticky : ""}`}>
+      <form onSubmit={submit} className={`${styles.composer} ${chatting ? "" : styles.composerBig}`}>
+        <label htmlFor="assistant-question" className="sr-only">
+          Ask a question about AUB
         </label>
         <textarea
           id="assistant-question"
+          ref={inputRef}
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           onKeyDown={onKeyDown}
           maxLength={QUESTION_MAX_LENGTH}
-          rows={3}
+          rows={1}
           dir="auto"
-          placeholder={followUp ? "e.g. And how long does it take?" : "e.g. How do I request a transcript?"}
+          placeholder={chatting ? "Ask a follow-up" : "Ask a question about AUB"}
           aria-describedby="assistant-hint"
-          className={FIELD_CLASS}
+          className={styles.input}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p id="assistant-hint" className="text-xs text-[var(--ink-soft)]">
-            {question.length}/{QUESTION_MAX_LENGTH} · Ctrl+Enter to ask. Answers come only from official AUB pages and the course catalogue.
-          </p>
-          <div className="flex items-center gap-2">
-            {followUp && (
-              <button
-                type="button"
-                onClick={clearConversation}
-                disabled={pending}
-                className="rounded-md border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--ink)] hover:bg-[var(--maroon-50)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
-              >
-                New conversation
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={pending || tooShort}
-              className="rounded-md bg-[var(--maroon)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
-            >
-              {pending ? "Searching AUB pages…" : "Ask"}
-            </button>
-          </div>
-        </div>
+        <button type="submit" disabled={!canSend} aria-label="Send question" title="Send" className={`${styles.send} ${styles.btn}`}>
+          <ArrowUp size={20} strokeWidth={2} aria-hidden="true" />
+        </button>
       </form>
-
-      {error && (
-        <p role="alert" className="rounded-lg border border-[var(--danger)] bg-white p-4 text-sm text-[var(--danger)]">
-          {error}
-        </p>
-      )}
+      <div className={styles.meta}>
+        <span id="assistant-hint">Enter to send · Shift+Enter for a new line</span>
+        <span className={styles.counter}>
+          {question.length}/{QUESTION_MAX_LENGTH}
+        </span>
+      </div>
     </div>
   );
-}
 
-function QuestionBubble({ text }: { text: string }) {
+  const errorCard = error ? (
+    <div role="alert" className={styles.error}>
+      <p>{error}</p>
+      {failedQuestion ? (
+        <button type="button" onClick={() => void ask(failedQuestion)} disabled={pending} className={`${styles.retry} ${styles.btn}`}>
+          Retry
+        </button>
+      ) : null}
+    </div>
+  ) : null;
+
+  if (!chatting) {
+    return (
+      <>
+        <div className={styles.welcome}>
+          <span aria-hidden="true" className={styles.mark}>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z" />
+            </svg>
+          </span>
+          <h1 className={styles.welcomeTitle}>
+            What can I help you <span className={styles.accent}>find?</span>
+          </h1>
+          <p className={styles.welcomeText}>Your AUB campus assistant. Answers come from official pages and the course catalogue, with sources.</p>
+        </div>
+
+        {errorCard}
+        {composer}
+
+        <section aria-label="Suggested questions">
+          <ul className={styles.cards}>
+            {SUGGESTIONS.map((item) => (
+              <li key={item.text}>
+                <button type="button" onClick={() => void ask(item.text)} disabled={pending} style={{ background: item.bg }} className={`${styles.card} ${styles.btn}`}>
+                  <span className={styles.cardText}>
+                    <span className={styles.cardTag} style={{ color: item.fg }}>
+                      {item.tag}
+                    </span>
+                    <span className={styles.cardQuestion}>{item.text}</span>
+                  </span>
+                  <span aria-hidden="true" className={styles.cardGo} style={{ color: item.fg }}>
+                    →
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </>
+    );
+  }
+
   return (
-    <p dir="auto" className="self-end max-w-[85%] whitespace-pre-line rounded-lg bg-[var(--maroon)] px-3 py-2 text-sm text-white">
-      {text}
-    </p>
+    <>
+      <div className={styles.intro}>
+        <div className={styles.introText}>
+          <h1 className={styles.title}>Campus assistant</h1>
+          <p className={styles.lead}>
+            Answers about AUB from official pages and the course catalogue, with sources. Check the source before relying on a deadline or fee.
+          </p>
+        </div>
+        <button type="button" onClick={clearConversation} disabled={pending} className={`${styles.newChat} ${styles.btn}`}>
+          New chat
+        </button>
+      </div>
+
+      <div role="log" aria-live="polite" aria-busy={pending} aria-label="Conversation" className={styles.log}>
+        {turns.map((turn, index) => (
+          <TurnView key={index} turn={turn} />
+        ))}
+        {pending && asked ? (
+          <>
+            <p dir="auto" className={styles.bubble}>
+              {asked}
+            </p>
+            <div role="status" className={styles.thinking}>
+              <span aria-hidden="true" className={styles.dots}>
+                <span />
+                <span />
+                <span />
+              </span>
+              Searching AUB pages…
+            </div>
+          </>
+        ) : null}
+        <div ref={endRef} className={styles.end} />
+      </div>
+
+      {errorCard}
+      {composer}
+    </>
   );
 }
 
-function TurnView({ question, answer }: Turn) {
+function TurnView({ turn }: { turn: Turn }) {
+  const { answer } = turn;
   return (
     <>
-      <QuestionBubble text={question} />
-      <section
-        aria-label="Answer"
-        className={`rounded-lg border p-4 text-sm text-[var(--ink)] ${
-          answer.insufficient_evidence ? "border-[var(--yellow-400)] bg-[var(--yellow-50)]" : "border-[var(--border)] bg-white"
-        }`}
-      >
-        {answer.insufficient_evidence && <h2 className="mb-1 font-semibold">No supporting source found</h2>}
-        <p dir="auto" className="whitespace-pre-line">{answer.answer}</p>
-
-        {answer.citations.length > 0 && (
-          <div className="mt-4">
-            <h2 className="font-semibold">Sources</h2>
-            <ol className="mt-1 list-decimal space-y-1 pl-5">
-              {answer.citations.map((citation) => (
-                <li key={citation.chunk_id}>
-                  <a
-                    href={citation.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-[var(--maroon)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
-                  >
-                    {citation.title}
-                  </a>
-                  <span className="text-[var(--ink-soft)]"> · {citationSourceText(citation)}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-      </section>
+      <p dir="auto" className={styles.bubble}>
+        {turn.question}
+      </p>
+      {answer.insufficient_evidence ? <NoSource text={answer.answer} /> : <Answer answer={answer} />}
     </>
+  );
+}
+
+function Answer({ answer }: { answer: AssistantAnswer }) {
+  return (
+    <article aria-label="Answer" className={styles.answer}>
+      <p dir="auto" className={styles.answerText}>
+        {answer.answer}
+      </p>
+
+      {answer.citations.length > 0 ? (
+        <div className={styles.sources}>
+          <span className={styles.sourcesLabel}>Sources</span>
+          <ol className={styles.sourceList}>
+            {answer.citations.map((citation, index) => (
+              <li key={citation.chunk_id}>
+                <a href={citation.url} target="_blank" rel="noopener noreferrer" title={citationSourceText(citation)} className={styles.pill}>
+                  {index + 1} · {citation.title}
+                  <ArrowUpRight size={16} strokeWidth={1.8} aria-hidden="true" />
+                  <span className="sr-only">, {citationSourceText(citation)}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+/** No supporting source: English and Arabic as separate paragraphs, and the AUB website. */
+function NoSource({ text }: { text: string }) {
+  const { english, arabic } = splitBilingual(text);
+  return (
+    <article aria-label="Answer" className={styles.none}>
+      <strong>No supporting source found</strong>
+      {english ? <p dir="auto">{english}</p> : null}
+      {arabic ? (
+        <p dir="rtl" lang="ar" className={styles.arabic}>
+          {arabic}
+        </p>
+      ) : null}
+      <a href={AUB_WEBSITE} target="_blank" rel="noopener noreferrer" className={styles.siteLink}>
+        Open the AUB website
+        <ArrowUpRight size={16} strokeWidth={1.8} aria-hidden="true" />
+      </a>
+    </article>
   );
 }
