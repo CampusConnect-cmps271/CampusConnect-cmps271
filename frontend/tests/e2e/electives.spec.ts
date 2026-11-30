@@ -23,7 +23,14 @@ test("recommendations work without AI configuration and show prerequisite uncert
   await expect(eece).toContainText("petition may be required");
   await expect(page.locator("article").first()).toContainText("Prerequisites: unknown");
   const first = page.locator("article").first();
-  await first.getByRole("button", { name: "Explore review evidence" }).click();
+  const [evidenceResponse] = await Promise.all([
+    page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/api/electives/analysis" && response.request().method() === "POST",
+      { timeout: 20_000 },
+    ),
+    first.getByRole("button", { name: "Explore review evidence" }).click(),
+  ]);
+  expect(evidenceResponse.ok()).toBe(true);
   await expect(first.getByText("3 reviews sampled from 3 published reviews.")).toBeVisible();
   await expect(first.getByText("AI analysis is not configured.", { exact: false })).toBeVisible();
   await first.getByText("Source review excerpts (up to 1,500 characters each)").click();
