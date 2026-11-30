@@ -1,3 +1,4 @@
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
@@ -53,9 +54,9 @@ function safeRegistrationUrl(value: string | null) {
 
 function BackBubble({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} aria-label={label} title={label} className={styles.backBubble}>
+    <BackLink href={href} aria-label={label} title={label} className={styles.backBubble}>
       <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
-    </Link>
+    </BackLink>
   );
 }
 

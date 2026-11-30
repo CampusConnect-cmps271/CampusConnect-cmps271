@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import styles from "../communities-page.module.css";
@@ -11,9 +11,9 @@ export function CommunityFrame({ backHref, backLabel, children }: { backHref: st
   return (
     <div className={styles.root} data-warm-page data-communities-page data-back-bubble>
       <main className={`${styles.page} ${styles.narrow}`}>
-        <Link href={backHref} aria-label={backLabel} title={backLabel} className={styles.backBubble}>
+        <BackLink href={backHref} aria-label={backLabel} title={backLabel} className={styles.backBubble}>
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
-        </Link>
+        </BackLink>
         {children}
       </main>
     </div>

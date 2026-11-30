@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { NavigationTracker } from "@/modules/navigation/components/NavigationTracker";
 import { requireUser } from "@/modules/auth";
 import { AppHeader, BackToTop } from "@/modules/navigation";
 import { fraunces, jakarta, plexArabic } from "./fonts";
@@ -19,6 +20,9 @@ export default async function ProtectedLayout({
 
   return (
     <div className={`${fraunces.variable} ${jakarta.variable} ${plexArabic.variable} flex flex-1 flex-col bg-[#FFF9F6]`}>
+      <Suspense fallback={null}>
+        <NavigationTracker />
+      </Suspense>
       <AppHeader />
       {children}
       <BackToTop />

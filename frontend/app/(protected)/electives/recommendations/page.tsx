@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import { ArrowLeft } from "lucide-react";
 import { getMyPreferences, RecommendationsView } from "@/modules/electives";
 import styles from "@/modules/electives/electives.module.css";
@@ -10,9 +10,9 @@ export default async function RecommendationsPage() {
   return (
     <div className={styles.root} data-warm-page data-wide-page data-back-bubble>
       <main className={`${styles.page} ${styles.wide}`}>
-        <Link href="/home" aria-label="Back to feed" title="Back to feed" className={styles.backBubble}>
+        <BackLink href="/home" aria-label="Back to feed" title="Back to feed" className={styles.backBubble}>
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
-        </Link>
+        </BackLink>
 
         <h1 className={styles.heading}>
           Find your next <span className={styles.accent}>elective</span>

@@ -1,3 +1,4 @@
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
 import Link from "next/link";
@@ -45,12 +46,12 @@ export default async function SavedPage() {
   return (
     <AppShell>
 <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
-      <Link
+      <BackLink
         href="/home"
         className="mb-8 inline-block text-sm text-[var(--maroon)] hover:underline"
       >
         ← Back to home
-      </Link>
+      </BackLink>
 
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">
         Saved posts

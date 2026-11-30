@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import { ArrowLeft } from "lucide-react";
 import { getMyPreferences, PreferenceWizard } from "@/modules/electives";
 import styles from "@/modules/electives/electives.module.css";
@@ -12,9 +12,9 @@ export default async function PreferencesPage() {
   return (
     <div className={styles.root} data-warm-page data-electives-page data-back-bubble>
       <main className={styles.page}>
-        <Link href="/home" aria-label="Back to feed" title="Back to feed" className={styles.backBubble}>
+        <BackLink href="/home" aria-label="Back to feed" title="Back to feed" className={styles.backBubble}>
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
-        </Link>
+        </BackLink>
 
         <div className={styles.intro}>
           <h1 className={styles.heading}>

@@ -1,3 +1,4 @@
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import Link from "next/link";
 import { requireUser } from "@/modules/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -23,12 +24,12 @@ export default async function NewPostPage({ searchParams }: { searchParams: Prom
   return (
     <div className={styles.root} data-warm-page data-narrow-page data-hide-new-post data-back-bubble>
       <main className={styles.page}>
-        <Link href="/home" aria-label="Back to home" title="Back to home" className={styles.backBubble}>
+        <BackLink href="/home" aria-label="Back to home" title="Back to home" className={styles.backBubble}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M19 12H5M11 6l-6 6 6 6" />
           </svg>
-        </Link>
+        </BackLink>
 
         <div className={styles.intro}>
           <h1 className={styles.heading}>Create a post</h1>

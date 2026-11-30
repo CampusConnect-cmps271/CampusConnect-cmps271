@@ -1,6 +1,6 @@
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import { AppShell } from "@/components/AppShell";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireUser } from "@/modules/auth";
 import { createSkillSwapPost, EMPTY_SKILLSWAP_FORM, SkillSwapForm } from "@/modules/skillswap";
 
@@ -15,9 +15,9 @@ export default async function NewSkillSwapPage() {
     <AppShell>
 <main className="flex-1 px-4 py-6 sm:py-10">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <Link href="/skillswap" className="text-sm font-medium text-[var(--maroon)] hover:underline">
+        <BackLink href="/skillswap" className="text-sm font-medium text-[var(--maroon)] hover:underline">
           ← SkillSwap board
-        </Link>
+        </BackLink>
 
         <div>
           <h1 className="text-2xl font-bold text-[var(--ink)]">Offer a skill swap</h1>

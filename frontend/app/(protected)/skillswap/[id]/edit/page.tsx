@@ -1,6 +1,6 @@
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import { AppShell } from "@/components/AppShell";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { getSkillSwapForEdit, SkillSwapForm, updateSkillSwapPost } from "@/modules/skillswap";
@@ -25,9 +25,9 @@ export default async function EditSkillSwapPage({ params }: EditSkillSwapPagePro
     <AppShell>
 <main className="flex-1 px-4 py-6 sm:py-10">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <Link href={`/posts/${swap.postId}`} className="text-sm font-medium text-[var(--maroon)] hover:underline">
+        <BackLink href={`/posts/${swap.postId}`} className="text-sm font-medium text-[var(--maroon)] hover:underline">
           ← Back to post
-        </Link>
+        </BackLink>
 
         <h1 className="text-2xl font-bold text-[var(--ink)]">Edit skill swap</h1>
 

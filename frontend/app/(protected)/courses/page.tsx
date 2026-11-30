@@ -1,5 +1,5 @@
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireUser } from "@/modules/auth";
 import { CourseCatalogue } from "@/modules/courses/CourseCatalogue";
 import { parseCourseFilters, type CourseSearchParams } from "@/modules/courses/search";
@@ -12,12 +12,12 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
   const filters = parseCourseFilters(await searchParams);
   return <div className={styles.root} data-warm-page data-wide-page data-back-bubble>
     <main className={styles.page}>
-      <Link href="/home" aria-label="Campus home" title="Campus home" className={styles.backBubble}>
+      <BackLink href="/home" aria-label="Campus home" title="Campus home" className={styles.backBubble}>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M19 12H5M11 6l-6 6 6 6" />
         </svg>
-      </Link>
+      </BackLink>
       <div className={styles.intro}>
         <h1 className={styles.heading}>Course catalogue</h1>
       </div>

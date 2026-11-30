@@ -1,3 +1,4 @@
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
@@ -79,9 +80,9 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
   return (
     <div className={styles.root} data-warm-page data-communities-page data-back-bubble>
       <main className={styles.page}>
-        <Link href="/home" aria-label="Campus home" title="Campus home" className={styles.backBubble}>
+        <BackLink href="/home" aria-label="Campus home" title="Campus home" className={styles.backBubble}>
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
-        </Link>
+        </BackLink>
 
         <div className={styles.top}>
           <h1 id="communities-heading" className={styles.heading}>

@@ -1,3 +1,4 @@
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -39,9 +40,9 @@ export default async function ConversationPage({ params }: ConversationPageProps
     <AppShell>
     <main className="flex-1 px-5 py-6 sm:px-8 sm:py-8 lg:px-12">
       <div className="flex w-full flex-col gap-4">
-        <Link href="/messages" className="text-sm font-medium text-[var(--maroon)] hover:underline">
+        <BackLink href="/messages" className="text-sm font-medium text-[var(--maroon)] hover:underline">
           ← All messages
-        </Link>
+        </BackLink>
 
         <section
           aria-labelledby="conversation-heading"

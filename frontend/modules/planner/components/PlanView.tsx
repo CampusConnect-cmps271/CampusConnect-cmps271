@@ -1,3 +1,4 @@
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import { ChevronDown, ChevronUp, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { addCourse, deletePlan, moveCourse, removeCourse, updateSectionTimes } from "../actions";
@@ -82,12 +83,12 @@ export function PlanView({
     <div className={`${styles.plan} mx-auto flex w-full max-w-[96rem] flex-col gap-3`}>
       <input type="checkbox" id="plan-delete-toggle" className={styles.toggle} aria-label="Show delete confirmation" />
 
-      <Link href="/planner" aria-label="All plans" title="All plans" className={styles.backBubble}>
+      <BackLink href="/planner" aria-label="All plans" title="All plans" className={styles.backBubble}>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M19 12H5M11 6l-6 6 6 6" />
         </svg>
-      </Link>
+      </BackLink>
 
       <div className={styles.titleRow}>
         <div className={styles.titleBlock}>

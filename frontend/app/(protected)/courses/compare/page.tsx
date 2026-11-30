@@ -1,6 +1,6 @@
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
-import Link from "next/link";
 import { requireUser } from "@/modules/auth";
 import { parseComparisonSelection } from "@/modules/courses/codes";
 import { ComparisonSelection } from "@/modules/courses/ComparisonSelection";
@@ -16,7 +16,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   const filters = parseCourseFilters(params);
   const selection = parseComparisonSelection(params.compare);
   return <AppShell><main className={styles.page}>
-    <Link href={coursesUrl(filters)}>← Back to courses</Link>
+    <BackLink href={coursesUrl(filters)}>← Back to courses</BackLink>
     <header className={styles.header}><p className={styles.eyebrow}>Plan your courses</p>
       <h1>Compare courses</h1><p>See requirements and student ratings side by side.</p></header>
     <ComparisonSelection filters={filters} comparisonPage />

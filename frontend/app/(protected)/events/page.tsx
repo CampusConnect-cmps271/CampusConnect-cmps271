@@ -1,3 +1,4 @@
+import { BackLink } from "@/modules/navigation/components/BackLink";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CalendarDays, Clock, MapPin, Search } from "lucide-react";
 
@@ -209,9 +210,9 @@ export default async function EventsPage({
   return (
     <div className={styles.root} data-warm-page data-event-page data-back-bubble>
       <main className={styles.page}>
-        <Link href="/home" aria-label="Campus home" title="Campus home" className={styles.backBubble}>
+        <BackLink href="/home" aria-label="Campus home" title="Campus home" className={styles.backBubble}>
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
-        </Link>
+        </BackLink>
 
         <h1 className={styles.heading}>Campus Events</h1>
 
