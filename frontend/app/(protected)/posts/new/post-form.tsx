@@ -121,6 +121,7 @@ export default function PostForm({
           <input
             name="title"
             type="text"
+            aria-label="Title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={TITLE_MAX}
@@ -137,6 +138,7 @@ export default function PostForm({
           </span>
           <textarea
             name="body"
+            aria-label="Details"
             value={body}
             onChange={(e) => setBody(e.target.value)}
             maxLength={BODY_MAX}

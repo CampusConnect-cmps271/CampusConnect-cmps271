@@ -21,7 +21,7 @@ const TIMEOUT_ERROR = "The assistant took too long to answer. Your question is s
 const REQUEST_TIMEOUT_MS = 45_000;
 const AUB_WEBSITE = "https://www.aub.edu.lb";
 
-/** The conversation is kept for this browser tab only, and capped. */
+/** The conversation is kept for this browser tab only, capped, and per signed-in student. */
 const STORAGE_KEY = "campus-assistant-conversation";
 const MAX_SAVED_TURNS = 20;
 
@@ -38,7 +38,7 @@ type Turn = { question: string; answer: AssistantAnswer };
 /** Reads the endpoint's reply; anything off-shape is treated as a failure. */
 function readAnswer(body: unknown): AssistantAnswer | null {
   const value = body as Partial<AssistantAnswer> | null;
-  if (!value || typeof value.answer !== "string" || !Array.isArray(value.citations)) return null;
+  if (!value || typeof value.answer !== "string" || value.answer.trim() === "" || !Array.isArray(value.citations)) return null;
   return {
     answer: value.answer,
     insufficient_evidence: value.insufficient_evidence === true,
@@ -49,38 +49,40 @@ function readAnswer(body: unknown): AssistantAnswer | null {
 }
 
 const listeners = new Set<() => void>();
-let memory: string | null = null;
+const memory = new Map<string, string>();
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
 
-function readSaved(): string {
-  if (memory !== null) return memory;
+function readSaved(key: string): string {
+  const cached = memory.get(key);
+  if (cached !== undefined) return cached;
   try {
-    return sessionStorage.getItem(STORAGE_KEY) ?? "[]";
+    return sessionStorage.getItem(key) ?? "[]";
   } catch {
     return "[]";
   }
 }
 
-function saveTurns(turns: Turn[]) {
-  memory = JSON.stringify(turns);
+function saveTurns(key: string, turns: Turn[]) {
+  const saved = JSON.stringify(turns);
+  memory.set(key, saved);
   try {
-    sessionStorage.setItem(STORAGE_KEY, memory);
+    sessionStorage.setItem(key, saved);
   } catch {
     // Storage can be unavailable; the conversation then lasts until the page reloads.
   }
   listeners.forEach((listener) => listener());
 }
 
-/** The saved conversation, re-checked like a server reply since storage can be edited. */
+/** The saved conversation, re-checked like a server reply since storage can be edited. Only the latest 20 turns show. */
 function parseTurns(saved: string): Turn[] {
   try {
     const items: unknown = JSON.parse(saved);
     if (!Array.isArray(items)) return [];
-    return items.flatMap((item: { question?: unknown; answer?: unknown }) => {
+    return items.slice(-MAX_SAVED_TURNS).flatMap((item: { question?: unknown; answer?: unknown }) => {
       const answer = readAnswer(item?.answer);
       return typeof item?.question === "string" && answer ? [{ question: item.question, answer }] : [];
     });
@@ -90,14 +92,15 @@ function parseTurns(saved: string): Turn[] {
 }
 
 /** The assistant: a welcome with suggested questions, then a conversation with sources. */
-export function AssistantPanel() {
+export function AssistantPanel({ userId }: { userId: string }) {
+  const storageKey = `${STORAGE_KEY}:${userId}`;
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The question that failed, so Retry asks it again whatever is in the box now.
   const [failedQuestion, setFailedQuestion] = useState<string | null>(null);
   // Kept in this tab's session storage; the server render sees an empty conversation.
-  const saved = useSyncExternalStore(subscribe, readSaved, () => "[]");
+  const saved = useSyncExternalStore(subscribe, () => readSaved(storageKey), () => "[]");
   const turns = useMemo(() => parseTurns(saved), [saved]);
   const [asked, setAsked] = useState<string | null>(null);
   const sending = useRef(false);
@@ -160,9 +163,9 @@ export function AssistantPanel() {
         setFailedQuestion(value);
         return;
       }
-      saveTurns([...turns, { question: value, answer }].slice(-MAX_SAVED_TURNS));
-      // Only a question typed in the box clears it; a card leaves the box alone.
-      if (value === trimmed) setQuestion("");
+      saveTurns(storageKey, [...turns, { question: value, answer }].slice(-MAX_SAVED_TURNS));
+      // Only the question that was asked clears the box: a card, or a follow-up typed while waiting, stays.
+      setQuestion((current) => (current.trim() === value ? "" : current));
     } catch (caught) {
       setError(caught instanceof DOMException && caught.name === "AbortError" ? TIMEOUT_ERROR : GENERIC_ERROR);
       setFailedQuestion(value);
@@ -187,8 +190,9 @@ export function AssistantPanel() {
   function clearConversation() {
     setError(null);
     setFailedQuestion(null);
-    saveTurns([]);
-    inputRef.current?.focus();
+    saveTurns(storageKey, []);
+    // The composer moves from the dock to the welcome, so focus it once that has rendered.
+    requestAnimationFrame(() => inputRef.current?.focus());
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -235,7 +239,7 @@ export function AssistantPanel() {
       <p>{error}</p>
       {failedQuestion ? (
         <button type="button" onClick={() => void ask(failedQuestion)} disabled={pending} className={`${styles.retry} ${styles.btn}`}>
-          Retry
+          Try again
         </button>
       ) : null}
     </div>
@@ -298,7 +302,7 @@ export function AssistantPanel() {
 
       <div role="log" aria-live="polite" aria-busy={pending} aria-label="Conversation" className={styles.log}>
         {turns.map((turn, index) => (
-          <TurnView key={index} turn={turn} />
+          <TurnView key={index} number={index + 1} turn={turn} />
         ))}
         {pending && asked ? (
           <>
@@ -324,21 +328,21 @@ export function AssistantPanel() {
   );
 }
 
-function TurnView({ turn }: { turn: Turn }) {
+function TurnView({ number, turn }: { number: number; turn: Turn }) {
   const { answer } = turn;
   return (
     <>
       <p dir="auto" className={styles.bubble}>
         {turn.question}
       </p>
-      {answer.insufficient_evidence ? <NoSource text={answer.answer} /> : <Answer answer={answer} />}
+      {answer.insufficient_evidence ? <NoSource number={number} text={answer.answer} /> : <Answer number={number} answer={answer} />}
     </>
   );
 }
 
-function Answer({ answer }: { answer: AssistantAnswer }) {
+function Answer({ number, answer }: { number: number; answer: AssistantAnswer }) {
   return (
-    <article aria-label="Answer" className={styles.answer}>
+    <article aria-label={`Answer ${number}`} className={styles.answer}>
       <p dir="auto" className={styles.answerText}>
         {answer.answer}
       </p>
@@ -352,7 +356,7 @@ function Answer({ answer }: { answer: AssistantAnswer }) {
                 <a href={citation.url} target="_blank" rel="noopener noreferrer" title={citationSourceText(citation)} className={styles.pill}>
                   {index + 1} · {citation.title}
                   <ArrowUpRight size={16} strokeWidth={1.8} aria-hidden="true" />
-                  <span className="sr-only">, {citationSourceText(citation)}</span>
+                  <span className="sr-only">, {citationSourceText(citation)}, opens in a new tab</span>
                 </a>
               </li>
             ))}
@@ -364,10 +368,10 @@ function Answer({ answer }: { answer: AssistantAnswer }) {
 }
 
 /** No supporting source: English and Arabic as separate paragraphs, and the AUB website. */
-function NoSource({ text }: { text: string }) {
+function NoSource({ number, text }: { number: number; text: string }) {
   const { english, arabic } = splitBilingual(text);
   return (
-    <article aria-label="Answer" className={styles.none}>
+    <article aria-label={`Answer ${number}`} className={styles.none}>
       <strong>No supporting source found</strong>
       {english ? <p dir="auto">{english}</p> : null}
       {arabic ? (
@@ -376,7 +380,7 @@ function NoSource({ text }: { text: string }) {
         </p>
       ) : null}
       <a href={AUB_WEBSITE} target="_blank" rel="noopener noreferrer" className={styles.siteLink}>
-        Open the AUB website
+        Open the AUB website<span className="sr-only"> (opens in a new tab)</span>
         <ArrowUpRight size={16} strokeWidth={1.8} aria-hidden="true" />
       </a>
     </article>

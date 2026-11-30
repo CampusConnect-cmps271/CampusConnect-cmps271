@@ -46,9 +46,9 @@ export default async function ConversationPage({ params }: ConversationPageProps
         <span aria-hidden="true" className={styles.avatar} style={{ background: avatarTint(otherStudent.id) }}>
           {avatarInitial(otherStudent.name)}
         </span>
-        <h2 id="conversation-heading" className={styles.threadName} dir="auto">
+        <h1 id="conversation-heading" className={styles.threadName} dir="auto">
           <Link href={`/profile/${otherStudent.id}`}>{otherStudent.name}</Link>
-        </h2>
+        </h1>
       </div>
 
       <ConversationView

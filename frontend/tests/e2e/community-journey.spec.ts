@@ -13,9 +13,9 @@ async function logIn(page: Page) {
 async function createPost(page: Page, title: string, body: string) {
   await page.goto("/posts/new");
   await page.getByLabel("Title").fill(title);
-  await page.getByLabel("Category").selectOption("General");
-  await page.getByLabel("Content").fill(body);
-  await page.getByRole("button", { name: "Create post" }).click();
+  await page.getByRole("group", { name: "Category" }).getByRole("button", { name: "General" }).click();
+  await page.getByLabel("Details").fill(body);
+  await page.getByRole("button", { name: "Publish post" }).click();
   // The first visit to a post page compiles it in dev, which can outlast 5s.
   await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 20_000 });
@@ -52,24 +52,22 @@ test.describe("student journey", { tag: "@critical" }, () => {
     const card = page.getByRole("article").filter({ hasText: title });
     await expect(card).toBeVisible();
     await expect(card).toContainText("General");
-    await expect(card).toContainText("0 upvotes");
+    await expect(card.getByRole("button", { name: /, 0 votes$/ })).toBeVisible();
   });
 
   test("feed filter chips preserve the other selection and reset cleanly", async ({ page }) => {
     await page.goto("/home");
-    await page.getByLabel("Category", { exact: true }).selectOption("General");
-    await page.getByLabel("Sort by", { exact: true }).selectOption("top");
-    await page.getByRole("button", { name: "Apply filters" }).click();
-
-    await expect(page).toHaveURL(/\/home\?category=General&sort=top|\/home\?sort=top&category=General/);
-    await expect(page.getByRole("link", { name: "Remove category filter: General" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Remove sort filter: Most upvoted" })).toBeVisible();
-    await page.getByRole("link", { name: "Remove category filter: General" }).click();
+    const filters = page.getByRole("navigation", { name: "Filter posts" });
+    await page.getByRole("group", { name: "Sort posts" }).getByRole("link", { name: "Top", exact: true }).click();
     await expect(page).toHaveURL(/\/home\?sort=top$/);
-    await expect(page.getByRole("link", { name: "Remove sort filter: Most upvoted" })).toBeVisible();
-    await page.getByRole("link", { name: "Reset all" }).click();
+    await filters.getByRole("link", { name: "General", exact: true }).click();
+    await expect(page).toHaveURL(/\/home\?(category=General&sort=top|sort=top&category=General)/);
+    await expect(filters.getByRole("link", { name: "General", exact: true })).toHaveAttribute("aria-current", "true");
+    // "All" clears the category and keeps the sort.
+    await filters.getByRole("link", { name: "All", exact: true }).click();
+    await expect(page).toHaveURL(/\/home\?sort=top$/);
+    await page.getByRole("group", { name: "Sort posts" }).getByRole("link", { name: "New", exact: true }).click();
     await expect(page).toHaveURL(/\/home$/);
-    await expect(page.getByRole("link", { name: "Reset all" })).toHaveCount(0);
     await page.setViewportSize({ width: 360, height: 780 });
     await page.reload();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -77,18 +75,21 @@ test.describe("student journey", { tag: "@critical" }, () => {
 
   test("a post cannot be created without a title or category", async ({ page }) => {
     await page.goto("/posts/new");
-    await page.getByRole("button", { name: "Create post" }).click();
-    await expect(page.locator("main").getByRole("alert")).toHaveText("Please enter a title.");
+    const publish = page.getByRole("button", { name: "Publish post" });
+    // Publish stays off until the form is complete, and says what is missing.
+    await expect(publish).toBeDisabled();
     await page.getByLabel("Title").fill("No category");
-    await page.getByLabel("Content").fill("Body");
-    await page.getByRole("button", { name: "Create post" }).click();
-    await expect(page.locator("main").getByRole("alert")).toHaveText("Please select a category.");
+    await page.getByLabel("Details").fill("Body");
+    await expect(publish).toBeDisabled();
+    await expect(page.getByRole("status").filter({ hasText: "Still needed: a category" })).toBeAttached();
     await expect(page).toHaveURL(/\/posts\/new$/);
+    await page.getByRole("group", { name: "Category" }).getByRole("button", { name: "General" }).click();
+    await expect(publish).toBeEnabled();
   });
 
   test("a student comments on a post and replies to the comment", async ({ page }) => {
     await page.goto("/home");
-    await page.getByRole("link", { name: title }).click();
+    await page.getByRole("link", { name: title, exact: true }).click();
 
     const comments = page.getByRole("region", { name: /Comments/ });
     await expect(comments).toContainText("No comments yet");

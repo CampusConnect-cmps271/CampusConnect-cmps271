@@ -8,6 +8,7 @@ import { getMyProfile, getProfile } from "@/modules/profiles";
 import { getSkillSwapDetails, meetingMethodLabel } from "@/modules/skillswap";
 import { createClient } from "@/lib/supabase/server";
 import { PostImages, signPostImages } from "@/modules/posts";
+import { PosterFacts, SkillSwapNotice } from "@/modules/skillswap";
 import PostCard from "../PostCard";
 import SwapPostCard from "../SwapPostCard";
 import CommentSection, { loadComments } from "../comment-section";
@@ -160,6 +161,9 @@ export default async function PostPage({
         <main id="main-content" className={styles.page}>
           <BackToHome href="/skillswap" label="Back to SkillSwap board" />
 
+          {/* "Skill swap posted." after the student's own create or edit, then out of the URL. */}
+          <SkillSwapNotice />
+
           <SwapPostCard
             postId={post.id}
             when={postedAt(post.created_at)}
@@ -185,6 +189,7 @@ export default async function PostPage({
               availability: swap.availability,
               details: swap.details,
             }}
+            facts={author ? <PosterFacts profile={author} /> : null}
             message={
               author ? (
                 <MessageButton studentId={author.id} studentName={author.fullName} />
@@ -233,7 +238,7 @@ export default async function PostPage({
           report={!isAuthor ? <ReportDialog targetType="post" targetId={post.id} /> : null}
         />
 
-        <CommentSection postId={post.id} userId={user.id} comments={comments} />
+        <CommentSection postId={post.id} userId={user.id} comments={comments} showCount />
       </main>
     </div>
   );

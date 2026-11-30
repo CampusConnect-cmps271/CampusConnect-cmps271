@@ -37,7 +37,12 @@ export function MessagesShell({ hasConversations, unreadConversations = 0, list,
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
         </BackLink>
 
-        <h1 className={`${styles.title} ${empty ? styles.titleSmall : ""}`}>Messages</h1>
+        {/* On a thread the person is the page heading, so "Messages" is only the section name. */}
+        {onThread ? (
+          <p className={styles.title}>Messages</p>
+        ) : (
+          <h1 className={`${styles.title} ${empty ? styles.titleSmall : ""}`}>Messages</h1>
+        )}
         {!onThread && unreadConversations > 0 ? (
           <p aria-live="polite" className="sr-only">
             {unreadText(unreadConversations)}

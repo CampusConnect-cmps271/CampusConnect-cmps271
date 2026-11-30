@@ -1,5 +1,6 @@
 "use client";
 
+import { SkillSwapText, skillSwapText } from "@/modules/skillswap/client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,6 +37,8 @@ type SwapPostCardProps = {
   swap: { canTeach: string; wantsToLearn: string; meeting: string; availability: string | null; details: string | null };
   /** The message button, for another student's swap. */
   message: ReactNode;
+  /** The poster's public profile in brief (major, class year, interests), when they have any. */
+  facts?: ReactNode;
   /** The report button, for another student's swap. */
   report: ReactNode;
 };
@@ -44,7 +47,7 @@ type SwapPostCardProps = {
  * A SkillSwap post: both skills as tiles, how to meet, and the owner's menu.
  * Other posts use PostCard; this one is only for SkillSwap posts.
  */
-export default function SwapPostCard({ postId, when, editedWhen, author, isOwner, upvotes, upvoted, saved, pinned, swap, message, report }: SwapPostCardProps) {
+export default function SwapPostCard({ postId, when, editedWhen, author, isOwner, upvotes, upvoted, saved, pinned, swap, message, facts, report }: SwapPostCardProps) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -117,6 +120,7 @@ export default function SwapPostCard({ postId, when, editedWhen, author, isOwner
         <div className={styles.whoText}>
           <strong className={styles.name}>{author.href ? <Link href={author.href}>{author.name}</Link> : author.name}</strong>
           <span className={styles.when}>{when}</span>
+          {facts}
         </div>
 
         {isOwner ? (
@@ -177,11 +181,12 @@ export default function SwapPostCard({ postId, when, editedWhen, author, isOwner
         Skill swap: can teach {swap.canTeach}, wants to learn {swap.wantsToLearn}
       </h1>
 
+      <section aria-label="Skill swap" style={{ display: "contents" }}>
       <div className={styles.swapPair}>
         <div className={`${styles.swapSkill} ${styles.swapTeach}`}>
           <h2 className={styles.swapLabel}>Can teach</h2>
           <p dir="auto" className={styles.swapText}>
-            {swap.canTeach}
+            <SkillSwapText parts={skillSwapText(swap.canTeach)} />
           </p>
         </div>
         <span aria-hidden="true" className={styles.swapArrows}>
@@ -190,7 +195,7 @@ export default function SwapPostCard({ postId, when, editedWhen, author, isOwner
         <div className={`${styles.swapSkill} ${styles.swapLearn}`}>
           <h2 className={styles.swapLabel}>Wants to learn</h2>
           <p dir="auto" className={styles.swapText}>
-            {swap.wantsToLearn}
+            <SkillSwapText parts={skillSwapText(swap.wantsToLearn)} />
           </p>
         </div>
       </div>
@@ -208,7 +213,7 @@ export default function SwapPostCard({ postId, when, editedWhen, author, isOwner
               <strong>Availability</strong>
             </dt>
             <dd dir="auto" style={{ margin: 0 }}>
-              {swap.availability}
+              <SkillSwapText parts={skillSwapText(swap.availability)} />
             </dd>
           </div>
         ) : null}
@@ -216,9 +221,10 @@ export default function SwapPostCard({ postId, when, editedWhen, author, isOwner
 
       {swap.details ? (
         <p dir="auto" className={styles.swapMore}>
-          {swap.details}
+          <SkillSwapText parts={skillSwapText(swap.details)} />
         </p>
       ) : null}
+      </section>
       {editedWhen ? <p className={styles.edited}>Last edited {editedWhen}</p> : null}
 
       {!isOwner ? (

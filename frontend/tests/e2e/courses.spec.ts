@@ -36,7 +36,7 @@ test("browse by department, paginate and reset the page when searching", { tag: 
   expect(new URL(page.url()).searchParams.has("page")).toBe(false);
   await expect(page.locator("article")).toContainText("CMPS 240");
   await expect(page.locator("article")).toContainText("3 credits");
-  await page.getByRole("link", { name: "Clear all", exact: true }).click();
+  await page.getByRole("link", { name: "Clear", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("32 courses found");
 });
 
@@ -52,7 +52,7 @@ test("searches by title, shows no matches and safely handles filter punctuation"
     await expect(page.getByRole("status")).toContainText("0 courses found");
     await expect(page.locator("article")).toHaveCount(0);
   }
-  await page.getByRole("link", { name: "Clear filters" }).click();
+  await page.getByRole("link", { name: "Browse all courses" }).click();
   await expect(page.locator("article")).toHaveCount(24);
 });
 

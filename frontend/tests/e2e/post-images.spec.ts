@@ -33,8 +33,8 @@ async function logIn(page: Page, email: string) {
 async function fillPost(page: Page, title: string) {
   await page.goto("/posts/new");
   await page.getByLabel("Title").fill(title);
-  await page.getByLabel("Category").selectOption("General");
-  await page.getByLabel("Content").fill("Notes from today's review session.");
+  await page.getByRole("group", { name: "Category" }).getByRole("button", { name: "General" }).click();
+  await page.getByLabel("Details").fill("Notes from today's review session.");
 }
 
 const imagesInput = (page: Page) => page.getByLabel("Images (optional, up to 10)", { exact: true });
@@ -46,7 +46,7 @@ const png = (name: string, width: number, height: number, rgb: [number, number, 
 
 async function publish(page: Page) {
   // Waits for the uploads: the button says "Uploading images..." until they are done.
-  await page.getByRole("button", { name: "Create post" }).click({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Publish post" }).click({ timeout: 30_000 });
   await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/, { timeout: 20_000 });
 }
 
@@ -120,7 +120,7 @@ test("a removed image is deleted, a file that isn't one is refused, and one imag
   await expect(page.getByRole("alert").filter({ hasText: "can't be used" })).toHaveText("That image can't be used. Choose a JPEG, PNG or WebP photo.");
 
   await imagesInput(page).setInputFiles([png("red.png", 400, 300, [200, 30, 30]), png("blue.png", 400, 300, [30, 30, 200])]);
-  await expect(page.getByRole("button", { name: "Create post" })).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Publish post" })).toBeEnabled({ timeout: 30_000 });
   expect(await storedIn(request, author.folder)).toHaveLength(4);
 
   await page.getByRole("button", { name: "Remove image 1" }).click();

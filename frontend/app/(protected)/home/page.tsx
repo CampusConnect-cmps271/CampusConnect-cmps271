@@ -100,14 +100,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           </h1>
 
           <form action="/search" method="get" role="search" className={styles.search}>
-            <svg {...ICON}>
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
+            <button type="submit" aria-label="Search posts" title="Search posts" className={styles.searchGo}>
+              <svg {...ICON}>
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </button>
             <input
               type="search"
               name="q"
-              aria-label="Search posts"
+              aria-label="Search posts by keyword"
               maxLength={200}
               placeholder="e.g. library hours or المكتبة"
               dir="auto"

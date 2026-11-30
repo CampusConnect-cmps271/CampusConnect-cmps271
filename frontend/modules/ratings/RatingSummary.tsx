@@ -1,10 +1,12 @@
 import { formatRating, MIN_RATING_REVIEWS, RATING_DIMENSIONS, type RatingSummary as Summary } from "./model";
 import styles from "./ratings.module.css";
 
-export function RatingSummary({ courseCode, summary, compact = false }: {
+export function RatingSummary({ courseCode, summary, compact = false, headingLevel }: {
   courseCode: string; summary?: Summary; compact?: boolean;
+  /** The heading under the page's own: h3 by default, h4 when the card is nested a level deeper. */
+  headingLevel?: "h3" | "h4";
 }) {
-  const Heading = compact ? "h4" : "h3";
+  const Heading = headingLevel ?? (compact ? "h4" : "h3");
   return <div className={`${styles.summary} ${compact ? styles.compact : ""}`}
     role="group" aria-label={`Course ratings for ${courseCode}`}>
     <Heading className={styles.heading}>Average ratings</Heading>

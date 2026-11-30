@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // SCRUM-236 against the mocked Supabase (tests/e2e/mock-communities.mjs).
 // Each test uses its own students and its own seeded community, so they can
@@ -22,11 +22,19 @@ async function logIn(page: Page, email: string) {
 async function search(page: Page, text: string) {
   const form = page.getByRole("search", { name: "Communities" });
   // Searching happens in the Find communities half of the page.
-  if (!(await form.isVisible())) await page.getByRole("link", { name: "Find communities", exact: true }).click();
+  if (!(await form.isVisible())) await findTab(page).click();
   await form.getByLabel("Search communities").fill(text);
   await form.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`q=${encodeURIComponent(text).replace(/%20/g, "\\+")}`));
 }
+
+// A post card has two links to its post: the title (with the first lines of the post)
+// and the comments icon, labelled "Comment on <title>, N comments". The title link is
+// the one whose name starts with the title.
+const titled = (scope: Page | Locator, title: string) => scope.getByRole("link", { name: new RegExp(`^${title}`) });
+
+// The My feed / Find communities switch; an empty feed offers a second "Find communities" button.
+const findTab = (page: Page) => page.getByRole("navigation", { name: "Communities view" }).getByRole("link", { name: "Find communities", exact: true });
 
 // Edit details, Unfollow, Leave and Archive are in the community's three-dot menu.
 const options = (page: Page) => page.getByRole("button", { name: "Community options" });
@@ -119,13 +127,13 @@ test("a student creates a course community; another finds it, joins and posts; t
     await member.getByRole("button", { name: "Publish post", exact: true }).click();
     await expect(member).toHaveURL(/\/communities\/cmps-240-study-group\?notice=posted$/, { timeout: 20_000 });
     await expect(member.getByText("Post published to this community.")).toBeVisible();
-    await expect(member.getByRole("link", { name: "Midterm review on Wednesday" })).toBeVisible();
+    await expect(titled(member, "Midterm review on Wednesday")).toBeVisible();
   });
 
   await test.step("the post is in the owner's Following feed, with its community", async () => {
     await owner.goto("/communities");
     await expect(posts(owner).getByRole("link", { name: "Following" })).toHaveAttribute("aria-current", "page");
-    await expect(posts(owner).getByRole("link", { name: "Midterm review on Wednesday" })).toBeVisible();
+    await expect(titled(posts(owner), "Midterm review on Wednesday")).toBeVisible();
     await expect(posts(owner).getByRole("link", { name: "CMPS 240 study group" })).toBeVisible();
   });
 });
@@ -138,7 +146,7 @@ test("unfollowing keeps the membership and empties Following; leaving ends posti
   await expect(page.getByText("You're a member and follow it.")).toBeVisible();
 
   await page.goto("/communities");
-  await expect(posts(page).getByRole("link", { name: "Catan this Friday" })).toBeVisible();
+  await expect(titled(posts(page), "Catan this Friday")).toBeVisible();
 
   await page.goto("/communities/board-games-night");
   await openOptions(page);
@@ -147,7 +155,7 @@ test("unfollowing keeps the membership and empties Following; leaving ends posti
   await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toBeVisible();
 
   await page.goto("/communities");
-  await expect(posts(page).getByRole("link", { name: "Catan this Friday" })).toHaveCount(0);
+  await expect(titled(posts(page), "Catan this Friday")).toHaveCount(0);
   await expect(posts(page)).toContainText("Follow a community to see its newest posts here.");
 
   await page.goto("/communities/board-games-night");
@@ -183,11 +191,11 @@ test("a non-member can read but not post; an archived community refuses joining 
   await posts(page).getByRole("link", { name: "All communities" }).click();
   await expect(page).toHaveURL(/posts=all/);
   await expect(posts(page).getByRole("link", { name: "All communities" })).toHaveAttribute("aria-current", "page");
-  await expect(posts(page).getByRole("link", { name: "Third floor is quiet today" })).toBeVisible();
+  await expect(titled(posts(page), "Third floor is quiet today")).toBeVisible();
   await posts(page).getByRole("link", { name: "Quiet study corners" }).first().click();
 
   await expect(page).toHaveURL(/\/communities\/quiet-study-corners$/);
-  await expect(page.getByRole("link", { name: "Third floor is quiet today" })).toBeVisible();
+  await expect(titled(page, "Third floor is quiet today")).toBeVisible();
   await expect(page.getByRole("button", { name: "Join to post" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toHaveCount(0);
   await page.goto("/communities/quiet-study-corners/new");
@@ -196,7 +204,7 @@ test("a non-member can read but not post; an archived community refuses joining 
 
   await page.goto("/communities/old-robotics-club");
   await expect(page.getByText(/^Archived on .*takes no new members or posts\.$/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Last meetup notes" })).toBeVisible();
+  await expect(titled(page, "Last meetup notes")).toBeVisible();
   for (const name of ["Join", "Follow", "Leave", "Archive"]) {
     await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
   }
@@ -224,7 +232,7 @@ test("communities work at phone width, from the header menu", async ({ page }) =
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await overflow()).toBeLessThanOrEqual(0);
 
-  await page.getByRole("link", { name: "Find communities", exact: true }).click();
+  await findTab(page).click();
   await page.getByRole("search", { name: "Communities" }).getByLabel("Topic").selectOption("housing");
   await search(page, "bliss");
   await found(page).getByRole("link", { name: "Housing near Bliss" }).click();

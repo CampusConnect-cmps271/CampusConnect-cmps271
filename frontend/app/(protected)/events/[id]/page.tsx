@@ -350,7 +350,7 @@ export default async function EventDetailsPage({
         </div>
 
         <div className={styles.cardWrap}>
-          <EventGoingControl eventId={event.id} />
+          <EventGoingControl eventId={event.id} cancelled={cancelled} />
         </div>
 
         <RegistrationSection event={event} />

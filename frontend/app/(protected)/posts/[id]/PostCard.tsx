@@ -123,6 +123,8 @@ export default function PostCard(props: PostCardProps) {
       }
       setShown(draft);
       setMode("read");
+      // The page reads its "Last edited" time and the edit check from the server.
+      router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {

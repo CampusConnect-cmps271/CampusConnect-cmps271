@@ -20,7 +20,7 @@ export default function CommentForm({
   parentId,
   placeholder = "Share an answer or ask a follow-up",
   autoFocus = false,
-  submitLabel = "Post comment",
+  submitLabel = "Comment",
   onDone,
 }: CommentFormProps) {
   const [body, setBody] = useState("");
@@ -67,7 +67,7 @@ export default function CommentForm({
           onChange={(event) => setBody(event.target.value)}
           placeholder={placeholder}
           autoFocus={autoFocus}
-          aria-label={parentId ? "Write a reply" : "Add a comment"}
+          aria-label={parentId ? "Write a reply" : "Write a comment"}
           maxLength={2000}
           rows={2}
           dir="auto"
