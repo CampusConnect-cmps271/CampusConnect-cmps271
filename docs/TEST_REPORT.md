@@ -76,8 +76,9 @@ Each chunk starts its own mock and server. CI runs the suite whole.
 | admin.spec, events.spec | One failure skipped the rest of the file | `serial` mode | Test config | `mode: "default"`: in order on one worker, but each test stands alone after the reset | — |
 | 6 tests at 360px: account-pages › landing page…, events › a student pages through events…, notifications ×3, planner-polish › a course clash… | Header link, bell button or week grid not found | Phones replace those by design (menu, bell link, one day at a time) | Not a bug | Tagged `@desktop`; the phone run skips them, and each journey has its own phone test | 280/280 phone |
 | skillswap › only the author edits or deletes a skill swap… (full run 1) | The deleted swap was still on the board | This story's new post-update handler in `mock-community.mjs` answered SkillSwap deletes too | Test mock bug, mine | It answers only for posts it holds (01117eb) | Passes in both full runs since |
+| login-verification › an unexpected unverified sign-in session is cleared and redirected (CI, 1 of the first 2 runs) | Still "Logging in…" when the 5 s URL wait ended | The dev server compiling a route on its first visit outlasted the default wait; the spec already allowed 20 s for its first `/verify-email` visit, but not here | Timing, in a teammate's test | 20 s for every redirect after a login in that spec, as its first test had | Passes locally; CI below |
 
-No failure was random: each had a cause that reproduced, and none needed a retry.
+Apart from that CI timing case, no failure was random: each had a cause that reproduced, and none needed a retry.
 
 ## Coverage (SCRUM-316)
 
