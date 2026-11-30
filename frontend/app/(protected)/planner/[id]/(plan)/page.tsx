@@ -7,7 +7,6 @@ import {
   checkPlanConflicts,
   commitStatus,
   getCommittedClasses,
-  getMyPlan,
   getPlanSectionState,
   getSectionPicker,
   parsePlannerSearch,
@@ -16,6 +15,7 @@ import {
   SECTION_NOTICES,
   typicalWeek,
 } from "@/modules/planner";
+import { readPlan } from "./read-plan";
 
 export const metadata: Metadata = {
   title: "Semester plan · CampusConnect",
@@ -37,8 +37,9 @@ export default async function PlanPage({ params, searchParams }: PlanPageProps) 
   await requireUser();
   const { id } = await params;
 
-  // Unknown ids and other students' plans (hidden by RLS) are both 404s.
-  const plan = await getMyPlan(id);
+  // Unknown ids and other students' plans (hidden by RLS) are both 404s;
+  // layout.tsx has already checked, and this is the same cached read.
+  const plan = await readPlan(id);
   if (!plan) notFound();
 
   const search = await searchParams;

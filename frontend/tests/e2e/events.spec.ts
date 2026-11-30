@@ -165,17 +165,19 @@ test("on a 360px phone the events list and an event's reminder settings fit", { 
   await fits();
 });
 
-// Known defect (docs/TEST_REPORT.md, "Defects found"): a loading screen above these
-// pages' notFound() makes Next answer 200 once streaming starts, so an unknown
-// event, plan or club shows "not found" with a 200 status. Marked as failing on
-// purpose: when it is fixed this test passes, Playwright reports that, and the
-// mark should go. Messages, posts and SkillSwap already answer a real 404.
-test("unknown event, plan and club links answer a real 404 (known defect: they answer 200)", async ({ page }) => {
-  test.fail();
+// A loading screen above a page's notFound() would make Next answer 200 once
+// streaming starts, so these checks sit above the loading screens (SCRUM-308).
+test("unknown event, plan and club links answer a real 404", async ({ page }) => {
+  const unknown = "00000000-0000-4000-a000-000000000999";
+  const paths = [
+    `/events/${unknown}`,
+    `/events/${unknown}/edit`,
+    `/planner/${unknown}`,
+    "/clubs/no-such-club",
+    `/clubs/no-such-club/announcements/${unknown}`,
+  ];
   await logIn(page, lina.email);
   const statuses = [];
-  for (const path of ["/events/00000000-0000-4000-a000-000000000999", "/planner/00000000-0000-4000-a000-000000000999", "/clubs/no-such-club"]) {
-    statuses.push((await page.goto(path))?.status());
-  }
-  expect(statuses).toEqual([404, 404, 404]);
+  for (const path of paths) statuses.push((await page.goto(path))?.status());
+  expect(statuses).toEqual(paths.map(() => 404));
 });
