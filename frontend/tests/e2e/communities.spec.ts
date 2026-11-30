@@ -28,6 +28,10 @@ async function search(page: Page, text: string) {
   await expect(page).toHaveURL(new RegExp(`q=${encodeURIComponent(text).replace(/%20/g, "\\+")}`));
 }
 
+// Edit details, Unfollow, Leave and Archive are in the community's three-dot menu.
+const options = (page: Page) => page.getByRole("button", { name: "Community options" });
+const openOptions = (page: Page) => options(page).click();
+
 const found = (page: Page) => page.getByRole("list", { name: "Communities found" });
 // The Posts section, which shows Following until All communities is chosen.
 const posts = (page: Page) => page.getByRole("region", { name: "Posts", exact: true });
@@ -55,6 +59,7 @@ test("a student creates a course community; another finds it, joins and posts; t
     await expect(owner.getByRole("heading", { level: 1, name: "CMPS 240 study group" })).toBeVisible();
     await expect(owner.getByRole("link", { name: "CMPS 240 · Operating Systems" })).toHaveAttribute("href", "/courses/CMPS-240");
     await expect(owner.getByText("You own this community and follow it.")).toBeVisible();
+    await openOptions(owner);
     await expect(owner.getByRole("link", { name: "Edit details" })).toBeVisible();
     await expect(owner.getByRole("button", { name: "Archive" })).toBeVisible();
     // The owner cannot leave; they archive instead.
@@ -134,6 +139,7 @@ test("unfollowing keeps the membership and empties Following; leaving ends posti
   await expect(posts(page).getByRole("link", { name: "Catan this Friday" })).toBeVisible();
 
   await page.goto("/communities/board-games-night");
+  await openOptions(page);
   await page.getByRole("button", { name: "Unfollow" }).click();
   await expect(page.getByText("You're a member, not following.")).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toBeVisible();
@@ -143,10 +149,12 @@ test("unfollowing keeps the membership and empties Following; leaving ends posti
   await expect(posts(page)).toContainText("Follow a community to see its newest posts here.");
 
   await page.goto("/communities/board-games-night");
+  await openOptions(page);
   await page.getByRole("button", { name: "Leave" }).click();
   await expect(page.getByText(/Leave Board games night\?/)).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("button", { name: "Leave" })).toBeFocused();
+  await expect(options(page)).toBeFocused();
+  await openOptions(page);
   await page.getByRole("button", { name: "Leave" }).click();
   await page.getByRole("button", { name: "Yes, leave" }).click();
 
@@ -248,6 +256,8 @@ test("a keyboard-only student creates a course community and joins and leaves an
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/communities\/math-201-problem-sessions\?notice=created$/, { timeout: 20_000 });
 
+  await options(page).focus();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Unfollow" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("You own this community, not following.")).toBeVisible();
@@ -259,6 +269,8 @@ test("a keyboard-only student creates a course community and joins and leaves an
   await page.getByRole("button", { name: "Join", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("You're a member and follow it.")).toBeVisible();
+  await options(page).focus();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Leave" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Yes, leave" })).toBeFocused();

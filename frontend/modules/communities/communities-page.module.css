@@ -126,3 +126,14 @@
 .startPlus { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #F9E0E8; color: #7A1E36; }
 .cantFind { margin: 4px 0 0; text-align: center; font-size: 14px; color: #5E4A53; }
 .cantFind a { color: #7A1E36; font-weight: 700; text-decoration: underline; }
+
+/* The community's three-dot menu, at the top right of its header card. */
+.headCard { position: relative; }
+.menuSlot { position: absolute; top: 12px; right: 14px; }
+.moreButton { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F6E9EA; color: #2B1720; font-size: 18px; font-weight: 700; }
+.menu { position: absolute; right: 0; top: 52px; z-index: 5; width: 200px; padding: 8px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 18px 44px -12px rgba(74,20,38,.35); display: flex; flex-direction: column; }
+.menu form { display: block; }
+.menuItem { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; text-align: left; font-family: inherit; font-size: 14px; font-weight: 600; color: #2B1720; display: flex; align-items: center; text-decoration: none; cursor: pointer; }
+.menuDanger { color: #B42318; }
+.confirm { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-radius: 18px; background: #FDECEA; }
+.confirmText { margin: 0; font-size: 14px; font-weight: 600; }

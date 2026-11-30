@@ -100,5 +100,6 @@ export { MembershipControls } from "./components/MembershipControls";
 export { PostedIn } from "./components/PostedIn";
 export { FeedPost } from "./components/FeedPost";
 export { CommunityFrame } from "./components/CommunityFrame";
+export { CommunityControls } from "./components/CommunityControls";
 export { FindForm } from "./components/FindForm";
 export { formatDate, plural } from "./components/styles";

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 import { requireUser } from "@/modules/auth";
 import {
-  ArchiveControl,
+  CommunityControls,
   CommunityFrame,
   FeedPost,
   formatDate,
@@ -14,7 +14,6 @@ import {
   JoinToPostButton,
   listCommunityPosts,
   MAX_PAGES,
-  MembershipControls,
   parsePages,
   plural,
   TopicBadge,
@@ -96,20 +95,14 @@ export default async function CommunityPage({ params, searchParams }: CommunityP
           </p>
         ) : (
           <div className={styles.divider}>
-            <MembershipControls communityId={community.id} slug={community.slug} name={community.name} membership={membership} />
-            {isOwner || staff ? (
-              <div className={styles.actionsRow}>
-                {isOwner ? (
-                  <Link
-                    href={`/communities/${community.slug}/edit`}
-                    className="inline-flex min-h-[38px] items-center rounded-full bg-[#F6E9EA] px-4 text-sm font-bold text-[#2B1720] transition-transform duration-[180ms] hover:-translate-y-0.5 focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A]"
-                  >
-                    Edit details
-                  </Link>
-                ) : null}
-                <ArchiveControl communityId={community.id} slug={community.slug} name={community.name} />
-              </div>
-            ) : null}
+            <CommunityControls
+              communityId={community.id}
+              slug={community.slug}
+              name={community.name}
+              membership={membership}
+              canEdit={isOwner}
+              canArchive={isOwner || staff}
+            />
           </div>
         )}
       </header>
