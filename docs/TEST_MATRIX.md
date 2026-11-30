@@ -98,6 +98,13 @@ Where the tests are:
 - Time zones: the post page writes "Last edited" in Beirut time explicitly. No zone-specific browser test.
 - Mobile: community-journey › the post page stays inside a phone viewport `@critical`; the 360px `@critical` run.
 
+**Post images** (not critical; one optional image per post, migration 20261130140000)
+- E2E: post-images › a student posts a photo, and it shows shrunk and without its hidden details on the post and in the feed `@critical` (shrunk to 1600 px, saved as JPEG, the photo's text chunk gone; another student sees it).
+- Failure: post-images › a post can go without its image, and a file that isn't one is refused (nothing is uploaded).
+- DB: post-images › the private bucket's type and size limits; uploads only into the student's own folder and not while suspended; a post attaches only its author's image, once; deleted, removed and suspended students' posts hide their image; students delete only their own images; the feed carries the image path.
+- Unit: modules/posts/images.test.ts (type from the bytes, 2 MB limit, nothing uploaded for a refused post, the upload removed when the post fails, signed links only for visible images); feed.test.ts.
+- Accessibility: tests/a11y/post-images › the form with an image picked, the post and the feed's thumbnail, at three widths in Chromium and Firefox.
+
 **Saved posts** (not critical)
 - E2E: community-journey › a student saves a post, finds it on the Saved page and unsaves it `@critical`; › the Saved page lets a student remove a post and points an empty list back to the feed `@critical`.
 - DB: saved-posts › blocks anonymous users; › does not let another student remove someone's save.
