@@ -5,7 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/modules/auth";
 import { MessageButton } from "@/modules/messaging";
 import { getDisplayNames } from "@/modules/profiles";
-import { getFeedPosts, POSTS_PER_PAGE, PostSearchForm } from "@/modules/posts";
+import { getFeedPosts, POSTS_PER_PAGE, PostSearchForm, signPostImages } from "@/modules/posts";
 
 export const metadata: Metadata = { title: "Home · CampusConnect" };
 
@@ -27,8 +27,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   // getFeedPosts reads the categories with the posts (one batched read) and
   // returns only a category that exists, so an unknown ?category= is ignored.
   const { posts, hasMore, categories: validCategories, selectedCategory } = await getFeedPosts(page, sort, category || undefined);
-  // SCRUM-305: who wrote each post, for its Message button.
-  const authorNames = await getDisplayNames(posts.map((post) => post.author_id));
+  // SCRUM-305: who wrote each post, for its Message button; and links to the
+  // posts' first thumbnails, fetched alongside.
+  const [authorNames, coverLinks] = await Promise.all([
+    getDisplayNames(posts.map((post) => post.author_id)),
+    signPostImages(posts.map((post) => post.cover_path)),
+  ]);
 
   function feedUrl(nextPage: number, nextSort = sort, nextCategory = selectedCategory) {
     const query = new URLSearchParams();
@@ -144,10 +148,13 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   <h3 className="min-w-0 text-lg font-bold leading-snug text-[var(--ink)]">
                     <Link href={`/posts/${post.id}`} dir="auto" className="block break-words [overflow-wrap:anywhere] hover:text-[var(--maroon)] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]">{post.title}</Link>
                   </h3>
-                  {post.image_url ? (
+                  {post.cover_path && coverLinks.has(post.cover_path) ? (
                     // The title above is the link for keyboards and screen readers; the picture is a shortcut for pointers.
                     <Link href={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true" className="relative mt-3 block aspect-video w-full overflow-hidden rounded-lg bg-black/5">
-                      <Image src={post.image_url} alt="" fill unoptimized sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 50vw, 100vw" className="object-cover" />
+                      <Image src={coverLinks.get(post.cover_path)!} alt="" fill unoptimized sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 50vw, 100vw" className="object-cover" />
+                      {post.image_count > 1 && (
+                        <span className="absolute bottom-2 right-2 rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold text-white">+{post.image_count - 1}</span>
+                      )}
                     </Link>
                   ) : null}
                   <p dir="auto" className="mt-3 line-clamp-4 min-w-0 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--ink-soft)] [overflow-wrap:anywhere]">{post.body}</p>

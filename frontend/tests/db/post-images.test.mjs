@@ -3,9 +3,11 @@ import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 
-// Post images: one image per post in the private "post-images" bucket. Loads
-// the migrations it builds on in the order they run on Supabase, over a stand-in
-// for Supabase Storage's two tables and its foldername() helper.
+// Post images: up to 10 images per post, each with a thumbnail, in the private
+// "post-images" bucket (20261130140000, then 20261130160000). Loads the
+// migrations it builds on in the order they run on Supabase, over a stand-in
+// for Supabase Storage's two tables and its foldername() helper. A post with
+// an image from the first version is made between the two, to check it moves.
 const migrationFiles = [
   "20261005010000_roles_and_permissions.sql",
   "20261010130000_create_posts.sql",
@@ -24,12 +26,11 @@ const migrationFiles = [
   "20261129193000_suspended_students_hidden.sql",
   "20261130140000_post_images.sql",
 ];
+const galleries = "20261130160000_post_image_galleries.sql";
 
-const migrations = await Promise.all(
-  migrationFiles.map((file) =>
-    readFile(new URL(`../../../supabase/migrations/${file}`, import.meta.url), "utf8"),
-  ),
-);
+const read = (file) => readFile(new URL(`../../../supabase/migrations/${file}`, import.meta.url), "utf8");
+const migrations = await Promise.all(migrationFiles.map(read));
+const galleriesMigration = await read(galleries);
 
 const ali = "00000000-0000-4000-8000-0000000000c1";
 const bea = "00000000-0000-4000-8000-0000000000c2";
@@ -37,9 +38,11 @@ const moderator = "00000000-0000-4000-8000-0000000000c3";
 const admin = "00000000-0000-4000-8000-0000000000c4";
 
 let fileCount = 0;
-/** A fresh object name in a student's folder, as the app makes them. */
-const imageIn = (folder, extension = "jpg") =>
-  `${folder}/00000000-0000-4000-a000-${String(++fileCount).padStart(12, "0")}.${extension}`;
+/** A fresh image name and its thumbnail's, in a student's folder, as the server makes them. */
+function imageIn(folder, extension = "jpg") {
+  const id = `00000000-0000-4000-a000-${String(++fileCount).padStart(12, "0")}`;
+  return { path: `${folder}/${id}.${extension}`, thumb: `${folder}/${id}.thumb.${extension}` };
+}
 
 // Supabase grants anon and authenticated every privilege on new tables and
 // functions by default, and on storage.objects; reproduce that so the tests
@@ -94,6 +97,8 @@ const isCode = (code) => (error) => error.code === code;
 
 describe("post images", () => {
   let database;
+  let legacyPost;
+  let legacyImage;
 
   async function as(userId, callback) {
     await database.exec(
@@ -108,17 +113,31 @@ describe("post images", () => {
     }
   }
 
-  const upload = (userId, name) =>
-    as(userId, () => database.query("insert into storage.objects (bucket_id, name) values ('post-images', $1)", [name]));
+  /** Stores files as the server does, with the secret key (no RLS). */
+  async function store(...names) {
+    for (const name of names) {
+      await database.query("insert into storage.objects (bucket_id, name, owner) values ('post-images', $1, $2)", [
+        name,
+        name.split("/")[0],
+      ]);
+    }
+  }
 
-  const post = (userId, imagePath, imageAlt = null) =>
+  const createPost = (userId, paths, thumbs) =>
     as(userId, async () =>
       (await database.query(
-        `insert into public.posts (author_id, title, body, category, image_path, image_alt)
-         values ($1, 'Lost umbrella', 'Found near Jafet', 'General', $2, $3) returning id`,
-        [userId, imagePath, imageAlt],
+        "select public.create_post_with_images('Lost umbrella', 'Found near Jafet', 'General', $1, $2) as id",
+        [paths, thumbs],
       )).rows[0].id,
     );
+
+  /** Uploads `count` images for a student and posts them: [post id, images]. */
+  async function postWithImages(userId, count = 1) {
+    const images = Array.from({ length: count }, () => imageIn(userId));
+    await store(...images.flatMap((image) => [image.path, image.thumb]));
+    const id = await createPost(userId, images.map((image) => image.path), images.map((image) => image.thumb));
+    return [id, images];
+  }
 
   /** Which of these object names a student (or, with null, a visitor) can read. */
   const readable = (userId, names) =>
@@ -128,12 +147,7 @@ describe("post images", () => {
       ),
     );
 
-  /** An image a student uploaded and attached to a new post: [object name, post id]. */
-  async function postWithImage(userId) {
-    const name = imageIn(userId);
-    await upload(userId, name);
-    return [name, await post(userId, name, "A blue umbrella")];
-  }
+  const postCount = async () => Number((await database.query("select count(*) from public.posts")).rows[0].count);
 
   before(async () => {
     database = new PGlite();
@@ -143,6 +157,14 @@ describe("post images", () => {
       update public.user_roles set role = 'moderator' where user_id = '${moderator}';
       update public.user_roles set role = 'administrator' where user_id = '${admin}';
     `);
+    // A post with an image from the first version, before galleries.
+    legacyImage = imageIn(ali).path;
+    await store(legacyImage);
+    legacyPost = (await database.query(
+      "insert into public.posts (author_id, title, body, category, image_path) values ($1, 'Old', 'One image', 'General', $2) returning id",
+      [ali, legacyImage],
+    )).rows[0].id;
+    await database.exec(galleriesMigration);
   });
 
   beforeEach(async () => {
@@ -158,90 +180,134 @@ describe("post images", () => {
     assert.deepEqual(rows, [{ public: false, file_size_limit: 2097152, allowed_mime_types: ["image/jpeg", "image/png", "image/webp"] }]);
   });
 
-  it("lets a student upload only into their own folder, and not while suspended", async () => {
-    await upload(ali, imageIn(ali));
-    await assert.rejects(upload(ali, imageIn(bea)), isCode("42501"));
-    await assert.rejects(upload(null, imageIn(ali)), isCode("42501"));
+  it("lets students write to the bucket only through the server, which checks and limits uploads", async () => {
     await assert.rejects(
-      as(ali, () => database.query("insert into storage.objects (bucket_id, name) values ('other-bucket', $1)", [imageIn(ali)])),
-      (error) => ["42501", "23503"].includes(error.code),
+      as(ali, () => database.query("insert into storage.objects (bucket_id, name) values ('post-images', $1)", [imageIn(ali).path])),
+      isCode("42501"),
     );
+    await assert.rejects(
+      as(null, () => database.query("insert into storage.objects (bucket_id, name) values ('post-images', $1)", [imageIn(ali).path])),
+      isCode("42501"),
+    );
+  });
+
+  it("posts 1 to 10 images in order, with their thumbnails, as one request", async () => {
+    const [postId, images] = await postWithImages(ali, 3);
+    const { rows } = await database.query("select position, path, thumb_path from public.post_images where post_id = $1 order by position", [postId]);
+    assert.deepEqual(rows, images.map((image, position) => ({ position, path: image.path, thumb_path: image.thumb })));
+
+    const [, ten] = await postWithImages(ali, 10);
+    assert.equal(ten.length, 10);
+
+    const eleven = Array.from({ length: 11 }, () => imageIn(ali));
+    await assert.rejects(createPost(ali, eleven.map((i) => i.path), eleven.map((i) => i.thumb)), isCode("22023"));
+    await assert.rejects(createPost(ali, [], []), isCode("22023"));
+    const one = imageIn(ali);
+    await assert.rejects(createPost(ali, [one.path], []), isCode("22023"));
+  });
+
+  it("takes only the author's own uploads, each once, and keeps nothing when one is refused", async () => {
+    const before = await postCount();
+    const beas = imageIn(bea);
+    const own = imageIn(ali);
+    await assert.rejects(createPost(ali, [own.path, beas.path], [own.thumb, beas.thumb]), isCode("42501"));
+    await assert.rejects(createPost(ali, [own.path], [beas.thumb]), isCode("42501"));
+    await assert.rejects(createPost(ali, [`${ali}/../${bea}/x.jpg`], [own.thumb]), isCode("23514"));
+    await assert.rejects(createPost(ali, [imageIn(ali, "gif").path], [own.thumb]), isCode("23514"));
+    await assert.rejects(createPost(ali, [own.path, own.path], [own.thumb, own.thumb]), isCode("23505"));
+    assert.equal(await postCount(), before);
 
     await database.exec(`insert into public.user_suspensions (user_id, reason, suspended_by) values ('${ali}', 'Spam', '${admin}');`);
-    await assert.rejects(upload(ali, imageIn(ali)), isCode("42501"));
+    await assert.rejects(createPost(ali, [own.path], [own.thumb]), isCode("42501"));
+    assert.equal(await postCount(), before);
   });
 
-  it("attaches only an image from the author's own folder, once, with a short description", async () => {
-    const own = imageIn(ali, "png");
-    await upload(ali, own);
-    await post(ali, own, "A map of the Green Oval");
-
-    const beas = imageIn(bea);
-    await upload(bea, beas);
-    await assert.rejects(post(ali, beas), isCode("23514"));
-    await assert.rejects(post(ali, `${ali}/../${bea}/x.jpg`), isCode("23514"));
-    await assert.rejects(post(ali, imageIn(ali, "gif")), isCode("23514"));
-    await assert.rejects(post(ali, own), isCode("23505"));
-    await assert.rejects(post(ali, null, "No image to describe"), isCode("23514"));
-    await assert.rejects(post(ali, imageIn(ali), "x".repeat(201)), isCode("23514"));
-    await assert.rejects(post(ali, imageIn(ali), "   "), isCode("23514"));
-
-    // Nor can an author edit their post to point at someone else's image.
-    const [, postId] = await postWithImage(ali);
+  it("lets nobody add images to someone else's post, or change or remove a post's images", async () => {
+    const [beasPost] = await postWithImages(bea);
+    const mine = imageIn(ali);
     await assert.rejects(
-      as(ali, () => database.query("update public.posts set image_path = $1 where id = $2", [beas, postId])),
-      isCode("23514"),
+      as(ali, () =>
+        database.query("insert into public.post_images (post_id, position, path, thumb_path) values ($1, 5, $2, $3)", [
+          beasPost,
+          mine.path,
+          mine.thumb,
+        ]),
+      ),
+      isCode("42501"),
     );
+    await assert.rejects(as(bea, () => database.query("update public.post_images set position = 9 where post_id = $1", [beasPost])), isCode("42501"));
+    await assert.rejects(as(bea, () => database.query("delete from public.post_images where post_id = $1", [beasPost])), isCode("42501"));
+    await assert.rejects(as(null, () => database.query("select * from public.post_images")), isCode("42501"));
   });
 
-  it("shows an image to every student who can see its post, and to no signed-out visitor", async () => {
-    const [name] = await postWithImage(ali);
-    assert.deepEqual(await readable(bea, [name]), [name]);
-    assert.deepEqual(await readable(ali, [name]), [name]);
-    assert.deepEqual(await readable(null, [name]), []);
+  it("shows a post's images and thumbnails to every student who can see it, and to no signed-out visitor", async () => {
+    const [postId, [image]] = await postWithImages(ali);
+    assert.deepEqual(await readable(bea, [image.path, image.thumb]), [image.path, image.thumb].sort());
+    assert.equal((await as(bea, () => database.query("select path from public.post_images where post_id = $1", [postId]))).rows.length, 1);
+    assert.deepEqual(await readable(null, [image.path, image.thumb]), []);
   });
 
   it("keeps an upload that is on no post to its own student", async () => {
-    const name = imageIn(ali);
-    await upload(ali, name);
-    assert.deepEqual(await readable(ali, [name]), [name]);
-    assert.deepEqual(await readable(bea, [name]), []);
+    const image = imageIn(ali);
+    await store(image.path);
+    assert.deepEqual(await readable(ali, [image.path]), [image.path]);
+    assert.deepEqual(await readable(bea, [image.path]), []);
   });
 
-  it("hides the image of a deleted or removed post, and of a suspended student's posts", async () => {
-    const [deleted, deletedPost] = await postWithImage(ali);
-    const [removed, removedPost] = await postWithImage(ali);
-    const [shown] = await postWithImage(ali);
+  it("hides the images of a deleted or removed post, and of a suspended student's posts", async () => {
+    const [deletedPost, [deleted]] = await postWithImages(ali);
+    const [removedPost, [removed]] = await postWithImages(ali);
+    const [, [shown]] = await postWithImages(ali);
     await database.query("alter table public.posts disable trigger user");
     await database.query("update public.posts set status = 'deleted' where id = $1", [deletedPost]);
     await database.query("update public.posts set status = 'removed' where id = $1", [removedPost]);
     await database.query("alter table public.posts enable trigger user");
 
-    assert.deepEqual(await readable(bea, [deleted, removed, shown]), [shown]);
-    // Moderators still see a removed post's image, to review it.
-    assert.deepEqual(await readable(moderator, [removed]), [removed]);
+    const names = [deleted.path, deleted.thumb, removed.path, removed.thumb, shown.path, shown.thumb];
+    assert.deepEqual(await readable(bea, names), [shown.path, shown.thumb].sort());
+    // Moderators still see a removed post's images, to review them.
+    assert.deepEqual(await readable(moderator, [removed.path]), [removed.path]);
 
     await database.exec(`insert into public.user_suspensions (user_id, reason, suspended_by) values ('${ali}', 'Spam', '${admin}');`);
-    assert.deepEqual(await readable(bea, [shown]), []);
-    assert.deepEqual(await readable(moderator, [shown]), [shown]);
+    assert.deepEqual(await readable(bea, [shown.path]), []);
+    assert.deepEqual(await readable(moderator, [shown.path]), [shown.path]);
   });
 
   it("lets students delete only their own images", async () => {
-    const [name] = await postWithImage(ali);
+    const [, [image]] = await postWithImages(ali);
     const remove = (userId) =>
-      as(userId, async () => (await database.query("delete from storage.objects where name = $1 returning name", [name])).rows);
+      as(userId, async () => (await database.query("delete from storage.objects where name = $1 returning name", [image.path])).rows);
     assert.deepEqual(await remove(bea), []);
     assert.deepEqual(await remove(null), []);
-    assert.deepEqual(await remove(ali), [{ name }]);
+    assert.deepEqual(await remove(ali), [{ name: image.path }]);
   });
 
-  it("gives the campus feed each post's image path", async () => {
-    const [name, postId] = await postWithImage(ali);
-    const plain = await post(ali, null);
+  it("gives the campus feed each post's first thumbnail and how many images it has", async () => {
+    const [postId, images] = await postWithImages(ali, 4);
+    const plain = (await database.query(
+      "insert into public.posts (author_id, title, body, category) values ($1, 'Plain', 'No images', 'General') returning id",
+      [ali],
+    )).rows[0].id;
     const { rows } = await as(bea, () => database.query("select public.get_campus_feed_page() as feed"));
-    const byId = Object.fromEntries(rows[0].feed.posts.map((row) => [row.id, row.image_path]));
-    assert.equal(byId[postId], name);
-    assert.equal(byId[plain], null);
+    const byId = Object.fromEntries(rows[0].feed.posts.map((row) => [row.id, [row.cover_path, row.image_count]]));
+    assert.deepEqual(byId[postId], [images[0].thumb, 4]);
+    assert.deepEqual(byId[plain], [null, 0]);
     await assert.rejects(as(null, () => database.query("select public.get_campus_feed_page()")), isCode("42501"));
+  });
+
+  it("moves an image posted before galleries over, and it keeps showing", async () => {
+    const { rows } = await database.query("select position, path, thumb_path from public.post_images where post_id = $1", [legacyPost]);
+    assert.deepEqual(rows, [{ position: 0, path: legacyImage, thumb_path: legacyImage }]);
+    assert.deepEqual(await readable(bea, [legacyImage]), [legacyImage]);
+  });
+
+  it("gives signed-out visitors no access to post_images, and students only select and insert", async () => {
+    const privileges = async (role) =>
+      (await database.query(
+        "select privilege_type from information_schema.role_table_grants where table_schema = 'public' and table_name = 'post_images' and grantee = $1 order by privilege_type",
+        [role],
+      )).rows.map((row) => row.privilege_type);
+    assert.deepEqual(await privileges("anon"), []);
+    assert.deepEqual(await privileges("authenticated"), ["INSERT", "SELECT"]);
   });
 });

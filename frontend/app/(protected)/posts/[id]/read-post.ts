@@ -11,8 +11,10 @@ export const readPost = cache(async (id: string) => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("posts")
-    .select("id, author_id, title, body, category, status, created_at, edited_at, image_path, image_alt")
+    // Its images come in the same request, in order (RLS limits them like the post).
+    .select("id, author_id, title, body, category, status, created_at, edited_at, post_images(position, path, thumb_path)")
     .eq("id", id)
+    .order("position", { referencedTable: "post_images" })
     .maybeSingle();
   return { post: data, error };
 });
