@@ -150,10 +150,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   </h3>
                   {post.cover_path && coverLinks.has(post.cover_path) ? (
                     // The title above is the link for keyboards and screen readers; the picture is a shortcut for pointers.
-                    <Link href={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true" className="relative mt-3 block aspect-video w-full overflow-hidden rounded-lg bg-black/5">
+                    <Link href={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true" className="relative mt-3 block aspect-video w-full overflow-hidden rounded-2xl bg-[var(--maroon-50)]">
                       <Image src={coverLinks.get(post.cover_path)!} alt="" fill unoptimized sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 50vw, 100vw" className="object-cover" />
                       {post.image_count > 1 && (
-                        <span className="absolute bottom-2 right-2 rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold text-white">+{post.image_count - 1}</span>
+                        <span className="absolute bottom-2 right-2 rounded-full bg-[#2B1720]/85 px-3 py-1 text-xs font-bold text-white">+{post.image_count - 1}</span>
                       )}
                     </Link>
                   ) : null}

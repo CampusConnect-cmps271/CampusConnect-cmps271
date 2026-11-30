@@ -109,8 +109,9 @@ export function PostImagesPicker({ onChange }: { onChange: (picked: PickedImages
 
   return (
     <div>
-      <label htmlFor="images" className="mb-2 block font-medium">
-        Images <span className="font-normal text-[var(--ink-soft)]">(optional, up to {POST_IMAGES_MAX})</span>
+      {/* Styled after the create-a-post design (ameera/post-page-redesign): bold labels, pill buttons, 16px corners. */}
+      <label htmlFor="images" className="mb-2 block font-bold">
+        Images <span className="text-[13px] font-medium text-[var(--ink-soft)]">(optional, up to {POST_IMAGES_MAX})</span>
       </label>
 
       <input
@@ -122,18 +123,18 @@ export function PostImagesPicker({ onChange }: { onChange: (picked: PickedImages
         multiple
         onChange={pick}
         disabled={items.length >= POST_IMAGES_MAX}
-        className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-[var(--maroon-100)] file:px-4 file:py-2 file:font-medium file:text-[var(--maroon)]"
+        className="block w-full rounded-full text-sm text-[var(--ink-soft)] file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border-0 file:bg-[var(--maroon-100)] file:px-[18px] file:text-sm file:font-bold file:text-[var(--maroon)] disabled:file:cursor-default disabled:file:opacity-60 focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A]"
       />
 
       {items.length > 0 && (
         <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
           {items.map((item, index) => (
             <li key={item.key} className="min-w-0">
-              <div className="relative aspect-square overflow-hidden rounded-lg border border-[var(--border)] bg-black/5">
+              <div className="relative aspect-square overflow-hidden rounded-2xl bg-[var(--maroon-50)]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a local preview (blob: link), nothing to optimize */}
                 <img src={item.preview} alt={`Image ${index + 1}`} className="h-full w-full object-cover" />
                 {item.status !== "ready" && (
-                  <span className="absolute inset-x-0 bottom-0 bg-black/70 px-1 py-0.5 text-center text-xs text-white">
+                  <span className="absolute inset-x-0 bottom-0 bg-[#2B1720]/80 px-1 py-1 text-center text-xs font-bold text-white">
                     {item.status === "uploading" ? "Uploading..." : "Upload failed"}
                   </span>
                 )}
@@ -142,7 +143,7 @@ export function PostImagesPicker({ onChange }: { onChange: (picked: PickedImages
                 type="button"
                 onClick={() => remove(item)}
                 aria-label={`Remove image ${index + 1}`}
-                className="mt-1 min-h-11 w-full rounded-lg border border-[var(--border)] px-2 text-sm font-medium"
+                className="mt-2 min-h-11 w-full rounded-full bg-[var(--maroon-100)] px-2 text-sm font-bold text-[var(--ink)] focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A]"
               >
                 Remove
               </button>
@@ -151,7 +152,7 @@ export function PostImagesPicker({ onChange }: { onChange: (picked: PickedImages
         </ul>
       )}
 
-      <p role="status" className="mt-1 text-sm text-[var(--ink-soft)]">
+      <p role="status" className="mt-2 text-[13px] text-[var(--ink-soft)]">
         {uploading ? "Uploading images..." : ""}
       </p>
       {error && (
