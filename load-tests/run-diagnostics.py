@@ -3,7 +3,7 @@
 import argparse,csv,datetime,json,math,os,pathlib,re,signal,subprocess,time,urllib.request,urllib.error
 
 p=argparse.ArgumentParser()
-p.add_argument('--users',type=int,choices=[5,25,200],default=25)
+p.add_argument('--users',type=int,choices=[5,25,200,250],default=25)
 p.add_argument('--hold-seconds',type=int,choices=[300,600],default=300)
 p.add_argument('--sessions',type=pathlib.Path,required=True)
 p.add_argument('--jmeter',type=pathlib.Path,required=True)
@@ -14,15 +14,15 @@ a=p.parse_args()
 
 url='https://campus-connect-cmps271.vercel.app'
 sessions=json.loads(a.sessions.read_text())[:a.users]
-ramp={5:5,25:30,200:180}[a.users]
+ramp={5:5,25:30,200:180,250:225}[a.users]
 hold=a.hold_seconds
 identity_count=len({session['userId'] for session in sessions})
 if len(sessions)!=a.users or identity_count!=min(a.users,50):
  raise SystemExit('Unexpected synthetic identity count')
 if len({session['cookie'] for session in sessions})!=a.users:
  raise SystemExit('Each client needs its own session cookie')
-if a.users==200 and len({session.get('sessionId') for session in sessions if session.get('sessionId')})!=a.users:
- raise SystemExit('The 200-client stage needs 200 verified session IDs')
+if a.users>=200 and len({session.get('sessionId') for session in sessions if session.get('sessionId')})!=a.users:
+ raise SystemExit('Capacity stages need a verified session ID per client')
 if min(s['expiresAt'] for s in sessions)<time.time()+ramp+hold+120:raise SystemExit('Sessions will expire; refresh setup')
 if not a.jmeter.is_file() or len(a.expected_commit)!=40 or any(c not in '0123456789abcdef' for c in a.expected_commit):raise SystemExit('Invalid JMeter path or expected commit')
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -74,7 +74,7 @@ endpoints=[]
 for label in sorted({r['label'] for r in rows}):
  rr=[r for r in hh if r['label']==label];endpoints.append({'endpoint':label,'hold_samples':len(rr),'errors':sum(r['success']=='false' for r in rr),'p95_ms':pct([int(r['elapsed']) for r in rr],.95),'p99_ms':pct([int(r['elapsed']) for r in rr],.99)})
 peak_users=max(int(r['allThreads']) for r in rows)
-p95_limit,p99_limit=(3000,8000) if a.users==200 else (2000,5000)
+p95_limit,p99_limit=(3000,8000) if a.users>=200 else (2000,5000)
 passed=(not stopped and child.returncode==0 and peak_users==a.users and duration>=hold-5
  and len(endpoints)==5 and all(e['hold_samples']>0 and e['errors']/e['hold_samples']<.01 and e['p95_ms']<p95_limit for e in endpoints)
  and bool(hh) and pct([int(r['elapsed']) for r in hh],.99)<p99_limit)

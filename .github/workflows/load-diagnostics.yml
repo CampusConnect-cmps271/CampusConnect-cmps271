@@ -5,8 +5,8 @@ on:
       users:
         description: Synthetic browsing clients (one bounded stage)
         type: choice
-        options: ['5', '25', '200']
-        default: '25'
+        options: ['250']
+        default: '250'
       hold_seconds:
         description: Seconds to hold the selected user count
         type: choice
@@ -22,9 +22,10 @@ jobs:
   diagnostic:
     if: github.repository == 'CampusConnect-cmps271/CampusConnect-cmps271'
     runs-on: ubuntu-latest
+    environment: jmeter-250-diagnostics-1130
     timeout-minutes: 35
     env:
-      DIAGNOSTIC_USERS: ${{ inputs.users || '25' }}
+      DIAGNOSTIC_USERS: ${{ inputs.users || '250' }}
       DIAGNOSTIC_HOLD: ${{ inputs.hold_seconds || '300' }}
     steps:
       - uses: actions/checkout@v7
@@ -72,7 +73,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$DIAGNOSTIC_USERS" != 200 || sleep 180
+          sleep 180
           sha=$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)
           test "$sha" = "$DIAGNOSTIC_COMMIT"
           python3 load-tests/run-diagnostics.py \
@@ -100,6 +101,7 @@ jobs:
           name: bounded-load-diagnostics
           path: |
             load-tests/results/current/run.json
+            load-tests/results/current/console.log
             load-tests/results/current/summary.json
             load-tests/results/current/samples.jtl
             load-tests/results/current/runtime.jsonl

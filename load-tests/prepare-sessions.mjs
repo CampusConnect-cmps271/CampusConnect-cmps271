@@ -6,7 +6,7 @@ const {createServerClient}=require('@supabase/ssr');
 const cfg=JSON.parse(process.env.SCRUM309_DIAGNOSTIC_ACCESS||'{}');
 const count=Number(process.env.DIAGNOSTIC_USERS||25);
 const identityCount=Math.min(count,50);
-if(![5,25,200].includes(count)||cfg.url!=='https://udtdlctvckaaboycahuk.supabase.co'||typeof cfg.publishableKey!=='string'||!Array.isArray(cfg.accounts)||cfg.accounts.length<identityCount)throw Error('Invalid diagnostic setup');
+if(![5,25,200,250].includes(count)||cfg.url!=='https://udtdlctvckaaboycahuk.supabase.co'||typeof cfg.publishableKey!=='string'||!Array.isArray(cfg.accounts)||cfg.accounts.length<identityCount)throw Error('Invalid diagnostic setup');
 const selected=cfg.accounts.slice(0,identityCount);
 if(new Set(selected.map(a=>a.email)).size!==identityCount)throw Error('Expected distinct test accounts');
 const sessions=[];
@@ -21,6 +21,7 @@ for(let index=0;index<count;index++){
  const sessionId=verified.data?.claims?.session_id;
  if(verified.error||verified.data?.claims?.sub!==result.data.user.id||typeof sessionId!=='string'||sessionIds.has(sessionId))throw Error('Expected a unique verified session');
  sessionIds.add(sessionId);
+ if ((index+1)%50===0) console.log("Prepared "+(index+1)+" of "+count+" sessions");
  sessions.push({sessionId,userId:result.data.user.id,cookie:[...jar].map(([k,v])=>`${k}=${v}`).join('; '),expiresAt:result.data.session.expires_at});
 }
 if(new Set(sessions.map(s=>s.userId)).size!==identityCount)throw Error('Unexpected distinct test identity count');
