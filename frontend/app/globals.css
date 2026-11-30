@@ -1256,3 +1256,18 @@ body:has([data-hide-new-post]) [data-new-post] {
     padding-left: 78px;
   }
 }
+
+/* The opened post is narrower still: a 640px column, so the header pill is too. */
+body:has([data-compact-page]) [data-app-header] {
+  max-width: 640px;
+}
+@media (min-width: 785px) {
+  body:has([data-compact-page]) [data-app-header] {
+    padding-right: 20px;
+  }
+}
+@media (min-width: 601px) and (max-width: 784px) {
+  body:has([data-compact-page]) [data-app-header] {
+    padding-left: 92px;
+  }
+}

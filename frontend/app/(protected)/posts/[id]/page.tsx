@@ -73,7 +73,7 @@ export default async function PostPage({
 
   if (post.status === "removed") {
     return (
-      <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
+      <div className={styles.root} data-warm-page data-compact-page data-back-bubble>
         <main className={styles.page}>
           <BackToHome />
           <article className={styles.card}>
@@ -145,7 +145,7 @@ export default async function PostPage({
     .filter((name) => name !== "SkillSwap");
 
   return (
-    <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
+    <div className={styles.root} data-warm-page data-compact-page data-back-bubble>
       <main className={styles.page}>
         <BackToHome />
 
