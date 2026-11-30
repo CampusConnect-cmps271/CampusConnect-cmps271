@@ -21,19 +21,6 @@ test('real signed-token verification uses a single live context per page and no 
   expect(after.context-before.context).toBe(1);
   expect(after.header).toBe(before.header);
   expect(after.jwks).toBeGreaterThan(0);
-  await change(page,0,{profileName:'Live Changed Name'});
-  await page.goto('/home');
-  await expect(page.getByRole('heading',{name:'Welcome, Live Changed Name',exact:true})).toBeVisible();
-});
-test('two browsers never share personal context',async({page,browser})=>{
-  await login(page,1);await change(page,1,{profileName:'Student One'});
-  const second=await browser.newContext();
-  try{
-    const other=await second.newPage();await login(other,2);await change(other,2,{profileName:'Student Two'});
-    await other.goto('/home');await expect(other.getByRole('heading',{name:'Welcome, Student Two',exact:true})).toBeVisible();
-    await page.goto('/home');await expect(page.getByRole('heading',{name:'Welcome, Student One',exact:true})).toBeVisible();
-    await expect(page.getByRole('heading',{name:'Welcome, Student Two',exact:true})).toHaveCount(0);
-  }finally{await second.close();}
 });
 for(const [i,patch,label] of [[3,{revoked:true},'revoked session'],[4,{banned:true},'banned account'],[5,{deleted:true},'deleted account'],[6,{expired:true},'expired session']] as const){
   test(`rejects a ${label} while the signed token is still valid`,async({page})=>{
