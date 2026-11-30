@@ -1,8 +1,8 @@
-
 "use client";
 
 import Link from "next/link";
 import { useEffect } from "react";
+import styles from "@/modules/events/events-page.module.css";
 
 type Props = {
   error: Error & { digest?: string };
@@ -18,38 +18,27 @@ export default function EventsError({
   }, [error]);
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-12">
-      <section
-        role="alert"
-        className="rounded-xl border border-red-300 p-8"
-      >
-        <h1 className="text-2xl font-bold">
-          Events Could Not Be Loaded
-        </h1>
+    <div className={styles.root} data-warm-page data-event-page data-back-bubble>
+      <main className={styles.page}>
+        <section role="alert" className={styles.alert}>
+          <h1>Events Could Not Be Loaded</h1>
+          <p>Something went wrong while loading the events page.</p>
 
-        <p className="mt-3 text-gray-600 dark:text-gray-300">
-          Something went wrong while loading the
-          events page. You can try again or return
-          to the home page.
-        </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={reset}
+              className={`${styles.pill} ${styles.primary} ${styles.btn}`}
+            >
+              Try Again
+            </button>
 
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={reset}
-            className="rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700"
-          >
-            Try Again
-          </button>
-
-          <Link
-            href="/"
-            className="rounded-lg border border-gray-300 px-5 py-2.5 font-medium dark:border-gray-600"
-          >
-            Back to Home
-          </Link>
-        </div>
-      </section>
-    </main>
+            <Link href="/home" className={`${styles.pill} ${styles.soft} ${styles.btn}`}>
+              Back to Home
+            </Link>
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }
