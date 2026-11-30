@@ -86,7 +86,7 @@ test("continues to the profile after verification even when the roles migration 
   expect((await context.cookies()).some((cookie) => cookie.name.startsWith("sb-127-auth-token"))).toBe(true);
   await page.getByRole("button", { name: "Continue to CampusConnect" }).click();
   await expect(page).toHaveURL("http://127.0.0.1:3100/profile");
-  await expect(page.getByRole("heading", { name: "Student Profile", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit profile", exact: true })).toBeVisible();
   // SP2-60: the profile row's name, not mock data.
   await expect(page.getByText("student", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Manage user roles" })).toHaveCount(0);
@@ -94,7 +94,7 @@ test("continues to the profile after verification even when the roles migration 
   expect(pageErrors).toEqual([]);
   await page.goto("/admin");
   await expect(page).toHaveURL("http://127.0.0.1:3100/profile");
-  await expect(page.getByRole("heading", { name: "Student Profile", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit profile", exact: true })).toBeVisible();
 });
 
 test("keeps the page usable after a network failure", async ({ page }) => {

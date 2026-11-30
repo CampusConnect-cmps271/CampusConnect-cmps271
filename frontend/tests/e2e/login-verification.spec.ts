@@ -37,7 +37,7 @@ test("the teammate's login sends an unverified student to code entry without aut
   await expect(page.getByRole("heading", { name: "Email verified", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Continue to CampusConnect" }).click();
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(page.getByRole("heading", { name: "Student Profile", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit profile", exact: true })).toBeVisible();
   // SP2-60: the profile row's name, not mock data.
   await expect(page.getByText("student+test", { exact: true })).toBeVisible();
   await page.goto("/home");

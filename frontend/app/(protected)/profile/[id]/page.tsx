@@ -1,15 +1,10 @@
-import { BackLink } from "@/modules/navigation/components/BackLink";
 import { AppShell } from "@/components/AppShell";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { MessageButton } from "@/modules/messaging";
-import {
-  getPinnedPost,
-  getProfile,
-  PinnedPostCard,
-  ProfileView,
-} from "@/modules/profiles";
+import { getPinnedPost, getProfile, PinnedPostCard, ProfileView } from "@/modules/profiles";
+import { ProfileFrame } from "@/modules/profiles/components/ProfileFrame";
 
 type StudentProfilePageProps = {
   params: Promise<{ id: string }>;
@@ -45,21 +40,13 @@ export default async function StudentProfilePage({
 
   return (
     <AppShell>
-<main className="flex-1 bg-white px-4 py-8 sm:py-12">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <BackLink href="/home" className="text-sm font-medium text-[var(--maroon)] hover:underline">
-            ← Back to feed
-          </BackLink>
-
+      <ProfileFrame>
+        <ProfileView profile={profile}>
           <MessageButton studentId={profile.id} studentName={profile.fullName} />
-        </div>
+        </ProfileView>
 
         {pinnedPost ? <PinnedPostCard post={pinnedPost} /> : null}
-
-        <ProfileView profile={profile} />
-      </div>
-    </main>
-</AppShell>
+      </ProfileFrame>
+    </AppShell>
   );
 }

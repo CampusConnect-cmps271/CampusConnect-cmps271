@@ -1,42 +1,37 @@
 import Link from "next/link";
 import { Pin } from "lucide-react";
+import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts/category-tones";
 import { formatPostDate } from "../pinned-post";
 import type { PinnedPost } from "../types";
+import styles from "../profile.module.css";
 
-/** The pinned post at the top of a profile, linking to the full post. */
+/** The pinned post under a profile card, linking to the full post. */
 export function PinnedPostCard({ post }: { post: PinnedPost }) {
+  const tone = CATEGORY_TONES[post.category] ?? FALLBACK_TONE;
+
   return (
-    <section
-      aria-labelledby="pinned-post-heading"
-      className="bg-white rounded-lg border border-[var(--border)] p-6 w-full"
-    >
-      <h2
-        id="pinned-post-heading"
-        className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--ink-soft)]"
-      >
-        <Pin aria-hidden="true" className="size-3.5" />
+    <section aria-labelledby="pinned-post-heading" className={styles.pinned}>
+      <h2 id="pinned-post-heading" className={styles.pinnedHead}>
+        <Pin aria-hidden="true" size={14} />
         Pinned post
       </h2>
 
-      <Link
-        href={`/posts/${post.id}`}
-        className="group block rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--maroon)]"
-      >
-        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-full bg-[var(--maroon-100)] px-2.5 py-0.5 font-medium text-[var(--maroon)]">
+      <Link href={`/posts/${post.id}`} className={styles.pinnedLink}>
+        <div className={styles.pinnedMeta}>
+          <span className={styles.pinnedTag} style={{ background: tone.card, color: tone.tagInk }}>
             {post.category}
           </span>
-          <time dateTime={post.createdAt} className="text-[var(--ink-soft)]">
-            {formatPostDate(post.createdAt)}
-          </time>
+          <time dateTime={post.createdAt}>{formatPostDate(post.createdAt)}</time>
         </div>
 
-        <h3 className="text-lg font-semibold text-[var(--ink)] break-words group-hover:underline">
+        <h3 dir="auto" className={styles.pinnedTitle}>
           {post.title}
         </h3>
 
         {post.excerpt ? (
-          <p className="mt-1 text-sm text-[var(--ink-soft)] break-words">{post.excerpt}</p>
+          <p dir="auto" className={styles.pinnedText}>
+            {post.excerpt}
+          </p>
         ) : null}
       </Link>
     </section>

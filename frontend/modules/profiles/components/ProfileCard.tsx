@@ -1,29 +1,35 @@
 "use client";
 
-import { useActionState, useId, useState, type ReactNode } from "react";
+import { useActionState, useId, useRef, useState, type ReactNode } from "react";
 import { updateMyProfile, type ProfileFormState } from "../actions";
 import {
   PROFILE_LIMITS,
   profileFormValues,
   readProfileForm,
   validateProfileForm,
+  type ProfileFormValues,
 } from "../schema";
 import type { Profile } from "../types";
-import { InterestTags } from "./InterestTags";
+import { ProfileSummary } from "./ProfileSummary";
+import styles from "../profile.module.css";
 
 const INITIAL_STATE: ProfileFormState = { status: "idle" };
 
-const LABEL_CLASS = "block text-sm font-bold text-[var(--ink-soft)] mb-1";
-const VALUE_CLASS = "bg-[var(--maroon-50)] p-3 rounded-md text-[var(--ink)] break-words";
-const INPUT_CLASS =
-  "w-full p-3 border border-[var(--border)] rounded-md bg-white text-[var(--ink)] aria-[invalid]:border-[var(--danger)]";
+/** Whether any field differs from what was saved, ignoring stray spaces. */
+function changed(current: ProfileFormValues, saved: ProfileFormValues): boolean {
+  return (Object.keys(saved) as (keyof ProfileFormValues)[]).some(
+    (key) => current[key].trim() !== saved[key].trim(),
+  );
+}
 
 /**
- * The signed-in student's own profile: shown read-only, edited in place.
- * Layout and Edit / Save / Cancel flow from Refai's original card.
+ * The signed-in student's own profile: shown as the card, edited in place.
+ * Same save flow as before: checked here, checked again by the server action.
  */
 export function ProfileCard({ profile }: { profile: Profile }) {
   const [isEditing, setIsEditing] = useState(false);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   // useActionState cannot be reset, so Cancel remembers the result it closed
   // and the next edit starts clean instead of showing old errors.
   const [dismissed, setDismissed] = useState<ProfileFormState | null>(null);
@@ -47,180 +53,165 @@ export function ProfileCard({ profile }: { profile: Profile }) {
     INITIAL_STATE,
   );
 
+  const saved = profileFormValues(profile);
   const state = actionState === dismissed ? INITIAL_STATE : actionState;
   const errors = state.status === "error" ? state.errors : undefined;
-  const values =
-    state.status === "error" ? state.values : profileFormValues(profile);
+  const values = state.status === "error" ? state.values : saved;
 
   function startEditing() {
     setDismissed(actionState);
+    setConfirmingDiscard(false);
     setIsEditing(true);
   }
 
-  function cancelEditing() {
+  function closeEditing() {
     setDismissed(actionState);
+    setConfirmingDiscard(false);
     setIsEditing(false);
   }
 
-  return (
-    <div className="bg-white rounded-lg border border-[var(--border)] p-6 sm:p-8 w-full">
-      <h1 className="text-2xl font-bold text-center text-[var(--ink)] border-b-2 border-[var(--border)] pb-4 mb-6">
-        Student Profile
-      </h1>
+  function cancelEditing() {
+    const form = formRef.current;
+    if (form && changed(readProfileForm(new FormData(form)), saved)) {
+      setConfirmingDiscard(true);
+      return;
+    }
+    closeEditing();
+  }
 
-      {!isEditing ? (
-        <>
-          <dl className="space-y-4">
-            <DisplayField label="Full name">{profile.fullName}</DisplayField>
-            <DisplayField label="Major">{profile.major || "N/A"}</DisplayField>
-            <DisplayField label="Graduation year">
-              {profile.graduationYear ?? "N/A"}
-            </DisplayField>
-            <DisplayField label="Bio">
-              <span className="whitespace-pre-wrap">{profile.bio || "N/A"}</span>
-            </DisplayField>
-            <DisplayField label="Interests">
-              {profile.interests.length > 0 ? (
-                <InterestTags interests={profile.interests} />
-              ) : (
-                "N/A"
-              )}
-            </DisplayField>
-          </dl>
-
-          <p role="status" className="mt-4 text-sm text-[var(--success)] empty:hidden">
+  if (!isEditing) {
+    return (
+      <ProfileSummary profile={profile} invite>
+          <button type="button" onClick={startEditing} className={`${styles.primary} ${styles.btn}`}>
+            Edit profile
+          </button>
+          <p role="status" className={styles.saved}>
             {state.status === "saved" ? "Profile saved." : ""}
           </p>
+      </ProfileSummary>
+    );
+  }
 
-          <div className="flex gap-3 mt-6">
-            <button
-              type="button"
-              onClick={startEditing}
-              className="flex-1 bg-[var(--maroon)] text-white py-3 rounded-md font-bold hover:bg-[var(--maroon-dark)]"
-            >
-              Edit Profile
-            </button>
-          </div>
-        </>
-      ) : (
-        <form action={formAction} noValidate>
-          {state.status === "error" && state.message ? (
-            <p
-              role="alert"
-              className="mb-4 rounded-md border border-[var(--danger)]/30 bg-red-50 px-3 py-2 text-sm text-[var(--danger)]"
-            >
-              {state.message}
-            </p>
-          ) : null}
-
-          <div className="space-y-4">
-            <EditField label="Full name" errors={errors?.fullName}>
-              {(props) => (
-                <input
-                  {...props}
-                  name="fullName"
-                  type="text"
-                  autoComplete="name"
-                  required
-                  defaultValue={values.fullName}
-                  className={INPUT_CLASS}
-                />
-              )}
-            </EditField>
-
-            <EditField label="Major" errors={errors?.major}>
-              {(props) => (
-                <input
-                  {...props}
-                  name="major"
-                  type="text"
-                  defaultValue={values.major}
-                  className={INPUT_CLASS}
-                />
-              )}
-            </EditField>
-
-            <EditField
-              label="Graduation year"
-              errors={errors?.graduationYear}
-              hint={`A year from ${PROFILE_LIMITS.firstGraduationYear} to ${PROFILE_LIMITS.lastGraduationYear}.`}
-            >
-              {(props) => (
-                <input
-                  {...props}
-                  name="graduationYear"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  defaultValue={values.graduationYear}
-                  className={INPUT_CLASS}
-                />
-              )}
-            </EditField>
-
-            <EditField
-              label="Bio"
-              errors={errors?.bio}
-              hint={`Up to ${PROFILE_LIMITS.bio} characters.`}
-            >
-              {(props) => (
-                <textarea
-                  {...props}
-                  name="bio"
-                  rows={4}
-                  defaultValue={values.bio}
-                  className={INPUT_CLASS}
-                />
-              )}
-            </EditField>
-
-            <EditField
-              label="Interests"
-              errors={errors?.interests}
-              hint={`Separate with commas, up to ${PROFILE_LIMITS.interests}.`}
-            >
-              {(props) => (
-                <input
-                  {...props}
-                  name="interests"
-                  type="text"
-                  autoComplete="off"
-                  defaultValue={values.interests}
-                  className={INPUT_CLASS}
-                />
-              )}
-            </EditField>
-          </div>
-
-          <div className="flex gap-3 mt-6">
-            <button
-              type="button"
-              onClick={cancelEditing}
-              disabled={pending}
-              className="flex-1 bg-[var(--ink-soft)] text-white py-3 rounded-md font-bold hover:bg-[var(--ink)] disabled:opacity-60"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={pending}
-              className="flex-1 bg-green-600 text-white py-3 rounded-md font-bold hover:bg-green-700 disabled:opacity-60"
-            >
-              {pending ? "Saving…" : "Save Changes"}
-            </button>
-          </div>
-        </form>
-      )}
-    </div>
-  );
-}
-
-function DisplayField({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div>
-      <dt className={LABEL_CLASS}>{label}</dt>
-      <dd className={VALUE_CLASS}>{children}</dd>
-    </div>
+    <section aria-labelledby="edit-profile-heading" className={styles.panel}>
+      <h1 id="edit-profile-heading" className={styles.panelTitle}>
+        Edit profile
+      </h1>
+
+      <form ref={formRef} action={formAction} noValidate style={{ display: "contents" }}>
+        {state.status === "error" && state.message ? (
+          <p role="alert" className={styles.banner}>
+            {state.message}
+          </p>
+        ) : null}
+
+        <EditField label="Full name" errors={errors?.fullName}>
+          {(props) => (
+            <input
+              {...props}
+              name="fullName"
+              type="text"
+              dir="auto"
+              autoComplete="name"
+              required
+              defaultValue={values.fullName}
+              placeholder="Your name"
+              className={styles.field}
+            />
+          )}
+        </EditField>
+
+        <div className={styles.two}>
+          <EditField label="Major" errors={errors?.major}>
+            {(props) => (
+              <input
+                {...props}
+                name="major"
+                type="text"
+                dir="auto"
+                defaultValue={values.major}
+                placeholder="e.g. Computer Science"
+                className={styles.field}
+              />
+            )}
+          </EditField>
+
+          <EditField
+            label="Graduation year"
+            errors={errors?.graduationYear}
+            hint={`A year from ${PROFILE_LIMITS.firstGraduationYear} to ${PROFILE_LIMITS.lastGraduationYear}.`}
+          >
+            {(props) => (
+              <input
+                {...props}
+                name="graduationYear"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                defaultValue={values.graduationYear}
+                placeholder="e.g. 2027"
+                className={styles.field}
+              />
+            )}
+          </EditField>
+        </div>
+
+        <EditField label="Bio" errors={errors?.bio} hint={`Up to ${PROFILE_LIMITS.bio} characters.`}>
+          {(props) => (
+            <textarea
+              {...props}
+              name="bio"
+              dir="auto"
+              defaultValue={values.bio}
+              placeholder="A few lines about you"
+              className={styles.field}
+            />
+          )}
+        </EditField>
+
+        <EditField
+          label="Interests"
+          errors={errors?.interests}
+          hint={`Separate with commas, up to ${PROFILE_LIMITS.interests}.`}
+        >
+          {(props) => (
+            <input
+              {...props}
+              name="interests"
+              type="text"
+              dir="auto"
+              autoComplete="off"
+              defaultValue={values.interests}
+              placeholder="e.g. Robotics, Photography"
+              className={styles.field}
+            />
+          )}
+        </EditField>
+
+        {confirmingDiscard ? (
+          <div role="alertdialog" aria-labelledby="discard-heading" className={styles.confirm}>
+            <p id="discard-heading">Discard your changes?</p>
+            <div className={styles.confirmRow}>
+              <button type="button" onClick={() => setConfirmingDiscard(false)} className={`${styles.secondary} ${styles.btn}`} autoFocus>
+                Keep editing
+              </button>
+              <button type="button" onClick={closeEditing} className={`${styles.primary} ${styles.btn}`}>
+                Discard changes
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        <div className={styles.actions}>
+          <button type="button" onClick={cancelEditing} disabled={pending} className={`${styles.secondary} ${styles.btn}`}>
+            Cancel
+          </button>
+          <button type="submit" disabled={pending} className={`${styles.primary} ${styles.btn}`}>
+            {pending ? "Saving…" : "Save changes"}
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }
 
@@ -244,31 +235,26 @@ function EditField({
 }) {
   const id = useId();
   const error = errors?.[0];
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`]
-    .filter(Boolean)
-    .join(" ");
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
 
   return (
-    <div>
-      <label htmlFor={id} className={LABEL_CLASS}>
-        {label}
-      </label>
+    <div className={styles.label}>
+      <label htmlFor={id}>{label}</label>
       {children({
         id,
         "aria-invalid": error ? true : undefined,
         "aria-describedby": describedBy || undefined,
       })}
       {hint ? (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-[var(--ink-soft)]">
+        <span id={`${id}-hint`} className={styles.hint}>
           {hint}
-        </p>
+        </span>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="mt-1 text-sm text-[var(--danger)]">
+        <span id={`${id}-error`} className={styles.error}>
           {error}
-        </p>
+        </span>
       ) : null}
     </div>
   );
 }
-

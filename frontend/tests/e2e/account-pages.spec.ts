@@ -100,14 +100,14 @@ test("the profile saves validated edits to the database and fits a phone", async
   await page.setViewportSize({ width: 375, height: 812 });
   await logIn(page, "profile-editor@mail.aub.edu");
   await page.goto("/profile");
-  await expect(page.getByRole("heading", { name: "Student Profile", exact: true })).toBeVisible();
   // A new profile starts with the name the account signed up with.
-  await expect(page.getByText("profile-editor", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "profile-editor", exact: true })).toBeVisible();
+  await expect(page.getByText("Add a little about yourself whenever you like.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Edit Profile" }).click();
+  await page.getByRole("button", { name: "Edit profile" }).click();
   await page.getByLabel("Full name").fill(" ");
   await page.getByLabel("Graduation year").fill("27");
-  await page.getByRole("button", { name: "Save Changes" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Full name is required", { exact: true })).toBeVisible();
   await expect(page.getByText("Enter a year between 2020 and 2035", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Full name")).toHaveAttribute("aria-invalid", "true");
@@ -118,9 +118,9 @@ test("the profile saves validated edits to the database and fits a phone", async
   await page.getByLabel("Graduation year").fill("2027");
   await page.getByLabel("Bio").fill("Hello from the profile test.");
   await page.getByLabel("Interests").fill("Chess, Python");
-  await page.getByRole("button", { name: "Save Changes" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Profile saved." })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Edit Profile" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit profile" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await page.reload();
@@ -130,9 +130,10 @@ test("the profile saves validated edits to the database and fits a phone", async
 
   // Cancel discards unsaved edits.
   await page.goto("/profile");
-  await page.getByRole("button", { name: "Edit Profile" }).click();
+  await page.getByRole("button", { name: "Edit profile" }).click();
   await page.getByLabel("Full name").fill("Not Saved");
   await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Discard changes" }).click();
   await expect(page.getByText("Test Student", { exact: true })).toBeVisible();
   await expect(page.getByText("Not Saved")).toHaveCount(0);
 });
@@ -142,7 +143,7 @@ test("students view each other's profiles read-only", async ({ page }) => {
   await page.goto("/profile/00000000-0000-4000-8000-000000000004");
   await expect(page.getByRole("heading", { name: "Other Student", exact: true })).toBeVisible();
   await expect(page.getByText("Biology", { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Edit Profile" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit profile" })).toHaveCount(0);
   // The Message button's form carries hidden server-action inputs; nothing is editable.
   await expect(page.locator("main input:not([type=hidden]), main textarea")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Message Other Student" })).toBeVisible();
@@ -156,7 +157,7 @@ test("students view each other's profiles read-only", async ({ page }) => {
   // Your own id opens your editable profile; unknown ids are a 404.
   await page.goto("/profile/00000000-0000-4000-8000-000000000005");
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(page.getByRole("button", { name: "Edit Profile" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit profile" })).toBeVisible();
   for (const id of ["00000000-0000-4000-8000-0000000000ff", "not-a-profile"]) {
     const response = await page.goto(`/profile/${id}`);
     expect(response?.status()).toBe(404);

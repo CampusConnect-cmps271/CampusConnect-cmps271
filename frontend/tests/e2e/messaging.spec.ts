@@ -42,7 +42,7 @@ test("a student starts a conversation from a profile and sends a message", async
 
   // No Message button on your own profile.
   await page.goto("/profile");
-  await expect(page.getByRole("heading", { name: "Student Profile" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit profile", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Message/ })).toHaveCount(0);
 
   await page.goto(`/profile/${omar.id}`);

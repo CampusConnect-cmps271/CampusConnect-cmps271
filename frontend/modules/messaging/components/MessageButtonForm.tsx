@@ -20,7 +20,7 @@ export function MessageButtonForm({ action, studentName, label }: MessageButtonF
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex items-center gap-2 rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)] disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#7A1E36] px-7 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A] disabled:opacity-60"
       >
         <MessageCircle aria-hidden="true" className="size-4" />
         {pending ? (
