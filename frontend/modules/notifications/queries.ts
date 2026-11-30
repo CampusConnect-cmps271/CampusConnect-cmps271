@@ -263,10 +263,10 @@ export async function listMyNotifications():
   Promise<NotificationItem[]> {
   const user = await requireUser();
   const supabase = await createClient();
-  return readNotifications(supabase, user.id);
+  return toItems(supabase, await readNotificationRows(supabase, user.id));
 }
 
-async function readNotifications(supabase: SupabaseServerClient, userId: string): Promise<NotificationItem[]> {
+async function readNotificationRows(supabase: SupabaseServerClient, userId: string): Promise<NotificationRow[]> {
   const { data, error } = await supabase
     .from("notifications")
     .select(NOTIFICATION_COLUMNS)
@@ -286,10 +286,7 @@ async function readNotifications(supabase: SupabaseServerClient, userId: string)
     );
   }
 
-  return toItems(
-    supabase,
-    (data ?? []) as NotificationRow[],
-  );
+  return (data ?? []) as NotificationRow[];
 }
 
 /** Read the bell's unread count and latest notifications. */
@@ -305,9 +302,13 @@ export async function getMyNotificationSummary():
  */
 export async function getNotificationSummaryForUser(user: CurrentUser): Promise<NotificationSummary> {
   const supabase = await createClient();
+  const rows = await readNotificationRows(supabase, user.id);
+  // A short page contains every visible notification, including unknown types.
   const [unreadCount, items] = await Promise.all([
-    readUnreadCount(supabase, user.id),
-    readNotifications(supabase, user.id),
+    rows.length < NOTIFICATIONS_SHOWN
+      ? rows.filter((row) => row.read_at === null).length
+      : readUnreadCount(supabase, user.id),
+    toItems(supabase, rows),
   ]);
 
   return {

@@ -10,7 +10,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*args,**kwargs):return None
 opener=urllib.request.build_opener(NoRedirect)
 regions=[]
-for path,expected in [('/home','Campus Feed'),('/search?q=campus','Search campus posts'),('/events','Campus Events'),('/courses?q=CMPS','Course catalogue'),('/api/notifications',None)]:
+for path,expected in [('/home','Campus feed'),('/search?q=campus','Search campus posts'),('/events','Campus Events'),('/courses?q=CMPS','Course catalogue'),('/api/notifications',None)]:
  try:
   with opener.open(urllib.request.Request(url+path,headers={'Cookie':sessions[0]['cookie']}),timeout=20) as response:
    body=response.read().decode();status=response.status

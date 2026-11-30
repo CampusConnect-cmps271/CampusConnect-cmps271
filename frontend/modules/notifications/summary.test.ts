@@ -14,10 +14,11 @@ import { getMyNotificationSummary } from "./queries";
 const user = { id: "student-a", name: "Student A", email: "a@example.test" };
 let reads: { recipient: string; head: boolean }[];
 let failList = false;
+let fullPage = false;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  reads = []; failList = false;
+  reads = []; failList = false; fullPage = false;
   mocks.getCurrentUser.mockResolvedValue(user);
   mocks.requireUser.mockResolvedValue(user);
   mocks.createClient.mockImplementation(async () => ({
@@ -31,7 +32,7 @@ beforeEach(() => {
         then(resolve: (value: unknown) => unknown) {
           reads.push({ recipient, head });
           return Promise.resolve(head ? { count: recipient === "student-a" ? 1 : 2, error: null }
-            : { data: [], error: failList ? { code: "57014" } : null }).then(resolve);
+            : { data: Array.from({ length: fullPage ? 20 : recipient === "student-a" ? 1 : 2 }, () => ({ type: "future_type", read_at: null })), error: failList ? { code: "57014" } : null }).then(resolve);
         },
       };
       return query;
@@ -39,7 +40,7 @@ beforeEach(() => {
   }));
 });
 
-it("authenticates once and reuses one RLS client for the count and list", async () => {
+it("authenticates once and reuses one RLS client for a short inbox", async () => {
   const response = await GET();
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ unreadCount: 1, items: [] });
@@ -47,8 +48,7 @@ it("authenticates once and reuses one RLS client for the count and list", async 
   expect(mocks.getCurrentUser).toHaveBeenCalledTimes(1);
   expect(mocks.requireUser).not.toHaveBeenCalled();
   expect(mocks.createClient).toHaveBeenCalledTimes(1);
-  expect(reads).toEqual(expect.arrayContaining([{ recipient: user.id, head: true }, { recipient: user.id, head: false }]));
-  expect(reads).toHaveLength(2);
+  expect(reads).toEqual([{ recipient: user.id, head: false }]);
 });
 
 it("returns 401 without querying notifications when signed out", async () => {
@@ -61,8 +61,8 @@ it("keeps concurrent students' identities and summaries separate", async () => {
   mocks.getCurrentUser.mockResolvedValueOnce(user).mockResolvedValueOnce({ ...user, id: "student-b" });
   const responses = await Promise.all([GET(), GET()]);
   expect(await Promise.all(responses.map((r) => r.json()))).toEqual([{ unreadCount: 1, items: [] }, { unreadCount: 2, items: [] }]);
-  expect(reads.filter((r) => r.recipient === "student-a")).toHaveLength(2);
-  expect(reads.filter((r) => r.recipient === "student-b")).toHaveLength(2);
+  expect(reads.filter((r) => r.recipient === "student-a")).toHaveLength(1);
+  expect(reads.filter((r) => r.recipient === "student-b")).toHaveLength(1);
 });
 
 it("keeps the safe 503 response on a notification read failure", async () => {
@@ -76,4 +76,10 @@ it("still verifies the user once for Server Component callers", async () => {
   expect(await getMyNotificationSummary()).toEqual({ unreadCount: 1, items: [] });
   expect(mocks.requireUser).toHaveBeenCalledTimes(1);
   expect(mocks.createClient).toHaveBeenCalledTimes(1);
+});
+
+it("queries the exact unread total when older notifications might exist", async () => {
+  fullPage = true;
+  expect((await getMyNotificationSummary()).unreadCount).toBe(1);
+  expect(reads.map((read) => read.head)).toEqual([false, true]);
 });

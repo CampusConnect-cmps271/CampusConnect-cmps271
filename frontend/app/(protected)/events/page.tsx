@@ -26,15 +26,17 @@ function getValue(
   return typeof value === "string" ? value : "";
 }
 
+const eventDateFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Beirut",
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
 function formatDate(value: string | null | undefined): string {
   if (!value) return "Date to be announced";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Date to be announced";
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Beirut",
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+  return eventDateFormatter.format(date);
 }
 
 function getPageNumber(value: string): number {
