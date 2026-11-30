@@ -11,6 +11,7 @@ const CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: CAMPUS_TIME_ZONE, hou
 const SHORT_DATE = new Intl.DateTimeFormat("en-GB", { timeZone: CAMPUS_TIME_ZONE, day: "numeric", month: "short" });
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { timeZone: CAMPUS_TIME_ZONE, day: "numeric", month: "short", year: "numeric" });
 const WEEKDAY_DATE = new Intl.DateTimeFormat("en-GB", { timeZone: CAMPUS_TIME_ZONE, weekday: "short", day: "numeric", month: "short" });
+const DATE_TIME = new Intl.DateTimeFormat("en-GB", { timeZone: CAMPUS_TIME_ZONE, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 const toDate = (at: Date | string) => (typeof at === "string" ? new Date(at) : at);
 
@@ -33,6 +34,16 @@ export function formatClock(at: Date | string): string {
 /** "3 Nov", or "3 Nov 2025" when it isn't this year. */
 function formatDate(at: Date | string, now: Date): string {
   return campusDay(at).slice(0, 4) === campusDay(now).slice(0, 4) ? SHORT_DATE.format(toDate(at)) : LONG_DATE.format(toDate(at));
+}
+
+/** "3 Nov 2026", the Beirut date. */
+export function formatCampusDate(at: Date | string): string {
+  return LONG_DATE.format(toDate(at));
+}
+
+/** "3 Nov 2026, 14:05", Beirut time: for records where the full date matters (admin pages). */
+export function formatCampusDateTime(at: Date | string): string {
+  return DATE_TIME.format(toDate(at));
 }
 
 /** For a list row: "14:05" today, "Yesterday", then "3 Nov" (or "3 Nov 2025"). */

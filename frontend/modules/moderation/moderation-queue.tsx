@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { formatCampusDateTime } from "@/lib/campus-time";
 import { moderateReportedContent } from "./actions";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
@@ -77,7 +78,7 @@ export default function ModerationQueue({ items }: { items: ModerationQueueItem[
           <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-[var(--maroon-50)] p-4 text-sm leading-6 text-[var(--ink)]">{item.preview}</p>
           <dl className="mt-3 grid gap-1 text-xs text-[var(--ink-soft)]">
             <div><dt className="inline font-semibold">Reasons:</dt> <dd className="inline">{item.reasons.join(", ")}</dd></div>
-            <div><dt className="inline font-semibold">First reported:</dt> <dd className="inline">{new Date(item.oldest_reported_at).toLocaleString()}</dd></div>
+            <div><dt className="inline font-semibold">First reported:</dt> <dd className="inline">{formatCampusDateTime(item.oldest_reported_at)}</dd></div>
           </dl>
 
           <Link

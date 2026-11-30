@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
+import { formatCampusDateTime } from "@/lib/campus-time";
 import { ADMIN_CARD, ADMIN_FIELD, ADMIN_PRIMARY, AdminEmptyState, AdminPageShell } from "@/components/AdminPageShell";
 
 export const metadata: Metadata = { title: "Audit log · CampusConnect" };
@@ -47,7 +48,7 @@ export default async function AuditLogPage({ searchParams }: PageProps<"/admin/a
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id} className="border-b border-[var(--border)] align-top">
-                  <td className="p-3 whitespace-nowrap">{new Date(row.created_at).toLocaleString()}</td>
+                  <td className="p-3 whitespace-nowrap">{formatCampusDateTime(row.created_at)}</td>
                   <td className="p-3">{row.actor_email}</td>
                   <td className="p-3 font-mono text-xs">{row.action}</td>
                   <td className="p-3 font-mono text-xs">{row.target_type}{row.target_id ? ` · ${row.target_id}` : ""}</td>
