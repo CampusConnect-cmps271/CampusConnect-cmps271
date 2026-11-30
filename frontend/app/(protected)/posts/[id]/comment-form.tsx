@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { Send } from "lucide-react";
-import { addComment } from "@/modules/comments/actions";
+import { addComment } from "@/modules/comments";
 import styles from "./post-page.module.css";
 
 type CommentFormProps = {
   postId: string;
   parentId?: string;
   placeholder?: string;
+  /** Move focus into the box on mount; used when a reply box is opened on purpose. */
+  autoFocus?: boolean;
   submitLabel?: string;
   onDone?: () => void;
 };
@@ -17,6 +19,7 @@ export default function CommentForm({
   postId,
   parentId,
   placeholder = "Share an answer or ask a follow-up",
+  autoFocus = false,
   submitLabel = "Post comment",
   onDone,
 }: CommentFormProps) {
@@ -63,6 +66,7 @@ export default function CommentForm({
           value={body}
           onChange={(event) => setBody(event.target.value)}
           placeholder={placeholder}
+          autoFocus={autoFocus}
           aria-label={parentId ? "Write a reply" : "Add a comment"}
           maxLength={2000}
           rows={2}

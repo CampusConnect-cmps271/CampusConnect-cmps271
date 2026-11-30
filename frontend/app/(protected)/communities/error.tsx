@@ -11,7 +11,7 @@ export default function CommunitiesError({ error, reset }: { error: Error & { di
 
   return (
     <div className={styles.root} data-warm-page data-communities-page data-back-bubble>
-      <main className={styles.page}>
+      <main id="main-content" className={styles.page}>
         <section role="alert" className={styles.alert}>
           <h1>Communities could not be loaded</h1>
           <p>Something went wrong while loading this page.</p>

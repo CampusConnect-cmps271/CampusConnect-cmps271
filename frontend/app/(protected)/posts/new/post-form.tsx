@@ -3,8 +3,9 @@
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Send } from "lucide-react";
-import { createPost } from "@/modules/posts/actions";
-import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts/category-tones";
+import { createPost } from "@/modules/posts/client";
+import { PostImagesPicker, type PickedImages } from "./post-images-picker";
+import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts/client";
 import styles from "./new-post.module.css";
 
 type Category = {
@@ -35,6 +36,8 @@ export default function PostForm({
   const [category, setCategory] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Images uploaded while the student writes (post-images-picker.tsx).
+  const [picked, setPicked] = useState<PickedImages>({ images: [], busy: false });
   const [discarding, setDiscarding] = useState(false);
 
   const missing = [
@@ -42,7 +45,7 @@ export default function PostForm({
     !title.trim() && "a title",
     !body.trim() && "details",
   ].filter(Boolean);
-  const blocked = missing.length > 0 || loading || categories.length === 0;
+  const blocked = missing.length > 0 || loading || picked.busy || categories.length === 0;
   // Something the student typed or chose, beyond a title prefilled from a search.
   const dirty = Boolean(category) || body.length > 0 || title !== initialTitle;
 
@@ -55,11 +58,7 @@ export default function PostForm({
     setLoading(true);
 
     try {
-      const result = await createPost({
-        title,
-        body,
-        category,
-      });
+      const result = await createPost({ title, body, category, images: picked.images });
 
       if (result.fieldErrors) {
         setError(
@@ -175,6 +174,8 @@ export default function PostForm({
             </div>
           </div>
         )}
+
+        <PostImagesPicker onChange={setPicked} />
 
         <div className={styles.footer}>
           <span role="status" className={`${styles.status} sr-only`}>

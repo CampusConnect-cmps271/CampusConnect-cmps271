@@ -1,4 +1,4 @@
-import { BackLink } from "@/modules/navigation/components/BackLink";
+import { BackLink } from "@/modules/navigation/client";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
@@ -24,8 +24,8 @@ import {
   type CommunitySummary,
   type Membership,
 } from "@/modules/communities";
-import { plural } from "@/modules/communities/components/styles";
-import { getMyUpvotedPostIds } from "@/modules/posts/feed";
+import { plural } from "@/modules/communities";
+import { getMyUpvotedPostIds } from "@/modules/posts";
 import styles from "@/modules/communities/communities-page.module.css";
 
 export const metadata: Metadata = {
@@ -79,7 +79,7 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
 
   return (
     <div className={styles.root} data-warm-page data-communities-page data-back-bubble>
-      <main className={styles.page}>
+      <main id="main-content" className={styles.page}>
         <BackLink href="/home" aria-label="Campus home" title="Campus home" className={styles.backBubble}>
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
         </BackLink>

@@ -4,10 +4,7 @@ import * as z from "zod";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { log } from "@/modules/logging";
-import {
-  readCurrentSuspension,
-  suspensionMessage,
-} from "@/modules/moderation/suspensions";
+import { readCurrentSuspension, suspensionMessage } from "@/modules/moderation";
 import {
   ALREADY_REGISTERED_MESSAGE,
   isExistingAccount,

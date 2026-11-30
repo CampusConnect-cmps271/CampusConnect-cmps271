@@ -1,6 +1,6 @@
 import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { log } from "@/modules/logging/log";
+import { log } from "@/modules/logging";
 
 export type DatabaseTiming = { operation: string; method: string; status: number; duration_ms: number };
 export type RequestDatabaseTimings = { calls: number; duration_ms: number; max_ms: number; failures: number; slow_count: number; slow_queries: DatabaseTiming[] };

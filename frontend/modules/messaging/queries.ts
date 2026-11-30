@@ -19,7 +19,25 @@ type InboxRow = {
   last_message_preview: string;
   last_message_at: string;
   unread: boolean;
+  /** Absent until 20261129141500_inbox_unread_counts.sql is on the database. */
+  unread_count?: number | null;
 };
+
+/**
+ * Whether a student is suspended right now, so their Message button can be
+ * left out: the database refuses messages to and from them anyway
+ * (20261129193000_suspended_students_hidden.sql). A failed check leaves the
+ * button in, since the database still has the final say. Memoised per request.
+ */
+export const isStudentSuspended = cache(async (studentId: string): Promise<boolean> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("is_user_suspended", { target: studentId });
+  if (error) {
+    log.error("messaging.suspension_check.failure", { studentId, code: error.code ?? null });
+    return false;
+  }
+  return data === true;
+});
 
 /** Where a page of older messages starts: just before this message. */
 export type MessageCursor = { createdAt: string; id: string };
@@ -68,33 +86,55 @@ export async function readMessagePage(
 }
 
 /**
+ * The conversation's row, or null when the id is malformed, unknown, or
+ * someone else's (RLS hides it). Memoised per request: the conversation
+ * layout's check and the page share this one read.
+ */
+const readConversationRow = cache(async (id: string): Promise<ConversationRow | null> => {
+  if (!conversationIdSchema.safeParse(id).success) return null;
+
+  const user = await requireUser();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("conversations")
+    .select("id, student_a, student_b")
+    .eq("id", id)
+    .maybeSingle<ConversationRow>();
+
+  if (error) {
+    log.error(
+      "messaging.conversation.read_failure",
+      { conversationId: id, code: error.code ?? null },
+      { userId: user.id },
+    );
+    throw new Error("Failed to load the conversation.");
+  }
+
+  return data ?? null;
+});
+
+/**
+ * Whether the signed-in student is in this conversation. The conversation's
+ * layout asks before anything streams, so an unknown or someone else's
+ * conversation is a real 404 even though the page has a loading screen.
+ */
+export async function isMyConversation(id: string): Promise<boolean> {
+  return (await readConversationRow(id)) !== null;
+}
+
+/**
  * A conversation of the signed-in student's, with its latest messages, or
  * null when the id is malformed, unknown, or someone else's (RLS hides it).
  * Memoised per request, so a page and its metadata share one lookup.
  */
 export const getConversation = cache(
   async (id: string): Promise<ConversationThread | null> => {
-    if (!conversationIdSchema.safeParse(id).success) return null;
+    const data = await readConversationRow(id);
+    if (!data) return null;
 
     const user = await requireUser();
     const supabase = await createClient();
-
-    const { data, error } = await supabase
-      .from("conversations")
-      .select("id, student_a, student_b")
-      .eq("id", id)
-      .maybeSingle<ConversationRow>();
-
-    if (error) {
-      log.error(
-        "messaging.conversation.read_failure",
-        { conversationId: id, code: error.code ?? null },
-        { userId: user.id },
-      );
-      throw new Error("Failed to load the conversation.");
-    }
-
-    if (!data) return null;
 
     const otherId = data.student_a === user.id ? data.student_b : data.student_a;
 
@@ -126,8 +166,12 @@ export const getConversation = cache(
   },
 );
 
-/** The signed-in student's conversations that have messages, newest first. */
-export async function listMyConversations(): Promise<ConversationSummary[]> {
+/**
+ * The signed-in student's conversations that have messages, newest first.
+ * Memoised per request, so the inbox and its title (with the unread count)
+ * share one call.
+ */
+export const listMyConversations = cache(async (): Promise<ConversationSummary[]> => {
   const user = await requireUser();
   const supabase = await createClient();
 
@@ -148,8 +192,10 @@ export async function listMyConversations(): Promise<ConversationSummary[]> {
     lastMessagePreview: row.last_message_preview,
     lastMessageAt: row.last_message_at,
     unread: row.unread,
+    // Before the count migration, an unread conversation counts as one.
+    unreadCount: typeof row.unread_count === "number" ? row.unread_count : row.unread ? 1 : 0,
   }));
-}
+});
 
 /**
  * How many conversations hold a message the signed-in student has not read,

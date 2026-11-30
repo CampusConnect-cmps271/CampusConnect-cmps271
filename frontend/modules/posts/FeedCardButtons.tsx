@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { toggleSavedPost } from "@/modules/saved/actions";
+import { toggleSavedPost } from "@/modules/saved";
 import { togglePostUpvote } from "./upvote-actions";
 import styles from "./home-feed.module.css";
 import { useToggle } from "./use-toggle";

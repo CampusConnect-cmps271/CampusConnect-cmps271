@@ -1,7 +1,7 @@
+import { campusDay } from "@/lib/campus-time";
+
 /** Longest last-message preview the inbox shows, in characters. */
 export const PREVIEW_LENGTH = 80;
-
-const CAMPUS_TIME_ZONE = "Asia/Beirut";
 
 /**
  * One line of a message for the inbox: whitespace collapsed, and cut at a word
@@ -21,60 +21,45 @@ export function messagePreview(text: string, maxLength = PREVIEW_LENGTH): string
   return `${cut.slice(0, end).trimEnd()}…`;
 }
 
-const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-
-/**
- * How long ago something happened, for the inbox: "just now", "5 minutes ago",
- * "3 hours ago", "yesterday", "3 days ago", then a date ("Oct 12", with the
- * year once it is not this year). Times in the future (clock skew) read as
- * "just now".
- */
-export function formatRelativeTime(isoDate: string, now: Date): string {
-  const then = new Date(isoDate);
-  const seconds = Math.round((now.getTime() - then.getTime()) / 1000);
-
-  if (seconds < 60) return "just now";
-  if (seconds < 60 * 60) return relative.format(-Math.floor(seconds / 60), "minute");
-  if (seconds < 24 * 60 * 60) return relative.format(-Math.floor(seconds / 3600), "hour");
-
-  const days = calendarDaysBetween(then, now);
-  if (days < 7) return relative.format(-days, "day");
-
-  const sameYear = yearIn(then) === yearIn(now);
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-    timeZone: CAMPUS_TIME_ZONE,
-  }).format(then);
+/** The first letter of a name, for its round initial: "M" for "Maya Saleh". */
+export function initialOf(name: string): string {
+  return [...name.trim()][0]?.toLocaleUpperCase("en") ?? "?";
 }
 
 /**
- * When a message was sent, e.g. "Oct 18, 2:05 PM". Fixed to the campus time
- * zone so the server and every browser render the same text.
+ * How many conversations are unread, in words: "2 unread conversations", or
+ * "" for none. The same words in the header and above the inbox; the page
+ * title carries the same number.
  */
-export function formatMessageTime(isoDate: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: CAMPUS_TIME_ZONE,
-  }).format(new Date(isoDate));
+export function unreadText(count: number | null | undefined): string {
+  if (!count || count <= 0) return "";
+  const n = Math.floor(count);
+  return `${n} unread ${n === 1 ? "conversation" : "conversations"}`;
 }
 
-/** Calendar date in the campus time zone, as yyyy-mm-dd. */
-function campusDay(date: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: CAMPUS_TIME_ZONE }).format(date);
+/** How many messages of one conversation are unread: "2 unread messages". */
+export function unreadMessagesText(count: number): string {
+  return `${count} unread ${count === 1 ? "message" : "messages"}`;
 }
 
-function yearIn(date: Date): string {
-  return campusDay(date).slice(0, 4);
+/** The number on an unread row's badge: "3", or "99+". */
+export function countBadge(count: number): string {
+  return count > 99 ? "99+" : String(count);
 }
 
-/** Whole calendar days from `then` to `now` in the campus time zone. */
-function calendarDaysBetween(then: Date, now: Date): number {
-  const start = Date.parse(campusDay(then));
-  const end = Date.parse(campusDay(now));
-  return Math.max(1, Math.round((end - start) / (24 * 60 * 60 * 1000)));
+/** The inbox's page title: "(2) Messages · CampusConnect" while some are unread. */
+export function inboxTitle(unread: number): string {
+  return `${unread > 0 ? `(${unread}) ` : ""}Messages · CampusConnect`;
+}
+
+/** A thread's messages in runs of one Beirut day, oldest first, for the day separators. */
+export function byCampusDay<T extends { createdAt: string }>(messages: readonly T[]): { day: string; messages: T[] }[] {
+  const days: { day: string; messages: T[] }[] = [];
+  for (const message of messages) {
+    const day = campusDay(message.createdAt);
+    const last = days.at(-1);
+    if (last?.day === day) last.messages.push(message);
+    else days.push({ day, messages: [message] });
+  }
+  return days;
 }

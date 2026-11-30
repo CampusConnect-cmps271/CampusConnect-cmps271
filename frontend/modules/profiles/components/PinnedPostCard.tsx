@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Pin } from "lucide-react";
-import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts/category-tones";
+import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts";
 import { formatPostDate } from "../pinned-post";
 import type { PinnedPost } from "../types";
 import styles from "../profile.module.css";

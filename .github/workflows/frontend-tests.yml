@@ -59,7 +59,16 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # Each run keeps its own HTML and JUnit report (playwright.config.ts).
       - run: npm run test:e2e
+        env:
+          PLAYWRIGHT_REPORT_NAME: e2e
+      - run: npx playwright test --config playwright.course-cache.config.ts
+        env:
+          PLAYWRIGHT_REPORT_NAME: course-cache
+      - run: npx playwright test --config playwright.auth-context.config.ts
+        env:
+          PLAYWRIGHT_REPORT_NAME: auth-context
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

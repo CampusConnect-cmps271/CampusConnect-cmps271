@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { editPost } from "@/modules/posts/edit-actions";
-import { deletePost } from "@/modules/posts/delete-actions";
-import { togglePostUpvote } from "@/modules/posts/upvote-actions";
-import { toggleSavedPost } from "@/modules/saved/actions";
-import { pinPost, unpinPost } from "@/modules/profiles/pin-actions";
-import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts/category-tones";
-import { useToggle } from "@/modules/posts/use-toggle";
+import { editPost } from "@/modules/posts/client";
+import { deletePost } from "@/modules/posts/client";
+import { togglePostUpvote } from "@/modules/posts/client";
+import { toggleSavedPost } from "@/modules/saved";
+import { pinPost, unpinPost } from "@/modules/profiles/client";
+import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts/client";
+import { useToggle } from "@/modules/posts/client";
 import styles from "./post-page.module.css";
 
 const ICON = {
@@ -25,7 +25,8 @@ const ICON = {
 } as const;
 
 type PostCardProps = {
-  post: { id: string; title: string; body: string; category: string };
+  /** `editedAt` is the post's edited_at as the page loaded it; an edit is refused if it has changed since. */
+  post: { id: string; title: string; body: string; category: string; editedAt: string | null };
   when: string;
   editedWhen: string | null;
   author: { name: string; initial: string; href: string | null };
@@ -39,6 +40,8 @@ type PostCardProps = {
   categories: string[];
   /** The SkillSwap template, shown instead of the plain body. */
   details: ReactNode;
+  /** The post's images, below its text. */
+  media?: ReactNode;
   /** " in <community>", rendered on the server. */
   postedIn: ReactNode;
   /** Message button, for other students' posts. */
@@ -109,7 +112,7 @@ export default function PostCard(props: PostCardProps) {
     setSaving(true);
     setError("");
     try {
-      const result = await editPost(post.id, draft);
+      const result = await editPost(post.id, draft, post.editedAt);
       if (result.fieldErrors) {
         setError(Object.values(result.fieldErrors)[0] ?? "Please check your inputs.");
         return;
@@ -230,6 +233,7 @@ export default function PostCard(props: PostCardProps) {
         <div className={styles.reading}>
           <h1 dir="auto" className={styles.title}>{shown.title}</h1>
           {details ?? <p dir="auto" className={styles.text}>{shown.body}</p>}
+          {props.media}
           {props.editedWhen && <p className={styles.edited}>Last edited {props.editedWhen}</p>}
         </div>
       )}

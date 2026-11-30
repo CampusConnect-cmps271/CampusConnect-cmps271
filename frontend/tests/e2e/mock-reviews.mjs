@@ -7,6 +7,18 @@ const editable = new Set(["difficulty_rating", "workload_rating", "usefulness_ra
 let tick = 0;
 const timestamp = () => new Date(Date.now() + ++tick).toISOString();
 
+// SCRUM-308: a test starts its own students afresh (POST /test/reset in
+// mock-supabase.mjs): their reviews, the reports on them and their reports go.
+export function resetReviewsFor(ids) {
+  const gone = new Set(reviews.filter((review) => ids.includes(review.student_id)).map((review) => review.id));
+  for (const rows of [reviews, reports]) {
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const row = rows[i];
+      if (gone.has(row.id) || gone.has(row.review_id) || ids.includes(row.reporter_id)) rows.splice(i, 1);
+    }
+  }
+}
+
 export function ratingInputs(courseId) {
   return reviews.filter((review) => review.course_id === courseId);
 }

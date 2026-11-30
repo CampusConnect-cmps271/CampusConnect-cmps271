@@ -1,7 +1,7 @@
-import { BackLink } from "@/modules/navigation/components/BackLink";
+import { BackLink } from "@/modules/navigation/client";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, MapPin, Plus } from "lucide-react";
-import { createEventServerClient } from "@/modules/events/server";
+import { createEventServerClient } from "@/modules/events";
 import styles from "@/modules/events/events-page.module.css";
 
 type ManagedEvent = {
@@ -24,7 +24,7 @@ function formatEventDate(value: string) {
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
-      <main className={`${styles.page} ${styles.narrow}`}>
+      <main id="main-content" className={`${styles.page} ${styles.narrow}`}>
         <BackLink href="/events" aria-label="Campus events" title="Campus events" className={styles.backBubble}>
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
         </BackLink>

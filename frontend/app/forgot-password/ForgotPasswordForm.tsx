@@ -2,8 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { LOGIN_PATH } from '@/modules/auth/navigation'
-import { PASSWORD_RULES } from '@/modules/auth/password'
+import { LOGIN_PATH, PASSWORD_RULES } from '@/modules/auth/client'
 import {
   hasErrors,
   validateForgotPassword,

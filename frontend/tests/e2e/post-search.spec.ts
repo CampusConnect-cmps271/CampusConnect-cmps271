@@ -155,6 +155,22 @@ test("search and the question handoff fit a phone in light and dark modes", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("each result lets another student message its author, but not on your own posts", async ({ page }) => {
+  // SCRUM-305. The fixtures are the search student's own posts.
+  await login(page);
+  await page.goto("/search?q=scholarships");
+  await expect(cards(page)).toHaveCount(3);
+  await expect(cards(page).getByRole("button", { name: /^Message/ })).toHaveCount(0);
+
+  await page.context().clearCookies();
+  await login(page, "skillswap-dana@mail.aub.edu");
+  await page.goto("/search?q=scholarships");
+  await expect(cards(page)).toHaveCount(3);
+  for (const result of await cards(page).all()) {
+    await expect(result.getByRole("button", { name: /^Message / })).toHaveCount(1);
+  }
+});
+
 test("a direct search URL requires sign-in", async ({ page }) => {
   await page.goto("/search?q=scholarships");
   await expect(page).toHaveURL(/\/login/);

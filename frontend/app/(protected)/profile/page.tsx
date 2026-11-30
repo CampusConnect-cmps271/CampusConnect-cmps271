@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import RoleGate from "@/components/role-gate";
 import { getMyProfile, getPinnedPost, PinnedPostCard, ProfileCard } from "@/modules/profiles";
-import { ProfileFrame } from "@/modules/profiles/components/ProfileFrame";
+import { ProfileFrame } from "@/modules/profiles";
 import styles from "@/modules/profiles/profile.module.css";
 
 export const metadata: Metadata = {

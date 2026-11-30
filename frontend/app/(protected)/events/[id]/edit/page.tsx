@@ -1,10 +1,9 @@
 
-import { BackLink } from "@/modules/navigation/components/BackLink";
+import { BackLink } from "@/modules/navigation/client";
 import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 
-import EventEditForm from "@/modules/events/EventEditForm";
-import { createEventServerClient } from "@/modules/events/server";
+import { EventEditForm, createEventServerClient } from "@/modules/events";
 import styles from "@/modules/events/events-page.module.css";
 
 type PageProps = {
@@ -68,7 +67,7 @@ export default async function EditEventPage({
 
   return (
     <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
-      <main className={`${styles.page} ${styles.narrow}`}>
+      <main id="main-content" className={`${styles.page} ${styles.narrow}`}>
         <BackLink href="/events/manage" aria-label="Back to my events" title="Back to my events" className={styles.backBubble}>
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
         </BackLink>

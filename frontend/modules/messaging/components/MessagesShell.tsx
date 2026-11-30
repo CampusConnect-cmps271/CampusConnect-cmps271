@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
-import { BackLink } from "@/modules/navigation/components/BackLink";
+import { BackLink } from "@/modules/navigation/client";
 import { InboxLiveRefresh } from "./InboxLiveRefresh";
 import styles from "../messages.module.css";
 
@@ -27,7 +27,7 @@ export function MessagesShell({ hasConversations, list, children }: MessagesShel
 
   return (
     <div className={styles.root} data-warm-page data-messages-page data-back-bubble {...(onThread ? { "data-thread-view": "" } : {})}>
-      <main className={styles.page}>
+      <main id="main-content" className={styles.page}>
         <BackLink href="/home" aria-label="Back to home" title="Back to home" className={styles.backBubble}>
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
         </BackLink>

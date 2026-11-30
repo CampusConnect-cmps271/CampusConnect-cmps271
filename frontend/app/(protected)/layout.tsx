@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { NavigationTracker } from "@/modules/navigation/components/NavigationTracker";
+import { NavigationTracker } from "@/modules/navigation/client";
 import { requireUser } from "@/modules/auth";
 import { AppHeader, BackToTop } from "@/modules/navigation";
 import { fraunces, jakarta, plexArabic } from "./fonts";

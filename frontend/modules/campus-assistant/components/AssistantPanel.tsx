@@ -15,6 +15,10 @@ import {
 import styles from "./assistant.module.css";
 
 const GENERIC_ERROR = "Something went wrong. Your question is still here; please try again.";
+const TIMEOUT_ERROR = "The assistant took too long to answer. Your question is still here; please try again.";
+
+/** Longer than the server's own limit, so this only fires when the request is truly stuck. */
+const REQUEST_TIMEOUT_MS = 45_000;
 const AUB_WEBSITE = "https://www.aub.edu.lb";
 
 /** The conversation is kept for this browser tab only, and capped. */
@@ -127,9 +131,12 @@ export function AssistantPanel() {
     setAsked(value);
     setError(null);
     setFailedQuestion(null);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
       const response = await fetch("/api/campus-assistant", {
         method: "POST",
+        signal: controller.signal,
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           question: value,
@@ -156,13 +163,19 @@ export function AssistantPanel() {
       saveTurns([...turns, { question: value, answer }].slice(-MAX_SAVED_TURNS));
       // Only a question typed in the box clears it; a card leaves the box alone.
       if (value === trimmed) setQuestion("");
-    } catch {
-      setError(GENERIC_ERROR);
+    } catch (caught) {
+      setError(caught instanceof DOMException && caught.name === "AbortError" ? TIMEOUT_ERROR : GENERIC_ERROR);
       setFailedQuestion(value);
     } finally {
+      clearTimeout(timer);
       sending.current = false;
       setPending(false);
       setAsked(null);
+      // The Ask button disables while waiting, which drops focus to the page;
+      // put it back in the box so a keyboard user can carry on.
+      if (document.activeElement === document.body || document.activeElement === null) {
+        inputRef.current?.focus({ preventScroll: true });
+      }
     }
   }
 

@@ -7,8 +7,10 @@ import { authError, fakeSupabase, postRequest } from '../helpers'
 
 vi.mock("server-only", () => ({}));
 // The real logger is server-only and writes to Supabase; record calls instead.
-vi.mock('@/modules/logging', () => ({
+vi.mock('@/modules/logging', async () => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  // The routes take trackApiRequest from the barrel; keep the real wrapper.
+  trackApiRequest: (await vi.importActual<typeof import("@/modules/logging/api-metrics")>("@/modules/logging/api-metrics")).trackApiRequest,
 }))
 
 vi.mock('@/lib/supabase/auth-client', async (importOriginal) => ({

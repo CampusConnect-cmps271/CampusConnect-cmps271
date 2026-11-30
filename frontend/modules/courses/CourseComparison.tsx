@@ -3,7 +3,7 @@ import { ComparisonUnavailable, getCourseComparison } from "./comparison-query";
 import { comparisonUrl } from "./comparison";
 import { courseUrl } from "./references";
 import type { CourseFilters } from "./search";
-import { formatRating, RATING_DIMENSIONS } from "@/modules/ratings/model";
+import { formatRating, RATING_DIMENSIONS } from "@/modules/ratings";
 import styles from "./comparison.module.css";
 
 export async function CourseComparison({ filters }: { filters: CourseFilters }) {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { sentryEnabled, sentryProjectUrl } from "@/modules/sentry/client";
 import { AppShell } from "./AppShell";
 
 const ADMIN_LINKS = [
@@ -36,9 +37,13 @@ export function AdminPageShell({
   maxWidth?: "max-w-4xl" | "max-w-5xl" | "max-w-6xl" | "max-w-7xl";
   children: ReactNode;
 }) {
+  const sentryHref = sentryEnabled(process.env.NEXT_PUBLIC_SENTRY_DSN, process.env.SENTRY_ENABLED)
+    ? sentryProjectUrl(process.env.SENTRY_ORG, process.env.NEXT_PUBLIC_SENTRY_DSN)
+    : null;
+
   return (
     <AppShell>
-      <main className="min-h-screen bg-[var(--maroon-50)] px-4 py-6 text-[var(--ink)] sm:px-6 sm:py-10">
+      <main id="main-content" className="min-h-screen bg-[var(--maroon-50)] px-4 py-6 text-[var(--ink)] sm:px-6 sm:py-10">
         <div className={`mx-auto flex w-full ${maxWidth} flex-col gap-6`}>
           <header className="overflow-hidden rounded-2xl border border-[var(--maroon-200)] bg-white shadow-[var(--shadow-md)]">
             <div className="bg-[linear-gradient(135deg,var(--maroon-deep),var(--maroon))] px-5 py-6 text-white sm:px-7">
@@ -56,6 +61,17 @@ export function AdminPageShell({
                   {label}
                 </Link>
               ))}
+              {/* SCRUM-317: our Sentry project, when Sentry is configured. */}
+              {sentryHref ? (
+                <a
+                  href={sentryHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-10 shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-[var(--ink-soft)] hover:bg-[var(--maroon-50)] hover:text-[var(--maroon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
+                >
+                  Sentry<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : null}
             </nav>
           </header>
           {children}

@@ -1,5 +1,5 @@
 
-import { BackLink } from "@/modules/navigation/components/BackLink";
+import { BackLink } from "@/modules/navigation/client";
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/modules/auth";
@@ -20,7 +20,7 @@ export default async function EditPostPage({
 
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, author_id, title, body, category")
+    .select("id, author_id, title, body, category, edited_at")
     .eq("id", id)
     .eq("status", "published")
     .maybeSingle();
@@ -46,7 +46,7 @@ export default async function EditPostPage({
 
   return (
     <AppShell>
-<main className="mx-auto max-w-2xl px-4 py-10">
+<main id="main-content" className="mx-auto max-w-2xl px-4 py-10">
       <BackLink
         href={`/posts/${post.id}`}
         className="mb-6 inline-block text-sm text-[var(--maroon)] hover:underline"

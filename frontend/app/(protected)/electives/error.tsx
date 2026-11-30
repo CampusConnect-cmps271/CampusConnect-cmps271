@@ -6,7 +6,7 @@ import styles from "@/modules/electives/electives.module.css";
 export default function ElectivesError({ reset }: { reset: () => void }) {
   return (
     <div className={styles.root} data-warm-page data-electives-page data-back-bubble>
-      <main className={styles.page}>
+      <main id="main-content" className={styles.page}>
         <section role="alert" className={styles.card}>
           <h1 className={styles.stepTitle}>Electives are temporarily unavailable</h1>
           <p className={styles.stepText}>Please try again in a moment.</p>

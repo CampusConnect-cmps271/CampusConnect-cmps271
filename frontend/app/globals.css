@@ -18,6 +18,19 @@
   --success: #1d7a43;
   --danger: #b3261e;
 
+  /* Status backgrounds, and the semester planner's calendar entries (SCRUM-303). */
+  --success-50: #eaf6ee;
+  --danger-50: #fdecea;
+  --danger-100: #f8d2cd;
+  --warning: #8a5300;
+  --warning-50: #fff6e5;
+  --plan-item: #9a5b00;
+  --plan-item-50: #fff1d6;
+  --plan-item-ink: #4d2d00;
+  --plan-event: #2f6f8f;
+  --plan-event-50: #e1f0f7;
+  --plan-event-ink: #143847;
+
   --font-heading: var(--font-montserrat), 'Segoe UI', system-ui, sans-serif;
   --font-body: var(--font-lora), Georgia, 'Times New Roman', serif;
 

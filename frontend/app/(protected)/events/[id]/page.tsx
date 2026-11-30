@@ -1,4 +1,4 @@
-import { BackLink } from "@/modules/navigation/components/BackLink";
+import { BackLink } from "@/modules/navigation/client";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
@@ -7,17 +7,20 @@ import { createClient } from "@/lib/supabase/server";
 import {
   getEventDetail,
   type EventDetail,
-} from "@/modules/events/detail";
-import EventSaveControls from "@/modules/events/EventSaveControls";
+} from "@/modules/events";
+import { EventSaveControls } from "@/modules/events";
 import { EventGoingControl } from "@/modules/planner";
-import { CATEGORY_TONES } from "@/modules/posts/category-tones";
+import { CATEGORY_TONES } from "@/modules/posts";
 import styles from "@/modules/events/events-page.module.css";
 
 type PageProps = {
   params: Promise<{ id: string }>;
 };
 
-function formatEventDate(value: string) {
+function formatEventDate(value: string | null | undefined) {
+  if (!value) return "Date to be announced";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date to be announced";
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Beirut",
     weekday: "long",
@@ -27,7 +30,7 @@ function formatEventDate(value: string) {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h12",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 function safeRegistrationUrl(value: string | null) {
@@ -92,19 +95,19 @@ function EventInformation({
     },
     {
       label: "Timezone",
-      value: event.timezone,
+      value: event.timezone?.trim() || "Asia/Beirut",
     },
     {
       label: "Location",
-      value: event.location,
+      value: event.location?.trim() || "Location to be announced",
     },
     {
       label: "Category",
-      value: event.category,
+      value: event.category?.trim() || "Uncategorized",
     },
     {
       label: "Organizer",
-      value: event.organizer_display_name,
+      value: event.organizer_display_name?.trim() || "Organizer not specified",
     },
   ];
 
@@ -260,7 +263,7 @@ export default async function EventDetailsPage({
 
     return (
       <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
-        <main className={`${styles.page} ${styles.narrow}`}>
+        <main id="main-content" className={`${styles.page} ${styles.narrow}`}>
           <BackBubble href="/events" label="Back to events" />
           <section role="alert" className={styles.notice}>
             <h1 className={styles.sheetTitle}>
@@ -281,7 +284,7 @@ export default async function EventDetailsPage({
 
   return (
     <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
-      <main className={`${styles.page} ${styles.narrow}`}>
+      <main id="main-content" className={`${styles.page} ${styles.narrow}`}>
         <BackBubble href="/events" label="Back to campus events" />
 
         <header className="flex flex-col gap-2">
@@ -291,7 +294,7 @@ export default async function EventDetailsPage({
               className={styles.chip}
               style={{ background: tone?.card ?? "#F6E9EA", color: tone?.tagInk ?? "#2B1720" }}
             >
-              {event.category}
+              {event.category?.trim() || "Uncategorized"}
             </span>
           </div>
 

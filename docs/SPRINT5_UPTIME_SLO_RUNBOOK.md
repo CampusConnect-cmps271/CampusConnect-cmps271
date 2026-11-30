@@ -52,7 +52,7 @@ Do not disconnect or stress production. Coordinate a staging window and capture 
 ## Operator response
 
 1. Confirm whether the signal is a 5xx/timeout, health failure, 4xx/auth issue or 429 capacity/rate-limit event.
-2. Check deployment status, Supabase status/advisors, recent releases and redacted error groups.
+2. Check deployment status, Supabase status/advisors, recent releases and redacted error groups. Sentry issues for the same window carry the release and route; see the triage workflow in [SENTRY.md](SENTRY.md).
 3. Identify the smallest safe mitigation: roll back the latest deployment, disable the optional provider, or restore the known-good staging/production configuration through the approved platform control.
 4. Never paste secrets into logs or Jira. Rotate any credential suspected of exposure.
 5. Verify recovery with at least three passing external checks and the relevant component health check.

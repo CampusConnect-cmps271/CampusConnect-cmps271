@@ -229,6 +229,20 @@ function list(request, response, rows, params) {
 
 const isMember = (communityId, studentId) => members.some((row) => row.community_id === communityId && row.student_id === studentId);
 
+// SCRUM-308: a test starts its own students afresh (POST /test/reset in
+// mock-supabase.mjs): the communities they created go with everything in
+// them, and so do their memberships, follows and posts elsewhere.
+export function resetCommunitiesFor(ids) {
+  const gone = new Set(communities.filter((community) => ids.includes(community.owner_id)).map((community) => community.id));
+  const drop = (rows, mine) => {
+    for (let i = rows.length - 1; i >= 0; i--) if (gone.has(rows[i].community_id ?? rows[i].id) || mine(rows[i])) rows.splice(i, 1);
+  };
+  drop(communities, () => false);
+  drop(members, (row) => ids.includes(row.student_id));
+  drop(follows, (row) => ids.includes(row.student_id));
+  drop(posts, (row) => ids.includes(row.author_id));
+}
+
 export async function handleCommunities(request, response, url, claims) {
   const path = url.pathname;
   const me = claims.sub ?? null;

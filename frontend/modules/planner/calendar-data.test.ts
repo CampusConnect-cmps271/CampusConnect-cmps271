@@ -31,8 +31,8 @@ const plan: PlanDetails = {
     },
   ],
   items: [
-    { id: "i-quiz", plan_id: FIXTURE_PLAN.id, plan_course_id: "pc-2", title: "Quiz", on_date: "2027-03-24", start_minute: 720, end_minute: 750 },
-    { id: "i-due", plan_id: FIXTURE_PLAN.id, plan_course_id: null, title: "Essay due", on_date: "2027-03-30", start_minute: null, end_minute: null },
+    { id: "i-quiz", course_code: "TYP 202", title: "Quiz", on_date: "2027-03-24", start_minute: 720, end_minute: 750 },
+    { id: "i-due", course_code: null, title: "Essay due", on_date: "2027-03-30", start_minute: null, end_minute: null },
   ],
 };
 

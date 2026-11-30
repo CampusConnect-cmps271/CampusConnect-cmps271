@@ -6,7 +6,7 @@
 
 **Architecture:** Add Gemini embeddings (768 numbers per text) stored in Supabase with `pgvector`. At question time embed the question, run the existing keyword RPCs and two new semantic RPCs, and merge the two ranked lists with reciprocal rank fusion. If embedding fails, search is keyword-only exactly as today. Stored text is embedded by a backfill script.
 
-**Tech Stack:** Next.js 16 (`frontend/`), Supabase Postgres + `pgvector` 0.8.2 (available in the local stack), Gemini `gemini-embedding-001`, vitest (`modules/**/*.test.ts`), `node --test` (`tests/*.test.mjs`).
+**Tech Stack:** Next.js 16 (`frontend/`), Supabase Postgres + `pgvector` 0.8.2 (available in the local stack), Gemini `gemini-embedding-001`, vitest (`modules/**/*.test.ts`), `node --test` (`tests/db/*.test.mjs`).
 
 **Spec:** `docs/superpowers/specs/2026-10-30-assistant-embeddings-design.md` (steps 1 to 3 only). Step 4, the graduation check, gets its own plan after Task 1 shows what the catalogue's requirement sections look like.
 
@@ -50,21 +50,21 @@
 
 **Files:**
 - Create: `supabase/migrations/20261030100000_campus_assistant_embeddings.sql`
-- Test: `frontend/tests/campus-assistant-semantic.test.mjs`
+- Test: `frontend/tests/db/campus-assistant-semantic.test.mjs`
 
 **Interfaces:**
 - Produces: column `embedding extensions.vector(768)` (nullable) on `public.campus_source_chunks` and `public.courses`; `public.search_campus_chunks_semantic(p_embedding extensions.vector(768), p_limit integer default 5, p_min_similarity real default 0.5)` returning the same columns as `search_campus_chunks`, with `relevance` = cosine similarity; `public.search_campus_courses_semantic(...)` likewise returning the same columns as `search_campus_courses`. Both run as the caller (`security invoker`), `set search_path = ''`, granted to `authenticated` and `service_role` only.
 
 PGlite 0.5.8 here has no `vector` extension, so this test runs against the local Supabase stack and skips itself when `http://127.0.0.1:54321` is unreachable.
 
-- [ ] **Step 1: Write the failing test** `tests/campus-assistant-semantic.test.mjs` using `createClient` from `@supabase/supabase-js` with the local URL and `SUPABASE_SECRET_KEY` from `.env.local`. Insert three chunk rows and three course rows (fixed ids prefixed `test-`) with hand-made 768-number vectors (a one-hot-ish vector helper), then assert:
+- [ ] **Step 1: Write the failing test** `tests/db/campus-assistant-semantic.test.mjs` using `createClient` from `@supabase/supabase-js` with the local URL and `SUPABASE_SECRET_KEY` from `.env.local`. Insert three chunk rows and three course rows (fixed ids prefixed `test-`) with hand-made 768-number vectors (a one-hot-ish vector helper), then assert:
   - `ranks the nearest vector first`: querying with chunk A's vector returns A before B.
   - `drops rows below the similarity floor`: an orthogonal vector returns no rows with `p_min_similarity = 0.5`.
   - `ignores rows with no embedding`.
   - `clears the embedding when the text changes`: update a chunk's `text`, then `embedding` is null; update only an unrelated column and it is kept (same for a course's `description`).
   - `limits results` to `p_limit`.
   Clean up the test rows in `after`.
-- [ ] **Step 2:** Run `node --test tests/campus-assistant-semantic.test.mjs`. Expected: FAIL (columns and functions missing).
+- [ ] **Step 2:** Run `node --test tests/db/campus-assistant-semantic.test.mjs`. Expected: FAIL (columns and functions missing).
 - [ ] **Step 3:** Write the migration: `create extension if not exists vector with schema extensions`; add the two columns; HNSW cosine indexes (`extensions.vector_cosine_ops`); a `before update` trigger on each table that sets `embedding = null` when `text` (chunks) or `name`/`description`/`department` (courses) change; the two functions. Because `search_path = ''`, qualify the operator as `operator(extensions.<=>)`. Similarity is `1 - distance`. Follow the structure, comments, `revoke`/`grant` and `notify pgrst, 'reload schema'` of `20261024100000_create_campus_assistant_sources.sql`.
 - [ ] **Step 4:** Apply with `npx supabase migration up --local` (from the repo root), rerun the test. Expected: PASS.
 - [ ] **Step 5:** Commit.
@@ -89,14 +89,14 @@ PGlite 0.5.8 here has no `vector` extension, so this test runs against the local
 
 **Files:**
 - Create: `frontend/scripts/lib/gemini-embed.mjs`, `frontend/scripts/embed-campus-content.mjs`
-- Test: `frontend/tests/campus-embed.test.mjs`
+- Test: `frontend/tests/db/campus-embed.test.mjs`
 - Modify: `frontend/package.json` (add `"embed:campus-content": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/embed-campus-content.mjs"`)
 
 **Interfaces:**
 - Produces: `embedTexts(texts: string[], options: { apiKey: string; taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY"; model?: string; fetchImpl?: typeof fetch }): Promise<number[][]>` in `gemini-embed.mjs` (uses `:batchEmbedContents`, at most 100 texts per request, 768 dimensions, normalised output, same default model as Task 3); in `embed-campus-content.mjs`: `chunkEmbeddingText(chunk: { text: string }): string`, `courseEmbeddingText(course: { code, name, department, description }): string` (code, name, department, then description, cut to 2000 characters), `pendingRows(client, table: "campus_source_chunks" | "courses", all: boolean)`, and the CLI `npm run embed:campus-content [-- --dry-run] [--all] [--hosted]`. Without `--all` it embeds only rows whose `embedding` is null.
 
 - [ ] **Step 1: Write the failing tests:** `courseEmbeddingText starts with the code and name and is cut to 2000 characters`; `embedTexts splits 250 texts into 3 requests and returns vectors in input order`; `embedTexts normalises each vector`; `a --dry-run run reads pending rows but writes nothing` (fake client records calls); `refuses a non-loopback Supabase URL without --hosted`.
-- [ ] **Step 2:** Run `node --test tests/campus-embed.test.mjs`. Expected: FAIL.
+- [ ] **Step 2:** Run `node --test tests/db/campus-embed.test.mjs`. Expected: FAIL.
 - [ ] **Step 3:** Implement. Write vectors with `update ... set embedding = '[...]'` per row through supabase-js using the secret key; print "N chunks and M courses embedded" at the end. Page chunks and courses are separate passes.
 - [ ] **Step 4:** Rerun tests. Then run for real: `npm run embed:campus-content`. Verify: `select count(*) from public.campus_source_chunks where embedding is null` and the same for `courses` both print 0.
 - [ ] **Step 5:** Commit.
@@ -163,4 +163,4 @@ PGlite 0.5.8 here has no `vector` extension, so this test runs against the local
 - [ ] **Step 3:** Implement the script (calls the same RPCs as the app, uses `gemini-embed.mjs` for hybrid mode, local Supabase only) and write `questions.json`.
 - [ ] **Step 4:** Run `npm run eval:assistant -- --mode keyword`, then `-- --mode hybrid`. Record both tables in `supabase/CAMPUS_ASSISTANT.md`. Expected: hybrid recall is higher for rephrased and interest questions and the unrelated questions return nothing. If unrelated questions return rows, raise the floor (try 0.55, 0.6) until they do not while page and course recall is kept; then change the default of `p_min_similarity` in a new migration `20261030110000_campus_assistant_similarity_floor.sql` (`create or replace` both functions) and rerun Task 2's test.
 - [ ] **Step 5:** In `CAMPUS_ASSISTANT.md` document, in order: `ingest:campus-sources`, `extract:courses`, `import:courses`, `embed:campus-content`, `eval:assistant`, and the rule that hosted pushes wait for the team to resolve the four missing migrations.
-- [ ] **Step 6:** Run the full suite: `npx vitest run` and `node --test tests/*.test.mjs`. Expected: PASS (the semantic test skips itself only when local Supabase is down). Commit.
+- [ ] **Step 6:** Run the full suite: `npx vitest run` and `node --test tests/db/*.test.mjs`. Expected: PASS (the semantic test skips itself only when local Supabase is down). Commit.

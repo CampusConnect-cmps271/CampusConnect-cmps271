@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { reportClientError } from "@/modules/logging/client";
+import { captureClientError } from "@/modules/sentry/client";
 
 export default function GlobalError({
   error,
@@ -11,8 +12,13 @@ export default function GlobalError({
   retry: () => void;
 }) {
   useEffect(() => {
-    reportClientError("frontend.error.global_boundary", error, {
-      digest: error.digest,
+    // Sentry too (SCRUM-317); its event id links our log entry to the event.
+    // The log is written either way, within a few seconds at most.
+    void captureClientError(error, error.digest).then((sentryEventId) => {
+      reportClientError("frontend.error.global_boundary", error, {
+        digest: error.digest,
+        ...(sentryEventId ? { sentry_event_id: sentryEventId } : {}),
+      });
     });
   }, [error]);
 
@@ -31,7 +37,7 @@ export default function GlobalError({
           padding: "24px",
         }}
       >
-        <main style={{ maxWidth: "520px", textAlign: "center" }}>
+        <main id="main-content" style={{ maxWidth: "520px", textAlign: "center" }}>
           <title>CampusConnect error</title>
           <h1>CampusConnect could not load</h1>
           <p>The error was recorded so the team can investigate it.</p>

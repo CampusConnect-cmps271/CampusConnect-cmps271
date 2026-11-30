@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { postSchema } from "@/modules/posts/schema";
+import { postSchema } from "@/modules/posts/client";
 
 /** A community's topic, as the database stores it. */
 export const COMMUNITY_TOPICS = ["course", "interest", "student_life", "housing", "other"] as const;

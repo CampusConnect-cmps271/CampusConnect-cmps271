@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/modules/auth";
 import { avatarInitial, avatarTint, ConversationView, getConversation } from "@/modules/messaging";
 import styles from "@/modules/messaging/messages.module.css";
-import { BackLink } from "@/modules/navigation/components/BackLink";
+import { BackLink } from "@/modules/navigation/client";
 
 type ConversationPageProps = {
   params: Promise<{ id: string }>;
@@ -60,6 +60,7 @@ export default async function ConversationPage({ params }: ConversationPageProps
         initialMessages={conversation.messages}
         initialHasEarlier={conversation.hasEarlier}
         lastReadAt={conversation.lastReadAt}
+        renderedAt={new Date().toISOString()}
       />
     </section>
   );

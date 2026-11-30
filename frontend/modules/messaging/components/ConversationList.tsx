@@ -5,7 +5,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { avatarInitial, avatarTint } from "../avatar";
 import { MESSAGE_ACTIVITY_EVENT, type MessageActivity } from "../events";
-import { formatRelativeTime, messagePreview } from "../format";
+import { formatListTime } from "@/lib/campus-time";
+import { countBadge, messagePreview, unreadMessagesText } from "../format";
 import type { ConversationSummary } from "../types";
 import styles from "../messages.module.css";
 
@@ -53,6 +54,7 @@ export function ConversationList({ conversations, now }: ConversationListProps) 
         lastMessageAt: item.createdAt,
         // The thread that produced it is open, so it is read.
         unread: false,
+        unreadCount: 0,
       });
     }
     return [...byId.values()].sort((a, b) => Date.parse(b.lastMessageAt) - Date.parse(a.lastMessageAt));
@@ -81,13 +83,13 @@ export function ConversationList({ conversations, now }: ConversationListProps) 
                     {name}
                   </span>
                   <span className={`${styles.rowPreview} ${conversation.unread ? styles.unreadText : ""}`} dir="auto">
-                    {conversation.unread ? <span className="sr-only">Unread: </span> : null}
+                    {conversation.unread ? <span className="sr-only">{unreadMessagesText(conversation.unreadCount)}: </span> : null}
                     {messagePreview(conversation.lastMessagePreview)}
                   </span>
                 </span>
                 <span className={styles.rowSide}>
-                  <time dateTime={conversation.lastMessageAt}>{formatRelativeTime(conversation.lastMessageAt, nowDate)}</time>
-                  {conversation.unread ? <span aria-hidden="true" className={styles.dot} /> : null}
+                  <time dateTime={conversation.lastMessageAt}>{formatListTime(conversation.lastMessageAt, nowDate)}</time>
+                  {conversation.unread ? <span aria-hidden="true" className={styles.badge}>{countBadge(conversation.unreadCount)}</span> : null}
                 </span>
               </Link>
             </li>

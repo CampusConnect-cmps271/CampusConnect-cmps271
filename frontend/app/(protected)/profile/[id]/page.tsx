@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { MessageButton } from "@/modules/messaging";
 import { getPinnedPost, getProfile, PinnedPostCard, ProfileView } from "@/modules/profiles";
-import { ProfileFrame } from "@/modules/profiles/components/ProfileFrame";
+import { ProfileFrame } from "@/modules/profiles";
 
 type StudentProfilePageProps = {
   params: Promise<{ id: string }>;

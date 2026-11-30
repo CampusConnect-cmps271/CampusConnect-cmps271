@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import CommentForm from "./comment-form";
 import ReplyButton from "./reply-button";
-import ReportDialog from "@/modules/moderation/report-dialog";
+import { ReportDialog } from "@/modules/moderation";
 import styles from "./post-page.module.css";
 
 type CommentRow = {
@@ -50,7 +50,7 @@ function CommentMeta({
       <strong>{comment.author_id === userId ? "You" : "CampusConnect student"}</strong>
       <span>
         {" · "}
-        <time>{new Date(comment.created_at).toLocaleString("en-US", { timeZone: "Asia/Beirut" })}</time>
+        <time dateTime={comment.created_at}>{new Date(comment.created_at).toLocaleString("en-US", { timeZone: "Asia/Beirut" })}</time>
       </span>
     </p>
   );

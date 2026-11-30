@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { deletePost } from "@/modules/posts/delete-actions";
-import { togglePostUpvote } from "@/modules/posts/upvote-actions";
-import { toggleSavedPost } from "@/modules/saved/actions";
-import { pinPost, unpinPost } from "@/modules/profiles/pin-actions";
-import { CATEGORY_TONES } from "@/modules/posts/category-tones";
-import { useToggle } from "@/modules/posts/use-toggle";
+import { deletePost } from "@/modules/posts/client";
+import { togglePostUpvote } from "@/modules/posts/client";
+import { toggleSavedPost } from "@/modules/saved";
+import { pinPost, unpinPost } from "@/modules/profiles/client";
+import { CATEGORY_TONES } from "@/modules/posts/client";
+import { useToggle } from "@/modules/posts/client";
 import styles from "./post-page.module.css";
 
 const ICON = {
@@ -92,7 +92,7 @@ export default function SwapPostCard({ postId, when, editedWhen, author, isOwner
         setDeleting(false);
         return;
       }
-      router.push("/skillswap");
+      router.push("/skillswap?notice=deleted");
     } catch {
       setError("Something went wrong. Please try again.");
       setDeleting(false);

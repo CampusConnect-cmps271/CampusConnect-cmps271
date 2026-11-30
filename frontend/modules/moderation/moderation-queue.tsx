@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { formatCampusDateTime } from "@/lib/campus-time";
 import { moderateReportedContent } from "./actions";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
@@ -55,13 +56,16 @@ export default function ModerationQueue({ items }: { items: ModerationQueueItem[
     router.refresh();
   }
 
+  const notice = message ? <p role={message.kind === "error" ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm ${message.kind === "error" ? "border-red-200 bg-red-50 text-[var(--danger)]" : "border-emerald-200 bg-emerald-50 text-[var(--success)]"}`}>{message.text}</p> : null;
+
+  // The decision's result stays above "Queue clear" when it emptied the queue.
   if (items.length === 0) {
-    return <div className="rounded-xl border border-dashed border-[var(--border)] bg-white p-8 text-center"><h2 className="text-lg font-bold text-[var(--ink)]">Queue clear</h2><p className="mt-2 text-sm text-[var(--ink-soft)]">There are no open reports requiring a decision.</p></div>;
+    return <div className="space-y-4">{notice}<div className="rounded-xl border border-dashed border-[var(--border)] bg-white p-8 text-center"><h2 className="text-lg font-bold text-[var(--ink)]">Queue clear</h2><p className="mt-2 text-sm text-[var(--ink-soft)]">There are no open reports requiring a decision.</p></div></div>;
   }
 
   return (
     <div className="space-y-4">
-      {message ? <p role={message.kind === "error" ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm ${message.kind === "error" ? "border-red-200 bg-red-50 text-[var(--danger)]" : "border-emerald-200 bg-emerald-50 text-[var(--success)]"}`}>{message.text}</p> : null}
+      {notice}
       {items.map((item) => (
         <article key={`${item.target_type}-${item.target_id}`} className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-[var(--shadow-sm)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -74,7 +78,7 @@ export default function ModerationQueue({ items }: { items: ModerationQueueItem[
           <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-[var(--maroon-50)] p-4 text-sm leading-6 text-[var(--ink)]">{item.preview}</p>
           <dl className="mt-3 grid gap-1 text-xs text-[var(--ink-soft)]">
             <div><dt className="inline font-semibold">Reasons:</dt> <dd className="inline">{item.reasons.join(", ")}</dd></div>
-            <div><dt className="inline font-semibold">First reported:</dt> <dd className="inline">{new Date(item.oldest_reported_at).toLocaleString()}</dd></div>
+            <div><dt className="inline font-semibold">First reported:</dt> <dd className="inline">{formatCampusDateTime(item.oldest_reported_at)}</dd></div>
           </dl>
 
           <Link

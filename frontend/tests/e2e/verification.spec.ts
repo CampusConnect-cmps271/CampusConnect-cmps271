@@ -97,6 +97,46 @@ test("continues to the profile after verification even when the roles migration 
   await expect(page.getByRole("button", { name: "Edit profile", exact: true })).toBeVisible();
 });
 
+// SCRUM-308: the whole sign-up journey, from the registration form to the
+// emailed code; the code step's Auth call is intercepted as above.
+test("a new student signs up, enters the emailed code and reaches their profile", { tag: "@critical" }, async ({ page }) => {
+  const newcomer = "newcomer@mail.aub.edu";
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill("Nour Khalil");
+  await page.getByLabel("University email", { exact: true }).fill(newcomer);
+  await page.getByLabel("Password", { exact: true }).fill("Campus-Connect-2026!");
+  await page.getByLabel("Confirm password", { exact: true }).fill("Campus-Connect-2026!");
+  await page.getByRole("button", { name: "Sign up", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Check your university email for your code" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("status").filter({ hasText: newcomer })).toBeVisible();
+
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const accessToken = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: "00000000-0000-4000-8000-000000000001", aud: "authenticated", role: "authenticated", email: newcomer, exp: Math.floor(Date.now() / 1000) + 3600 })}.test-signature`;
+  await page.route("**/auth/v1/verify", (route) => route.fulfill({ json: {
+    access_token: accessToken, refresh_token: "test-refresh-token", expires_in: 3600, token_type: "bearer",
+    user: { id: "00000000-0000-4000-8000-000000000001", email: newcomer, email_confirmed_at: "2026-11-30T12:00:00Z", aud: "authenticated", role: "authenticated" },
+  } }));
+  await page.getByRole("link", { name: "Enter your code" }).click();
+  await expect(page.getByLabel("University email", { exact: true })).toHaveValue(newcomer);
+  await page.getByLabel("Verification code").fill("01234567");
+  await page.getByRole("button", { name: "Verify email", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Email verified", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Continue to CampusConnect" }).click();
+  await expect(page).toHaveURL("http://127.0.0.1:3100/profile");
+});
+
+test("signing up with an address that already has an account says to log in instead", async ({ page }) => {
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill("Nour Khalil");
+  await page.getByLabel("University email", { exact: true }).fill("taken-student@mail.aub.edu");
+  await page.getByLabel("Password", { exact: true }).fill("Campus-Connect-2026!");
+  await page.getByLabel("Confirm password", { exact: true }).fill("Campus-Connect-2026!");
+  await page.getByRole("button", { name: "Sign up", exact: true }).click();
+  await expect(page.getByText("This email is already registered. Log in instead.")).toBeVisible({ timeout: 20_000 });
+  await expect(page).toHaveURL(/\/register$/);
+  await expect(page.getByLabel("University email", { exact: true })).toHaveValue("taken-student@mail.aub.edu");
+});
+
 test("keeps the page usable after a network failure", async ({ page }) => {
   await openVerification(page);
   await page.route("**/auth/v1/verify", (route) => route.abort("failed"));

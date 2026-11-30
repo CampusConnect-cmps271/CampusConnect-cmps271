@@ -1,12 +1,13 @@
 import { Fragment } from "react";
 import { Search } from "lucide-react";
 import Link from "next/link";
+import { traceCoursePhase } from "@/modules/performance";
+import { withSentrySpan } from "@/modules/sentry";
 import { CatalogueUnavailable, getCourseCatalogue, type Course } from "./catalogue";
 import { COURSES_PER_PAGE, COURSE_RANGE_FILTERS, coursesUrl, type CourseFilters } from "./search";
 import styles from "./catalogue.module.css";
 import { courseUrl } from "./references";
-import { getCourseRatings } from "@/modules/ratings/queries";
-import { formatRating, MIN_RATING_REVIEWS, type RatingSummary } from "@/modules/ratings/model";
+import { formatRating, getCourseRatings, MIN_RATING_REVIEWS, type RatingSummaryData as RatingSummary } from "@/modules/ratings";
 import { CourseFilterForm } from "./CourseFilterForm";
 import { MAX_COMPARISON_COURSES } from "./codes";
 import { comparisonUrl, toggleComparison } from "./comparison";
@@ -31,7 +32,7 @@ function ratingParts(summary: RatingSummary | undefined) {
 export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
   // Authentication redirects must escape this catch, rather than becoming
   // a misleading database error (the page calls requireUser before rendering).
-  const result = await getCourseCatalogue(filters).then(
+  const result = await traceCoursePhase("catalogue_load", () => withSentrySpan("courses.catalogue", "db.query", () => getCourseCatalogue(filters))).then(
     (data) => ({ data, failed: false as const }),
     (error: unknown) => {
       if (error instanceof CatalogueUnavailable) {
@@ -48,14 +49,13 @@ export async function CourseCatalogue({ filters }: { filters: CourseFilters }) {
     </section>
   );
   const { courses, departments, semesters, total, page, pages, filterError } = result.data;
-  const ratings = result.data.ratings ?? await getCourseRatings(courses.map((course) => course.id));
+  const ratings = result.data.ratings ?? await traceCoursePhase("ratings_load", () => getCourseRatings(courses.map((course) => course.id)));
 
   const compare = filters.compare ?? [];
   const activeRanges = COURSE_RANGE_FILTERS.reduce(
     (count, range) => count + Number(filters[range.minimum] !== undefined) + Number(filters[range.maximum] !== undefined), 0);
   const clearHref = coursesUrl({ query: "", department: "", page: 1, compare: filters.compare });
   const dirty = Boolean(filters.query || filters.department || filters.semester) || activeRanges > 0;
-
   return <>
     <CourseFilterForm key={coursesUrl(filters)} className={styles.form}>
       <input type="checkbox" id="course-more-filters" className={styles.toggle}

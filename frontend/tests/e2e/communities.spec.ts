@@ -36,7 +36,9 @@ const found = (page: Page) => page.getByRole("list", { name: "Communities found"
 // The Posts section, which shows Following until All communities is chosen.
 const posts = (page: Page) => page.getByRole("region", { name: "Posts", exact: true });
 
-test("a student creates a course community; another finds it, joins and posts; the post reaches followers", async ({ browser }) => {
+test("a student creates a course community; another finds it, joins and posts; the post reaches followers", { tag: "@critical" }, async ({ browser, request }) => {
+  // SCRUM-308: start its accounts afresh, so the test can run again.
+  await request.post("http://127.0.0.1:3101/test/reset?emails=communities-amal@mail.aub.edu,communities-bilal@mail.aub.edu");
   test.setTimeout(120_000);
   const owner = await browser.newPage();
   await logIn(owner, amal);
@@ -172,7 +174,7 @@ test("unfollowing keeps the membership and empties Following; leaving ends posti
   await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toBeVisible();
 });
 
-test("a non-member can read but not post; an archived community refuses joining and posting", async ({ page }) => {
+test("a non-member can read but not post; an archived community refuses joining and posting", { tag: "@critical" }, async ({ page }) => {
   await logIn(page, dani);
 
   // All communities shows posts from communities dani doesn't follow, each with its community.

@@ -71,3 +71,6 @@
 .skeleton { background: #F6E9EA; border-radius: 999px; animation: pulse 1.6s ease-in-out infinite; }
 .skeletonCard { flex: 2 1 300px; min-height: 240px; border-radius: 32px; background: #F6E9EA; animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .55; } }
+
+.cover { position: relative; display: block; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; border-radius: 16px; background: rgba(255,255,255,.6); }
+.coverCount { position: absolute; right: 8px; bottom: 8px; padding: 4px 12px; border-radius: 999px; background: rgba(43,23,32,.85); color: #FFFFFF; font-size: 12px; font-weight: 700; }

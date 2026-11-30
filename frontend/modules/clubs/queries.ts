@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { requireUser } from "@/modules/auth";
 import { getCurrentUserAndRole } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +40,8 @@ export async function listClubCategories() {
   return [...new Set((data ?? []).map((row) => row.category as string))];
 }
 
-export async function getClubBySlug(slug: string): Promise<ClubProfile | null> {
+/** Memoised per request: the club page's layout, metadata and page share one read. */
+export const getClubBySlug = cache(async (slug: string): Promise<ClubProfile | null> => {
   await requireUser();
   const supabase = await createClient();
   const { data, error } = await supabase.from("clubs").select(PROFILE_COLUMNS).eq("slug", slug).maybeSingle<ClubProfile>();
@@ -48,7 +50,7 @@ export async function getClubBySlug(slug: string): Promise<ClubProfile | null> {
     throw new ClubQueryError("This club could not be loaded.");
   }
   return data;
-}
+});
 
 export async function getClubAccess(clubId: string) {
   const { user, role } = await getCurrentUserAndRole();

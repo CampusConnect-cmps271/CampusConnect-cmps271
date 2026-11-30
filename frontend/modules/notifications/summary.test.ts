@@ -5,8 +5,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/modules/auth", () => ({ getCurrentUser: mocks.getCurrentUser, requireUser: mocks.requireUser }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
 vi.mock("@/modules/profiles", () => ({ getDisplayNames: async () => ({}) }));
-vi.mock("@/modules/logging", () => ({ log: { error: vi.fn() } }));
-vi.mock("@/modules/logging/api-metrics", () => ({ trackApiRequest: (_endpoint: string, _method: string, handler: unknown) => handler }));
+vi.mock("@/modules/logging", () => ({ log: { error: vi.fn() }, trackApiRequest: (_endpoint: string, _method: string, handler: unknown) => handler }));
 vi.mock("@/modules/notifications", async () => ({ getNotificationSummaryForUser: (await import("./queries")).getNotificationSummaryForUser }));
 
 import { GET } from "@/app/api/notifications/route";

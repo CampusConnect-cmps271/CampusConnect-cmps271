@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/modules/auth";
 import { getNotificationSummaryForUser } from "@/modules/notifications";
-import { trackApiRequest } from "@/modules/logging/api-metrics";
+import { trackApiRequest } from "@/modules/logging";
 
 async function getNotifications(): Promise<Response> {
   const user = await getCurrentUser();

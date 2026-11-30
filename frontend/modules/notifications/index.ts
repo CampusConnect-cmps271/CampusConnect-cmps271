@@ -24,9 +24,11 @@ export {
   badgeText,
   bellLabel,
   COMMENTS_ANCHOR,
-  formatNotificationTime,
+  groupNotifications,
+  markedReadText,
   notificationHref,
   notificationSentence,
+  notificationWhen,
   TITLE_LENGTH,
 } from "./format";
 

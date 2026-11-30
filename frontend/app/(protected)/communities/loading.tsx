@@ -3,7 +3,7 @@ import styles from "@/modules/communities/communities-page.module.css";
 export default function CommunitiesLoading() {
   return (
     <div className={styles.root} data-warm-page data-communities-page data-back-bubble>
-      <main className={styles.page} role="status" aria-label="Loading communities">
+      <main id="main-content" className={styles.page} role="status" aria-label="Loading communities">
         <div className={styles.top}>
           <h1 className={styles.heading}>Communities</h1>
         </div>

@@ -6,7 +6,7 @@ import styles from "@/modules/campus-assistant/components/assistant.module.css";
 export default function AssistantError({ reset }: { reset: () => void }) {
   return (
     <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
-      <main className={styles.page}>
+      <main id="main-content" className={styles.page}>
         <section role="alert" className={styles.alertPage}>
           <h1>The assistant could not be loaded</h1>
           <p>Something went wrong. Please try again.</p>

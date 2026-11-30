@@ -94,7 +94,7 @@ describe("startConversation", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it.each(["22023", "P0002"])("explains a rejection from the database (%s)", async (code) => {
+  it.each(["22023", "P0002", "42501"])("explains a rejection from the database (%s)", async (code) => {
     mocks.rpc.mockResolvedValue({ data: null, error: { code } });
 
     expect(await startConversation(otherId)).toEqual({ error: "You can't message this student." });
@@ -174,11 +174,12 @@ describe("sendMessage", () => {
     );
   });
 
-  it("reports any other failure without the message text", async () => {
+  it("reports any other failure as worth retrying, without the message text", async () => {
     mocks.single.mockResolvedValue({ data: null, error: { code: "08006" } });
 
     expect(await sendMessage(conversationId, "Secret plans")).toEqual({
-      error: "Your message wasn't sent. Please try again.",
+      error: "Couldn't send.",
+      retry: true,
     });
     expect(mocks.error).toHaveBeenCalledWith(
       "messaging.message.failure",

@@ -3,39 +3,53 @@
 import { useActionState } from "react";
 import { MessageCircle } from "lucide-react";
 import type { StartConversationState } from "../actions";
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./styles";
 
 type MessageButtonFormProps = {
   /** startConversation, already bound to the other student's id. */
   action: () => Promise<StartConversationState>;
   studentName: string;
-  /** Visible text instead of "Message"; it should name the student. */
-  label?: string;
+  /** On a post card: "Message", secondary, with the name for screen readers. */
+  compact?: boolean;
 };
 
-export function MessageButtonForm({ action, studentName, label }: MessageButtonFormProps) {
+/**
+ * "Message <name>": the same size and style wherever it appears, and a
+ * smaller secondary one on post cards, where the card's own link is the main
+ * action. A refusal ("You can't message this student.") or a failure is said
+ * under it.
+ */
+export function MessageButtonForm({ action, studentName, compact = false }: MessageButtonFormProps) {
   const [state, formAction, pending] = useActionState(action, null);
 
   return (
-    <form action={formAction}>
+    <form action={formAction} className="flex flex-col items-start gap-1">
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#7A1E36] px-7 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A] disabled:opacity-60"
+        aria-busy={pending || undefined}
+        className={compact ? `${SECONDARY_BUTTON} px-3` : PRIMARY_BUTTON}
       >
         <MessageCircle aria-hidden="true" className="size-4" />
-        {pending ? (
-          "Opening…"
-        ) : label ? (
-          label
+        {compact ? (
+          pending ? (
+            <>
+              Opening…<span className="sr-only"> conversation with {studentName}</span>
+            </>
+          ) : (
+            <>
+              Message<span className="sr-only"> {studentName}</span>
+            </>
+          )
+        ) : pending ? (
+          `Opening conversation with ${studentName}…`
         ) : (
-          <>
-            Message<span className="sr-only"> {studentName}</span>
-          </>
+          `Message ${studentName}`
         )}
       </button>
 
       {state?.error ? (
-        <p role="alert" className="mt-2 text-xs text-red-600">
+        <p role="alert" className="text-xs text-[var(--danger)]">
           {state.error}
         </p>
       ) : null}

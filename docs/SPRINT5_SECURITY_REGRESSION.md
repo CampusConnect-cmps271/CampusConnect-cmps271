@@ -16,15 +16,15 @@ GitHub Actions also runs dependency audit and CodeQL through `.github/workflows/
 
 | Risk | Reproducible evidence | Expected protection |
 | --- | --- | --- |
-| Cross-user posts, reports and audit rows | `tests/moderation.test.mjs` | Students cannot read moderation data or audit rows; reports are private; only staff decide reports. |
-| Private messages and read state | `tests/messaging.test.mjs` | Only conversation participants read messages; each participant changes only their own read state. |
-| Study plans, courses and meetings | `tests/planner.test.mjs` | A student cannot read, move, edit or delete another student's plan data. |
-| Saved events and reminder ownership | `tests/event-reminders.test.mjs` | A student cannot save for another account or read another student's reminder schedule. |
-| Club membership and verification | `tests/clubs.test.mjs` | Memberships are private; representatives cannot approve their own verification request; decisions are audited. |
-| Event ownership | `tests/event-management.test.mjs` | Organizers and administrators cannot change ownership or edit/cancel another organizer's event. |
-| Roles, admin functions and pages | `tests/roles-permissions.test.mjs`, browser tests | Students cannot list/assign roles; anonymous callers cannot execute administrator functions; protected pages redirect non-admins. |
-| Suspensions and moderation permissions | `tests/moderation.test.mjs` | Suspended sessions cannot create posts, comments, votes or reports; privileged actions require role checks. |
-| Log privacy and secrets | `modules/logging/redact.test.ts`, `tests/monitoring-security.test.mjs` | Sensitive keys and tokens are redacted; only administrators read app logs; clients cannot insert fake logs. |
+| Cross-user posts, reports and audit rows | `tests/db/moderation.test.mjs` | Students cannot read moderation data or audit rows; reports are private; only staff decide reports. |
+| Private messages and read state | `tests/db/messaging.test.mjs` | Only conversation participants read messages; each participant changes only their own read state. |
+| Study plans, courses and meetings | `tests/db/planner.test.mjs` | A student cannot read, move, edit or delete another student's plan data. |
+| Saved events and reminder ownership | `tests/db/event-reminders.test.mjs` | A student cannot save for another account or read another student's reminder schedule. |
+| Club membership and verification | `tests/db/clubs.test.mjs` | Memberships are private; representatives cannot approve their own verification request; decisions are audited. |
+| Event ownership | `tests/db/event-management.test.mjs` | Organizers and administrators cannot change ownership or edit/cancel another organizer's event. |
+| Roles, admin functions and pages | `tests/db/roles-permissions.test.mjs`, browser tests | Students cannot list/assign roles; anonymous callers cannot execute administrator functions; protected pages redirect non-admins. |
+| Suspensions and moderation permissions | `tests/db/moderation.test.mjs` | Suspended sessions cannot create posts, comments, votes or reports; privileged actions require role checks. |
+| Log privacy and secrets | `modules/logging/redact.test.ts`, `tests/db/monitoring-security.test.mjs` | Sensitive keys and tokens are redacted; only administrators read app logs; clients cannot insert fake logs. |
 | Input abuse, XSS-like content and injection | schema/restriction tests plus parameterized database calls | Length/type checks reject malformed input; community restrictions reject unsafe content; database queries remain parameterized. |
 | Authentication rate limits | `modules/auth/actions.test.ts` | Rate-limited login/reset responses remain generic and do not disclose account existence. |
 | Dependency and source scanning | npm audit and CodeQL workflow | Critical/high findings must be fixed or explicitly block release; scan completion alone is not acceptance. |

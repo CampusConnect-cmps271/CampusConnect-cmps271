@@ -1,37 +1,35 @@
+import { AppShell } from "@/components/AppShell";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/modules/auth";
-import { BackLink } from "@/modules/navigation/components/BackLink";
 import { getSkillSwapForEdit, SkillSwapForm, updateSkillSwapPost } from "@/modules/skillswap";
-import styles from "@/modules/skillswap/skillswap.module.css";
 
 export const metadata: Metadata = {
   title: "Edit skill swap · CampusConnect",
 };
 
-type EditSkillSwapPageProps = {
-  params: Promise<{ id: string }>;
-};
+const BACK = "inline-flex min-h-11 items-center self-start rounded-md text-sm font-semibold text-[var(--maroon)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
 
-export default async function EditSkillSwapPage({ params }: EditSkillSwapPageProps) {
+export default async function EditSkillSwapPage({ params }: PageProps<"/skillswap/[id]/edit">) {
   await requireUser();
   const { id } = await params;
 
-  // Only the author's published SkillSwap posts; anything else is not found.
+  // layout.tsx has already answered 404 for anything that isn't the
+  // author's published SkillSwap post; this reads the same cached row.
   const swap = await getSkillSwapForEdit(id);
   if (!swap) notFound();
 
   return (
-    <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
-      <main className={`${styles.page} ${styles.narrow}`}>
-        <BackLink href={`/posts/${swap.postId}`} aria-label="Back to the skill swap" title="Back to the skill swap" className={styles.backBubble}>
-          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
-        </BackLink>
+    <AppShell>
+      <main id="main-content" className="flex-1 px-4 py-6 sm:py-10">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+          <Link href={`/posts/${swap.postId}`} className={BACK}>
+            <span aria-hidden="true">←</span> Back to post
+          </Link>
 
-        <h1 className={styles.heading}>Edit skill swap</h1>
+          <h1 className="text-2xl font-bold text-[var(--ink)]">Edit skill swap</h1>
 
-        <div className={styles.card}>
           <SkillSwapForm
             action={updateSkillSwapPost.bind(null, swap.postId)}
             initialValues={{
@@ -47,6 +45,6 @@ export default async function EditSkillSwapPage({ params }: EditSkillSwapPagePro
           />
         </div>
       </main>
-    </div>
+    </AppShell>
   );
 }

@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { courses } from "./mock-courses.mjs";
+import { courses as baseCourses } from "./mock-courses.mjs";
+import { attributeCourses, attributeSections } from "./mock-attribute-courses.mjs";
+const courses = [...baseCourses, ...attributeCourses];
 
 // Test-only, in-memory stand-in for the planner tables: semester_plans,
-// plan_courses, plan_meetings, plan_items, going_events and
-// reorder_plan_courses, plus the saved events the planner reads. It mimics
+// plan_courses, plan_meetings, calendar_items, calendar_classes,
+// going_events, commit_plan_to_calendar and reorder_plan_courses, plus the saved events the planner reads. It mimics
 // just enough of PostgREST, RLS and the migrations' checks for
 // planner.spec.ts. Each test uses its own student, so nothing here needs
 // resetting between tests.
 export const plannerTestAccounts = {
+  "electives-schedule@mail.aub.edu": "00000000-0000-4000-8000-000000000509",
   "planner-rana@mail.aub.edu": "00000000-0000-4000-8000-000000000301",
   "planner-omar@mail.aub.edu": "00000000-0000-4000-8000-000000000302",
   "planner-phone@mail.aub.edu": "00000000-0000-4000-8000-000000000304",
@@ -21,6 +24,15 @@ export const plannerTestAccounts = {
   "planner-calendar@mail.aub.edu": "00000000-0000-4000-8000-00000000030b",
   // SCRUM-243: class times from sections of the imported schedule.
   "planner-sections@mail.aub.edu": "00000000-0000-4000-8000-00000000030c",
+  // SCRUM-303: the polish evidence, the Today view, the time-zone note and the axe scans.
+  "planner-polish@mail.aub.edu": "00000000-0000-4000-8000-00000000030d",
+  "planner-today@mail.aub.edu": "00000000-0000-4000-8000-00000000030e",
+  "planner-tz@mail.aub.edu": "00000000-0000-4000-8000-00000000030f",
+  "planner-a11y@mail.aub.edu": "00000000-0000-4000-8000-000000000310",
+  "planner-kbd@mail.aub.edu": "00000000-0000-4000-8000-000000000311",
+  "planner-other@mail.aub.edu": "00000000-0000-4000-8000-000000000312",
+  // SCRUM-303 follow-up: a plan whose two courses clash, fixed from the conflict list.
+  "planner-fix@mail.aub.edu": "00000000-0000-4000-8000-000000000313",
 };
 
 // SCRUM-243. New plans link themselves to an imported semester, as the
@@ -36,6 +48,7 @@ const TERM_SEMESTER = { "Spring 2027": "202720" };
 // section, MATH 201 isn't offered.
 const lecture = (days, start, end) => ({ days, start, end, type: "Lecture", location: "Test Hall 101", instructor: "Test Instructor" });
 const OFFERINGS = {
+  ...Object.fromEntries(attributeCourses.map(course=>[course.code,attributeSections(course)])),
   "MATH 202": [
     { crn: "90011", section: "1", sessions: [lecture("MWF", "09:00", "09:50")], instructors: ["Test Instructor"], connected_crns: ["90013"] },
     { crn: "90012", section: "2", sessions: [lecture("TR", "11:00", "12:15")], instructors: ["Test Instructor"], connected_crns: ["90013"] },
@@ -107,7 +120,10 @@ const savedEvents = events.map((event) => ({ student_id: plannerTestAccounts["pl
 const plans = [];
 const planCourses = [];
 const meetings = [];
+// The calendar (SCRUM-303 follow-up): the student's own items and the class
+// times of plans they committed.
 const items = [];
+const calendarClasses = [];
 const going = [];
 
 const TERM_PATTERN = /^(Fall|Spring|Summer) 20(2[5-9]|3[0-5])$/;
@@ -158,27 +174,68 @@ function deletePlanCourses(predicate) {
   const removed = removeWhere(planCourses, predicate);
   removeWhere(meetings, (meeting) => removed.some((planned) => planned.id === meeting.plan_course_id));
   removeWhere(sectionLinks, (link) => removed.some((planned) => planned.id === link.plan_course_id));
-  // plan_items.plan_course_id is "on delete set null".
-  for (const item of items) if (removed.some((planned) => planned.id === item.plan_course_id)) item.plan_course_id = null;
   return removed;
 }
 
 const addDays = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
-/** The item checks from the calendar migration; returns an error code or null. */
+// SCRUM-303: the Today view needs a plan whose dates cover the real today,
+// which moves, so these students start with one. Its dates and typed
+// (tentative) class times are synthetic, not AUB's: CMPS 240 all day, every
+// day, so something is always on "Now", and MATH 201 at 09:00 and 15:00, so
+// the day has an order and, before 15:00, a "Next". The two overlap.
+const beirutToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Beirut" }).format(new Date());
+const SEEDED = ["planner-today@mail.aub.edu", "planner-tz@mail.aub.edu", "planner-fix@mail.aub.edu"];
+function seedTodayPlan(email) {
+  const plan = {
+    id: randomUUID(),
+    student_id: plannerTestAccounts[email],
+    term: "Fall 2026",
+    starts_on: addDays(beirutToday, -20),
+    ends_on: addDays(beirutToday, 40),
+    resis_semester_id: null,
+  };
+  plans.push(plan);
+  const typed = (code, position, times) => {
+    const planned = { id: randomUUID(), plan_id: plan.id, course_id: courses.find((course) => course.code === code).id, position };
+    planCourses.push(planned);
+    for (let weekday = 1; weekday <= 7; weekday += 1) {
+      for (const [start, end] of times) {
+        meetings.push({ id: randomUUID(), plan_course_id: planned.id, weekday, start_minute: start, end_minute: end, timezone: "Asia/Beirut", source: "manual", crn: null });
+      }
+    }
+  };
+  typed("CMPS 240", 0, [[0, 23 * 60 + 59]]);
+  typed("MATH 201", 1, [[9 * 60, 10 * 60 + 15], [15 * 60, 16 * 60 + 15]]);
+}
+for (const email of SEEDED) seedTodayPlan(email);
+
+// SCRUM-308: a test starts its own students afresh (POST /test/reset in
+// mock-supabase.mjs), so it can run again: their plans, calendar items,
+// committed classes and going marks go, and a seeded student gets the seeded
+// plan back. Other students, in tests running alongside, keep theirs.
+export function resetPlannerStudents(emails) {
+  for (const email of emails) {
+    const id = plannerTestAccounts[email];
+    if (!id) continue;
+    const doomed = new Set(plans.filter((plan) => plan.student_id === id).map((plan) => plan.id));
+    deletePlanCourses((planned) => doomed.has(planned.plan_id));
+    removeWhere(plans, (plan) => plan.student_id === id);
+    for (const rows of [items, calendarClasses, going]) removeWhere(rows, (row) => row.student_id === id);
+    if (SEEDED.includes(email)) seedTodayPlan(email);
+  }
+}
+
+/** The calendar_items checks from 20261129220000_calendar_split.sql; returns an error code or null. */
 function itemProblem(item) {
-  const plan = plans.find((row) => row.id === item.plan_id);
-  if (!plan) return "42501";
   const title = typeof item.title === "string" ? item.title.trim() : "";
   const start = item.start_minute ?? null;
   const end = item.end_minute ?? null;
   const allDay = start === null && end === null;
   const timed = start !== null && end !== null && start >= 0 && start <= 1439 && end >= 1 && end <= 1440 && end > start;
   if (title.length < 1 || title.length > 120 || !(allDay || timed)) return "23514";
-  if (item.on_date < addDays(plan.starts_on, -30) || item.on_date > addDays(plan.ends_on, 30)) return "23514";
-  if (item.plan_course_id && !planCourses.some((row) => row.id === item.plan_course_id && row.plan_id === item.plan_id)) {
-    return "23503";
-  }
+  if (!(item.on_date >= "2025-01-01" && item.on_date <= "2036-12-31")) return "23514";
+  if (item.course_code != null && !(item.course_code.length >= 1 && item.course_code.length <= 20)) return "23514";
   return null;
 }
 
@@ -202,7 +259,6 @@ function planWithCourses(plan) {
           plan_course_sections: sectionLinks.filter((link) => link.plan_course_id === planned.id),
         };
       }),
-    plan_items: items.filter((item) => item.plan_id === plan.id),
   };
 }
 
@@ -243,7 +299,9 @@ export async function handlePlanner(request, response, url, claims) {
     "/rest/v1/semester_plans",
     "/rest/v1/plan_courses",
     "/rest/v1/plan_meetings",
-    "/rest/v1/plan_items",
+    "/rest/v1/calendar_items",
+    "/rest/v1/calendar_classes",
+    "/rest/v1/rpc/commit_plan_to_calendar",
     "/rest/v1/saved_events",
     "/rest/v1/going_events",
     "/rest/v1/rpc/reorder_plan_courses",
@@ -301,7 +359,8 @@ export async function handlePlanner(request, response, url, claims) {
       const removed = removeWhere(plans, (plan) => plan.id === eq(params, "id") && plan.student_id === userId);
       for (const plan of removed) {
         deletePlanCourses((planned) => planned.plan_id === plan.id);
-        removeWhere(items, (item) => item.plan_id === plan.id);
+        // calendar_classes.plan_id is "on delete set null": the copy stays.
+        for (const row of calendarClasses) if (row.plan_id === plan.id) row.plan_id = null;
       }
       return respond(request, response, 200, removed), true;
     }
@@ -382,39 +441,68 @@ export async function handlePlanner(request, response, url, claims) {
     }
   }
 
-  if (path === "/rest/v1/plan_items") {
+  if (path === "/rest/v1/calendar_items") {
+    if (method === "GET") {
+      const rows = items.filter((item) => item.student_id === userId).sort((a, b) => a.on_date.localeCompare(b.on_date));
+      return respond(request, response, 200, rows), true;
+    }
     if (method === "POST") {
       const input = await readBody(request);
-      if (!ownedPlan(input.plan_id, userId)) {
-        return fail(response, 403, "42501", "new row violates row-level security policy"), true;
-      }
-      const item = { id: randomUUID(), plan_course_id: null, start_minute: null, end_minute: null, ...input };
+      const item = { id: randomUUID(), course_code: null, start_minute: null, end_minute: null, ...input, student_id: userId };
       const problem = itemProblem(item);
-      if (problem) return fail(response, problem === "23503" ? 409 : 400, problem, "rejected item"), true;
-      if (items.filter((row) => row.plan_id === item.plan_id).length >= 100) {
-        return fail(response, 400, "54000", "A semester plan can hold at most 100 items"), true;
+      if (problem) return fail(response, 400, problem, "rejected item"), true;
+      if (items.filter((row) => row.student_id === userId).length >= 500) {
+        return fail(response, 400, "54000", "A calendar can hold at most 500 items"), true;
       }
       items.push(item);
       return respond(request, response, 201, [item]), true;
     }
     if (method === "PATCH") {
-      const item = items.find(
-        (row) => row.id === eq(params, "id") && row.plan_id === eq(params, "plan_id") && ownedPlan(row.plan_id, userId),
-      );
+      const item = items.find((row) => row.id === eq(params, "id") && row.student_id === userId);
       if (!item) return respond(request, response, 200, []), true;
-      const changed = { ...item, ...(await readBody(request)) };
+      const changed = { ...item, ...(await readBody(request)), student_id: userId };
       const problem = itemProblem(changed);
-      if (problem) return fail(response, problem === "23503" ? 409 : 400, problem, "rejected item"), true;
+      if (problem) return fail(response, 400, problem, "rejected item"), true;
       Object.assign(item, changed);
       return respond(request, response, 200, [item]), true;
     }
     if (method === "DELETE") {
-      const removed = removeWhere(
-        items,
-        (item) => item.id === eq(params, "id") && item.plan_id === eq(params, "plan_id") && ownedPlan(item.plan_id, userId),
-      );
+      const removed = removeWhere(items, (item) => item.id === eq(params, "id") && item.student_id === userId);
       return respond(request, response, 200, removed), true;
     }
+  }
+
+  if (path === "/rest/v1/calendar_classes") {
+    const term = eq(params, "term");
+    const mine = (row) => row.student_id === userId && (term === undefined || row.term === term);
+    if (method === "GET") return respond(request, response, 200, calendarClasses.filter(mine)), true;
+    if (method === "DELETE") return respond(request, response, 200, removeWhere(calendarClasses, mine)), true;
+  }
+
+  // commit_plan_to_calendar: replaces the term's copy with the plan's classes and its dates.
+  if (path === "/rest/v1/rpc/commit_plan_to_calendar" && method === "POST") {
+    const { target_plan: planId, classes } = await readBody(request);
+    const plan = ownedPlan(planId, userId);
+    if (!plan) return fail(response, 400, "P0002", "Semester plan not found"), true;
+    if (!Array.isArray(classes) || classes.length > 200) return fail(response, 400, "22023", "Up to 200 class times"), true;
+    removeWhere(calendarClasses, (row) => row.student_id === userId && row.term === plan.term);
+    for (const entry of classes) {
+      calendarClasses.push({
+        id: randomUUID(),
+        student_id: userId,
+        term: plan.term,
+        starts_on: plan.starts_on,
+        ends_on: plan.ends_on,
+        plan_id: plan.id,
+        course_name: "",
+        section: null,
+        crn: null,
+        timezone: "Asia/Beirut",
+        source: "resis",
+        ...entry,
+      });
+    }
+    return send(response, 200, classes.length), true;
   }
 
   // The planner's reads of saved events: every one is published and upcoming.

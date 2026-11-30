@@ -11,6 +11,7 @@ export {
   getMyProfile,
   getPinnedPost,
   getProfile,
+  getProfilePreviews,
 } from "./queries";
 
 export { updateMyProfile, type ProfileFormState } from "./actions";
@@ -32,10 +33,11 @@ export {
   type ProfileInput,
 } from "./schema";
 
-export type { PinnedPost, Profile } from "./types";
+export type { PinnedPost, Profile, ProfilePreview } from "./types";
 
 export { InterestTags } from "./components/InterestTags";
 export { PinnedPostCard } from "./components/PinnedPostCard";
 export { PinPostButton } from "./components/PinPostButton";
 export { ProfileCard } from "./components/ProfileCard";
 export { ProfileView } from "./components/ProfileView";
+export { ProfileFrame } from "./components/ProfileFrame";

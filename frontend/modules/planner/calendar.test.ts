@@ -87,13 +87,13 @@ describe("weekEntries", () => {
   const plan: PlanDetails = {
     ...FIXTURE_PLAN,
     items: [
-      { id: "i-exam", plan_id: FIXTURE_PLAN.id, plan_course_id: fix201.plan_course_id, title: "FIX 201 midterm", on_date: "2027-02-15", start_minute: 600, end_minute: 660, },
-      { id: "i-due", plan_id: FIXTURE_PLAN.id, plan_course_id: null, title: "Essay due", on_date: "2027-02-17", start_minute: null, end_minute: null },
+      { id: "i-exam", course_code: fix201.code, title: "FIX 201 midterm", on_date: "2027-02-15", start_minute: 600, end_minute: 660, },
+      { id: "i-due", course_code: null, title: "Essay due", on_date: "2027-02-17", start_minute: null, end_minute: null },
     ],
   };
   // Wed 17 Feb 2027, 13:00-15:00 Beirut: after FIX 203 ends at 12:45.
   const events: PlannerEvent[] = [
-    { id: "e-fair", title: "Career fair", starts_at: "2027-02-17T11:00:00Z", ends_at: "2027-02-17T13:00:00Z", location: "West Hall", going: true },
+    { id: "e-fair", title: "Career fair", starts_at: "2027-02-17T11:00:00Z", ends_at: "2027-02-17T13:00:00Z", location: "West Hall", going: true, cancelled: false },
   ];
   const input = { ...plan, events };
   const days = weekEntries({ plan, events, slots: calendarSlots(input), report: detectConflicts(input), monday: "2027-02-15" });

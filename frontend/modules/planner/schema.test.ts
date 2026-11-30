@@ -49,24 +49,23 @@ describe("HH:MM helpers", () => {
 
 describe("validateItemForm", () => {
   const window = { first: "2026-12-14", last: "2027-05-27" };
-  const valid = { title: "CMPS 202 midterm", date: "2027-03-02", start: "10:00", end: "11:00", planCourseId: "" };
+  const valid = { title: "CMPS 202 midterm", date: "2027-03-02", start: "10:00", end: "11:00", course: "" };
 
   it("accepts a timed item and an all-day item, trimming the title", () => {
     expect(validateItemForm({ ...valid, title: "  CMPS 202 midterm " }, window)).toEqual({
       success: true,
-      data: { title: "CMPS 202 midterm", date: "2027-03-02", start: 600, end: 660, planCourseId: null },
+      data: { title: "CMPS 202 midterm", date: "2027-03-02", start: 600, end: 660, course: null },
     });
     const allDay = validateItemForm({ ...valid, start: "", end: "" }, window);
     expect(allDay.success && allDay.data).toMatchObject({ start: null, end: null });
   });
 
-  it("keeps a linked course's id", () => {
-    const id = "72000000-0000-4000-8000-000000000101";
-    const result = validateItemForm({ ...valid, planCourseId: id }, window);
-    expect(result.success && result.data.planCourseId).toBe(id);
-    expect(validateItemForm({ ...valid, planCourseId: "not-an-id" }, window)).toMatchObject({
+  it("keeps the course an item belongs to, by its code", () => {
+    const result = validateItemForm({ ...valid, course: " CMPS  202 " }, window);
+    expect(result.success && result.data.course).toBe("CMPS 202");
+    expect(validateItemForm({ ...valid, course: "X".repeat(21) }, window)).toMatchObject({
       success: false,
-      errors: { planCourseId: "Choose a course from the list." },
+      errors: { course: "Choose a course from the list." },
     });
   });
 

@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { log } from "@/modules/logging";
 import { createClient } from "@/lib/supabase/server";
-import { itemWindow } from "./calendar";
+import { CALENDAR_ITEM_DATES } from "./calendar";
+import { classesToCommit } from "./commit";
 import { PLAN_NOT_FOUND, plannerErrorMessage } from "./errors";
 import {
   plannerIdSchema,
@@ -15,7 +16,7 @@ import {
   type ItemFieldErrors,
   type ItemFormValues,
 } from "./schema";
-import { readCourseSections } from "./queries";
+import { getCommittedClasses, getMyPlan, readCourseSections } from "./queries";
 import { chosenCrns, MAX_SECTIONS_PER_COURSE, type SectionNotice } from "./sections";
 import { officialTerm } from "./terms";
 
@@ -74,6 +75,10 @@ export async function createPlan(_previous: NewPlanState, formData: FormData): P
 
   log.info("planner.plan.created", { planId: data.id }, { userId: user.id });
   revalidatePath("/planner");
+  const electiveCourse = text(formData, "electiveCourse"), electiveSemester = text(formData, "electiveSemester");
+  if (plannerIdSchema.safeParse(electiveCourse).success && /^\d{6}$/.test(electiveSemester)) {
+    redirect(`/electives/schedule?course=${encodeURIComponent(electiveCourse)}&semester=${encodeURIComponent(electiveSemester)}`);
+  }
   redirect(`/planner/${data.id}`);
 }
 
@@ -213,114 +218,148 @@ export async function moveCourse(_previous: PlannerActionState, formData: FormDa
   return { ok: true, message: direction === "up" ? "Moved up." : "Moved down." };
 }
 
-/** The dates a plan's items may use, or null when the plan isn't the student's. */
-async function planItemWindow(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  planId: string,
-): Promise<{ first: string; last: string } | null> {
-  const { data } = await supabase
-    .from("semester_plans")
-    .select("starts_on, ends_on")
-    .eq("id", planId)
-    .maybeSingle<{ starts_on: string; ends_on: string }>();
-  return data ? itemWindow(data) : null;
+/** The calendar shows the student's items, classes and events. */
+function refreshCalendar() {
+  revalidatePath("/calendar");
 }
 
-/** Adds something to the plan's calendar: an exam, a study session, anything. */
+/** Adds something to the student's calendar: an exam, a study session, anything. */
 export async function addItem(_previous: ItemActionState, formData: FormData): Promise<ItemActionState> {
   const user = await requireUser();
-  const planId = idField(formData, "planId");
   const values = readItemForm(formData);
-  if (!planId) return { ok: false, message: PLAN_NOT_FOUND, values };
-
-  const supabase = await createClient();
-  const window = await planItemWindow(supabase, planId);
-  if (!window) return { ok: false, message: PLAN_NOT_FOUND, values };
-
-  const parsed = validateItemForm(values, window);
+  const parsed = validateItemForm(values, CALENDAR_ITEM_DATES);
   if (!parsed.success) return { ok: false, message: "Check the item's details.", values, errors: parsed.errors };
 
+  const supabase = await createClient();
   const { data, error } = await supabase
-    .from("plan_items")
+    .from("calendar_items")
     .insert({
-      plan_id: planId,
-      plan_course_id: parsed.data.planCourseId,
       title: parsed.data.title,
       on_date: parsed.data.date,
       start_minute: parsed.data.start,
       end_minute: parsed.data.end,
+      course_code: parsed.data.course,
     })
     .select("id")
     .single<{ id: string }>();
 
   if (error || !data) {
-    log.warn("planner.item.save_rejected", { planId, code: error?.code ?? "no_id" }, { userId: user.id });
+    log.warn("planner.item.save_rejected", { code: error?.code ?? "no_id" }, { userId: user.id });
     return { ok: false, message: plannerErrorMessage("saveItem", error?.code), values };
   }
 
-  log.info("planner.item.saved", { planId, itemId: data.id }, { userId: user.id });
-  refreshPlan(planId);
+  log.info("planner.item.saved", { itemId: data.id }, { userId: user.id });
+  refreshCalendar();
   return { ok: true, message: "Added to your calendar." };
 }
 
 /** Changes one of the student's items. */
 export async function updateItem(_previous: ItemActionState, formData: FormData): Promise<ItemActionState> {
   const user = await requireUser();
-  const planId = idField(formData, "planId");
   const itemId = idField(formData, "itemId");
   const values = readItemForm(formData);
-  if (!planId || !itemId) return { ok: false, message: ITEM_NOT_FOUND, values };
+  if (!itemId) return { ok: false, message: ITEM_NOT_FOUND, values };
 
-  const supabase = await createClient();
-  const window = await planItemWindow(supabase, planId);
-  if (!window) return { ok: false, message: PLAN_NOT_FOUND, values };
-
-  const parsed = validateItemForm(values, window);
+  const parsed = validateItemForm(values, CALENDAR_ITEM_DATES);
   if (!parsed.success) return { ok: false, message: "Check the item's details.", values, errors: parsed.errors };
 
+  const supabase = await createClient();
   const { data, error } = await supabase
-    .from("plan_items")
+    .from("calendar_items")
     .update({
-      plan_course_id: parsed.data.planCourseId,
       title: parsed.data.title,
       on_date: parsed.data.date,
       start_minute: parsed.data.start,
       end_minute: parsed.data.end,
+      course_code: parsed.data.course,
     })
     .eq("id", itemId)
-    .eq("plan_id", planId)
     .select("id");
 
   if (error) {
-    log.warn("planner.item.save_rejected", { planId, itemId, code: error.code ?? null }, { userId: user.id });
+    log.warn("planner.item.save_rejected", { itemId, code: error.code ?? null }, { userId: user.id });
     return { ok: false, message: plannerErrorMessage("saveItem", error.code), values };
   }
   if (!data?.length) return { ok: false, message: ITEM_NOT_FOUND, values };
 
-  log.info("planner.item.saved", { planId, itemId }, { userId: user.id });
-  refreshPlan(planId);
+  log.info("planner.item.saved", { itemId }, { userId: user.id });
+  refreshCalendar();
   return { ok: true, message: "Item updated." };
 }
 
 /** Removes one of the student's items. */
 export async function removeItem(_previous: PlannerActionState, formData: FormData): Promise<PlannerActionState> {
   const user = await requireUser();
-  const planId = idField(formData, "planId");
   const itemId = idField(formData, "itemId");
-  if (!planId || !itemId) return { ok: false, message: ITEM_NOT_FOUND };
+  if (!itemId) return { ok: false, message: ITEM_NOT_FOUND };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.from("plan_items").delete().eq("id", itemId).eq("plan_id", planId).select("id");
+  const { data, error } = await supabase.from("calendar_items").delete().eq("id", itemId).select("id");
 
   if (error) {
-    log.error("planner.item.remove_failure", { planId, itemId, code: error.code ?? null }, { userId: user.id });
+    log.error("planner.item.remove_failure", { itemId, code: error.code ?? null }, { userId: user.id });
     return { ok: false, message: plannerErrorMessage("removeItem", error.code) };
   }
   if (!data?.length) return { ok: false, message: ITEM_NOT_FOUND };
 
-  log.info("planner.item.removed", { planId, itemId }, { userId: user.id });
-  refreshPlan(planId);
+  log.info("planner.item.removed", { itemId }, { userId: user.id });
+  refreshCalendar();
   return { ok: true, message: "Item removed." };
+}
+
+/**
+ * Copies the plan's classes into the student's calendar, replacing what an
+ * earlier commit of the same term put there. Until then, planning never
+ * touches the calendar.
+ */
+export async function commitPlan(_previous: PlannerActionState, formData: FormData): Promise<PlannerActionState> {
+  const user = await requireUser();
+  const planId = idField(formData, "planId");
+  if (!planId) return { ok: false, message: PLAN_NOT_FOUND };
+
+  const plan = await getMyPlan(planId);
+  if (!plan) return { ok: false, message: PLAN_NOT_FOUND };
+  const classes = classesToCommit(plan);
+  // Nothing to copy: refuse a first commit, but let an update empty the term's copy.
+  if (classes.length === 0 && !(await getCommittedClasses(plan.term))?.length) {
+    return { ok: false, message: "Choose a section for a course first: there are no class times to add." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("commit_plan_to_calendar", { target_plan: planId, classes });
+
+  if (error) {
+    log.error("planner.plan.commit_failure", { planId, code: error.code ?? null }, { userId: user.id });
+    return { ok: false, message: plannerErrorMessage("commit", error.code) };
+  }
+
+  log.info("planner.plan.committed", { planId, classes: classes.length }, { userId: user.id });
+  refreshPlan(planId);
+  refreshCalendar();
+  return { ok: true, message: classes.length ? `${plan.term} is in your calendar.` : `Removed ${plan.term} from your calendar.` };
+}
+
+/** Takes a committed term's classes back out of the calendar; the plan stays as it is. */
+export async function uncommitPlan(_previous: PlannerActionState, formData: FormData): Promise<PlannerActionState> {
+  const user = await requireUser();
+  const planId = idField(formData, "planId");
+  if (!planId) return { ok: false, message: PLAN_NOT_FOUND };
+
+  const plan = await getMyPlan(planId);
+  if (!plan) return { ok: false, message: PLAN_NOT_FOUND };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("calendar_classes").delete().eq("term", plan.term);
+
+  if (error) {
+    log.error("planner.plan.uncommit_failure", { planId, code: error.code ?? null }, { userId: user.id });
+    return { ok: false, message: plannerErrorMessage("commit", error.code) };
+  }
+
+  log.info("planner.plan.uncommitted", { planId }, { userId: user.id });
+  refreshPlan(planId);
+  refreshCalendar();
+  return { ok: true, message: `Removed ${plan.term} from your calendar.` };
 }
 
 /**
@@ -417,13 +456,13 @@ export async function updateSectionTimes(_previous: PlannerActionState, formData
   redirect(doneUrl(planId, planCourseId, "updated"));
 }
 
-/** Every plan page and the event's own page show the going mark. */
+/** The calendar and the event's own page show the going mark. */
 function refreshGoing(eventId: string) {
-  revalidatePath("/(protected)/planner/[id]", "page");
+  revalidatePath("/calendar");
   revalidatePath(`/events/${eventId}`);
 }
 
-/** Marks one of the student's saved events as going, so it shows on their planner calendar. */
+/** Marks one of the student's saved events as going, so it shows on their calendar. */
 export async function markGoing(_previous: PlannerActionState, formData: FormData): Promise<PlannerActionState> {
   const user = await requireUser();
   const eventId = idField(formData, "eventId");
@@ -440,7 +479,7 @@ export async function markGoing(_previous: PlannerActionState, formData: FormDat
 
   log.info("planner.event.going", { eventId }, { userId: user.id });
   refreshGoing(eventId);
-  return { ok: true, message: "Added to your planner calendar." };
+  return { ok: true, message: "Added to your calendar." };
 }
 
 /** Removes the going mark; the event stays saved. */
@@ -459,5 +498,5 @@ export async function unmarkGoing(_previous: PlannerActionState, formData: FormD
 
   log.info("planner.event.not_going", { eventId }, { userId: user.id });
   refreshGoing(eventId);
-  return { ok: true, message: "Removed from your planner calendar." };
+  return { ok: true, message: "Removed from your calendar." };
 }

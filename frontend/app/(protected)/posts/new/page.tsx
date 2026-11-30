@@ -1,9 +1,9 @@
-import { BackLink } from "@/modules/navigation/components/BackLink";
+import { BackLink } from "@/modules/navigation/client";
 import Link from "next/link";
 import { requireUser } from "@/modules/auth";
 import { createClient } from "@/lib/supabase/server";
 import PostForm from "./post-form";
-import { readQuestionTitle, type PostSearchParams } from "@/modules/posts/search-navigation";
+import { readQuestionTitle, type PostSearchParams } from "@/modules/posts";
 import styles from "./new-post.module.css";
 
 export default async function NewPostPage({ searchParams }: { searchParams: Promise<PostSearchParams> }) {
@@ -23,7 +23,7 @@ export default async function NewPostPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className={styles.root} data-warm-page data-narrow-page data-hide-new-post data-back-bubble>
-      <main className={styles.page}>
+      <main id="main-content" className={styles.page}>
         <BackLink href="/home" aria-label="Back to home" title="Back to home" className={styles.backBubble}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

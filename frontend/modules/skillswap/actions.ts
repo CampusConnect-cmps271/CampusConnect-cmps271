@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { log } from "@/modules/logging";
-import { checkContentRestrictions } from "@/modules/moderation/restrictions";
+import { checkContentRestrictions } from "@/modules/moderation";
 import { createClient } from "@/lib/supabase/server";
 import {
   readSkillSwapForm,
@@ -75,11 +75,12 @@ async function restrictionMessage(
   return restriction.message;
 }
 
-function afterSave(postId: string): never {
+/** Opens the saved post, which says what happened ("Skill swap posted."). */
+function afterSave(postId: string, notice: "posted" | "saved"): never {
   revalidatePath("/skillswap");
   revalidatePath("/home");
   revalidatePath(`/posts/${postId}`);
-  redirect(`/posts/${postId}`);
+  redirect(`/posts/${postId}?notice=${notice}`);
 }
 
 /**
@@ -112,7 +113,7 @@ export async function createSkillSwapPost(
   }
 
   log.info("skillswap.post.created", { postId: data }, { userId: user.id });
-  afterSave(data);
+  afterSave(data, "posted");
 }
 
 /**
@@ -158,5 +159,5 @@ export async function updateSkillSwapPost(
   }
 
   log.info("skillswap.post.updated", { postId: id.data }, { userId: user.id });
-  afterSave(id.data);
+  afterSave(id.data, "saved");
 }

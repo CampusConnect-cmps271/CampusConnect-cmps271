@@ -18,7 +18,7 @@ import {
   plural,
   TopicBadge,
 } from "@/modules/communities";
-import { getMyUpvotedPostIds } from "@/modules/posts/feed";
+import { getMyUpvotedPostIds } from "@/modules/posts";
 import { getProfile } from "@/modules/profiles";
 import styles from "@/modules/communities/communities-page.module.css";
 

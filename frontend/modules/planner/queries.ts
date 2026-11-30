@@ -2,8 +2,8 @@ import "server-only";
 import { requireUser } from "@/modules/auth";
 import { log } from "@/modules/logging";
 import { createClient } from "@/lib/supabase/server";
-import { addDays, ITEM_WINDOW_DAYS, itemWindow, parseCalendarDate } from "./calendar";
-import { calendarEntries, type CalendarData, type SavedCalendarEvent } from "./calendar-data";
+import { addDays, calendarPlan, itemWindow, type CalendarTerm } from "./calendar";
+import { committedTerms, type CommittedClassRow } from "./commit";
 import { detectConflicts, type ConflictReport } from "./conflicts";
 import { PLANNER_LIMITS, plannerIdSchema } from "./schema";
 import { courseSearchFilter } from "./search";
@@ -25,9 +25,8 @@ import type {
 const PLAN_COLUMNS = "id, student_id, term, starts_on, ends_on, resis_semester_id, resis_semesters(id, name, synced_at)";
 const MEETING_COLUMNS = "id, plan_course_id, weekday, start_minute, end_minute, timezone, source, crn";
 const COURSE_COLUMNS = "code, name, credits";
-const ITEM_COLUMNS = "id, plan_id, plan_course_id, title, on_date, start_minute, end_minute";
 /** A plan with its courses, their meetings and sections, and its items. */
-const PLAN_DETAIL_COLUMNS = `${PLAN_COLUMNS}, plan_courses(id, course_id, position, courses(${COURSE_COLUMNS}), plan_meetings(${MEETING_COLUMNS}), plan_course_sections(crn, section, semester_id)), plan_items(${ITEM_COLUMNS})`;
+const PLAN_DETAIL_COLUMNS = `${PLAN_COLUMNS}, plan_courses(id, course_id, position, courses(${COURSE_COLUMNS}), plan_meetings(${MEETING_COLUMNS}), plan_course_sections(crn, section, semester_id))`;
 
 type PlanCourseRow = {
   id: string;
@@ -47,14 +46,13 @@ type PlanRow = {
   resis_semester_id?: string | null;
   resis_semesters?: ImportedSemester | null;
   plan_courses: PlanCourseRow[] | null;
-  plan_items: PlanItem[] | null;
 };
 
-type SummaryRow = Omit<PlanRow, "plan_courses" | "plan_items"> & { plan_courses: { course_id: string }[] | null };
+type SummaryRow = Omit<PlanRow, "plan_courses"> & { plan_courses: { course_id: string }[] | null };
 
 type SavedEventRow = {
   event_id: string;
-  events: { id: string; title: string; starts_at: string; ends_at: string; location: string } | null;
+  events: { id: string; title: string; starts_at: string; ends_at: string; location: string; status: string } | null;
   // One-to-one with saved_events, so PostgREST embeds an object or null; a list is tolerated too.
   going_events: { event_id: string } | { event_id: string }[] | null;
 };
@@ -70,17 +68,13 @@ function toPlanDetails(row: PlanRow): PlanDetails {
       // course cannot be deleted, so this is always present in practice.
       code: planned.courses?.code ?? "Unavailable course",
       name: planned.courses?.name ?? "",
-      credits: planned.courses?.credits ?? 0,
+      // Unknown, not zero: the plan's total says how many courses it can't count.
+      credits: planned.courses?.credits ?? null,
       meetings: sortMeetings(planned.plan_meetings ?? []),
       sections: [...(planned.plan_course_sections ?? [])].sort(
         (a, b) => a.section.localeCompare(b.section, "en", { numeric: true }) || a.crn.localeCompare(b.crn),
       ),
     }));
-  // By date, all-day items first, then by start time.
-  const items = [...(row.plan_items ?? [])].sort(
-    (a, b) => a.on_date.localeCompare(b.on_date) || (a.start_minute ?? -1) - (b.start_minute ?? -1),
-  );
-
   return {
     id: row.id,
     student_id: row.student_id,
@@ -89,7 +83,8 @@ function toPlanDetails(row: PlanRow): PlanDetails {
     ends_on: row.ends_on,
     course_ids: courses.map((planned) => planned.course_id),
     courses,
-    items,
+    // A plan is for choosing courses; the student's items live on their calendar.
+    items: [],
     semester: row.resis_semester_id && row.resis_semesters ? row.resis_semesters : null,
   };
 }
@@ -116,6 +111,7 @@ export async function listMyPlans(): Promise<PlanSummary[]> {
     starts_on: row.starts_on,
     ends_on: row.ends_on,
     course_count: row.plan_courses?.length ?? 0,
+    semester: row.resis_semester_id && row.resis_semesters ? row.resis_semesters : null,
   }));
 }
 
@@ -288,7 +284,8 @@ export async function readCourseSections(semesterId: string, courseId: string, u
 }
 
 /**
- * The student's saved, published events that touch the plan's calendar:
+ * The student's saved events that touch the plan's calendar, published or
+ * cancelled since they saved them (shown as cancelled, SCRUM-308):
  * the dates its own items may use, a day wider either side for Beirut's
  * offset. Earliest first. Null when they couldn't be read.
  */
@@ -298,8 +295,8 @@ export async function listSavedEventsNear(plan: PlanDetails): Promise<PlannerEve
 
   const { data, error } = await supabase
     .from("saved_events")
-    .select("event_id, events!inner(id, title, starts_at, ends_at, location), going_events(event_id)")
-    .eq("events.status", "published")
+    .select("event_id, events!inner(id, title, starts_at, ends_at, location, status), going_events(event_id)")
+    .in("events.status", ["published", "cancelled"])
     .lt("events.starts_at", `${addDays(window.last, 2)}T00:00:00Z`)
     .gt("events.ends_at", `${addDays(window.first, -1)}T00:00:00Z`)
     .returns<SavedEventRow[]>();
@@ -313,162 +310,69 @@ export async function listSavedEventsNear(plan: PlanDetails): Promise<PlannerEve
     .flatMap((row) => {
       if (!row.events) return [];
       const going = Array.isArray(row.going_events) ? row.going_events.length > 0 : Boolean(row.going_events);
-      const { id, title, starts_at, ends_at, location } = row.events;
-      return [{ id, title, starts_at, ends_at, location, going }];
+      const { id, title, starts_at, ends_at, location, status } = row.events;
+      return [{ id, title, starts_at, ends_at, location, going, cancelled: status === "cancelled" }];
     })
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 }
 
-/** The longest range getCalendarData reads at once. */
-export const CALENDAR_MAX_DAYS = 62;
-
-type CalendarEventRow = {
-  event_id: string;
-  reminder_enabled: boolean;
-  reminder_minutes_before: number;
-  events: { id: string; title: string; starts_at: string; ends_at: string; location: string; status: string } | null;
-  going_events: { event_id: string } | { event_id: string }[] | null;
-};
+const CALENDAR_CLASS_COLUMNS =
+  "id, term, starts_on, ends_on, plan_id, course_code, course_name, section, crn, weekday, start_minute, end_minute, timezone, source";
+const CALENDAR_ITEM_COLUMNS = "id, title, on_date, start_minute, end_minute, course_code";
 
 /**
- * The chosen sections of these plans as the active snapshot of each linked
- * semester lists them, by CRN: where a section class's type and room come
- * from. Empty when there are none or they can't be read (classes then show
- * without them).
+ * The class times the student committed to their calendar for a term, or
+ * null when they couldn't be read. The plan page compares them with the plan.
  */
-async function chosenSectionDetails(plans: readonly PlanDetails[], userId: string): Promise<Map<string, ResisSection>> {
-  const details = new Map<string, ResisSection>();
-  const bySemester = new Map<string, Set<string>>();
-  for (const plan of plans) {
-    if (!plan.semester) continue;
-    const courses = plan.courses.filter((planned) => planned.sections?.length).map((planned) => planned.course_id);
-    if (!courses.length) continue;
-    const set = bySemester.get(plan.semester.id) ?? new Set<string>();
-    for (const course of courses) set.add(course);
-    bySemester.set(plan.semester.id, set);
-  }
-  if (!bySemester.size) return details;
-
+export async function getCommittedClasses(term: string): Promise<CommittedClassRow[] | null> {
+  const user = await requireUser();
   const supabase = await createClient();
-  const { data: semesters, error } = await supabase
-    .from("resis_semesters")
-    .select("id, active_import_id")
-    .in("id", [...bySemester.keys()])
-    .returns<{ id: string; active_import_id: string | null }[]>();
+  const { data, error } = await supabase
+    .from("calendar_classes")
+    .select(CALENDAR_CLASS_COLUMNS)
+    .eq("term", term)
+    .returns<CommittedClassRow[]>();
   if (error) {
-    log.warn("planner.calendar.sections_read_failure", { code: error.code ?? null }, { userId });
-    return details;
+    log.error("planner.calendar_classes.read_failure", { code: error.code ?? null }, { userId: user.id });
+    return null;
   }
-
-  const wanted = new Set(plans.flatMap((plan) => plan.courses.flatMap((planned) => (planned.sections ?? []).map((section) => section.crn))));
-  await Promise.all(
-    (semesters ?? []).map(async (semester) => {
-      if (!semester.active_import_id) return;
-      const { data, error: offeringsError } = await supabase
-        .from("course_offerings")
-        .select("sections")
-        .eq("import_id", semester.active_import_id)
-        .in("course_id", [...(bySemester.get(semester.id) ?? [])])
-        .returns<{ sections: ResisSection[] }[]>();
-      if (offeringsError) {
-        log.warn("planner.calendar.sections_read_failure", { semesterId: semester.id, code: offeringsError.code ?? null }, { userId });
-        return;
-      }
-      for (const offering of data ?? []) {
-        for (const section of Array.isArray(offering.sections) ? offering.sections : []) {
-          if (wanted.has(section.crn)) details.set(section.crn, section);
-        }
-      }
-    }),
-  );
-  return details;
+  return data ?? [];
 }
 
 /**
- * Everything on the signed-in student's calendar from `from` to `to`
- * (Beirut dates, YYYY-MM-DD, inclusive, at most CALENDAR_MAX_DAYS): class
- * sessions of every plan whose term reaches the range, typed and from AUB's
- * schedule (with their section, type and room); the plans' own items; saved
- * events with their going mark and cancelled state (as far as RLS shows
- * them); and event reminders. Also the plans it read and how many plans and
- * saved events the student has at all. Null when the range is invalid or
- * the data couldn't be read. Logs ids and counts only.
+ * The signed-in student's real calendar (SCRUM-303 follow-up): the classes
+ * of every semester they committed, their own items, and their saved events
+ * around it. Throws when the classes or items can't be read; events are
+ * null when they can't be.
  */
-export async function getCalendarData({ from, to }: { from: string; to: string }): Promise<CalendarData | null> {
+export async function getMyCalendar(today: string): Promise<{ plan: PlanDetails; terms: CalendarTerm[]; events: PlannerEvent[] | null }> {
   const user = await requireUser();
-  const first = parseCalendarDate(from);
-  const last = parseCalendarDate(to);
-  if (!first || !last || last < first || addDays(first, CALENDAR_MAX_DAYS - 1) < last) return null;
-
   const supabase = await createClient();
-  const [plans, saved, planCount, savedCount] = await Promise.all([
-    // Items may sit up to 30 days outside their plan's classes.
+  const [classes, items] = await Promise.all([
+    supabase.from("calendar_classes").select(CALENDAR_CLASS_COLUMNS).returns<CommittedClassRow[]>(),
     supabase
-      .from("semester_plans")
-      .select(PLAN_DETAIL_COLUMNS)
-      .lte("starts_on", addDays(last, ITEM_WINDOW_DAYS))
-      .gte("ends_on", addDays(first, -ITEM_WINDOW_DAYS))
-      .order("starts_on", { ascending: true })
-      .returns<PlanRow[]>(),
-    // A day either side for Beirut's offset; a week later for reminders set up to 7 days before.
-    supabase
-      .from("saved_events")
-      .select(
-        "event_id, reminder_enabled, reminder_minutes_before, events!inner(id, title, starts_at, ends_at, location, status), going_events(event_id)",
-      )
-      .in("events.status", ["published", "cancelled"])
-      .lt("events.starts_at", `${addDays(last, 9)}T00:00:00Z`)
-      .gt("events.ends_at", `${addDays(first, -1)}T00:00:00Z`)
-      .returns<CalendarEventRow[]>(),
-    supabase.from("semester_plans").select("id", { count: "exact", head: true }),
-    supabase.from("saved_events").select("event_id", { count: "exact", head: true }),
+      .from("calendar_items")
+      .select(CALENDAR_ITEM_COLUMNS)
+      .order("on_date", { ascending: true })
+      .limit(PLANNER_LIMITS.calendarItems)
+      .returns<PlanItem[]>(),
   ]);
-
-  if (plans.error || saved.error) {
+  if (classes.error || items.error) {
     log.error(
       "planner.calendar.read_failure",
-      { plans: plans.error?.code ?? null, events: saved.error?.code ?? null },
+      { classes: classes.error?.code ?? null, items: items.error?.code ?? null },
       { userId: user.id },
     );
-    return null;
+    throw new Error("Your calendar could not be loaded.");
   }
 
-  const events: SavedCalendarEvent[] = (saved.data ?? []).flatMap((row) => {
-    if (!row.events) return [];
-    const going = Array.isArray(row.going_events) ? row.going_events.length > 0 : Boolean(row.going_events);
-    const { id, title, starts_at, ends_at, location, status } = row.events;
-    return [
-      {
-        id,
-        title,
-        starts_at,
-        ends_at,
-        location,
-        going,
-        cancelled: status === "cancelled",
-        reminder_enabled: row.reminder_enabled,
-        reminder_minutes_before: row.reminder_minutes_before,
-      },
-    ];
-  });
-
-  const planDetails = (plans.data ?? []).map(toPlanDetails);
-  const details = await chosenSectionDetails(planDetails, user.id);
-  const entries = calendarEntries({ plans: planDetails, events, from: first, to: last, details });
-  log.info(
-    "planner.calendar.read",
-    { days: Math.round((Date.parse(last) - Date.parse(first)) / 86_400_000) + 1, plans: planDetails.length, events: events.length, entries: entries.length },
-    { userId: user.id },
+  const terms = committedTerms(classes.data ?? []);
+  // By date, all-day items first, then by start time.
+  const sorted = [...(items.data ?? [])].sort(
+    (a, b) => a.on_date.localeCompare(b.on_date) || (a.start_minute ?? -1) - (b.start_minute ?? -1),
   );
-  return {
-    entries,
-    plans: planDetails.map(({ id, term, starts_on, ends_on }) => ({ id, term, starts_on, ends_on })),
-    // A count that can't be read must not claim "no plans and no saved events".
-    totals: {
-      plans: planCount.error ? Math.max(1, planDetails.length) : (planCount.count ?? planDetails.length),
-      savedEvents: savedCount.error ? Math.max(1, events.length) : (savedCount.count ?? events.length),
-    },
-  };
+  const plan = calendarPlan({ studentId: user.id, terms, items: sorted, today });
+  return { plan, terms, events: await listSavedEventsNear(plan) };
 }
 
 /**
@@ -503,7 +407,8 @@ export async function getEventPlannerState(eventId: string): Promise<{ saved: bo
  * matches the saved data. Logs counts only.
  */
 export function checkPlanConflicts(plan: PlanDetails, events: readonly PlannerEvent[] = []): ConflictReport {
-  const going = events.filter((event) => event.going);
+  // A cancelled event can't clash with anything.
+  const going = events.filter((event) => event.going && !event.cancelled);
   const report = detectConflicts({ ...plan, events: going });
   log.info(
     "planner.conflicts.checked",

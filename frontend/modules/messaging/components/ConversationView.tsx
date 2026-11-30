@@ -12,10 +12,11 @@ import {
 import { useRouter } from "next/navigation";
 import { ArrowUp } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { decideKey } from "@/modules/campus-assistant/composer";
+import { decideKey } from "@/modules/campus-assistant/client";
 import { loadEarlierMessages, markConversationRead, sendMessage } from "../actions";
 import { MESSAGES_READ_EVENT, MESSAGE_ACTIVITY_EVENT, type MessageActivity } from "../events";
-import { formatMessageTime } from "../format";
+import { formatWhen } from "@/lib/campus-time";
+import { messagePreview } from "../format";
 import { mergeMessages, toMessage } from "../messages";
 import { MESSAGE_MAX_LENGTH, messageBodySchema } from "../schema";
 import type { Message } from "../types";
@@ -30,6 +31,8 @@ type ConversationViewProps = {
   initialMessages: Message[];
   initialHasEarlier: boolean;
   lastReadAt: string | null;
+  /** When the page was rendered (ISO); "Yesterday" counts from here. */
+  renderedAt: string;
 };
 
 /** A message shown before the server has saved it. */
@@ -53,6 +56,7 @@ export function ConversationView({
   initialMessages,
   initialHasEarlier,
   lastReadAt,
+  renderedAt,
 }: ConversationViewProps) {
   const router = useRouter();
   const [messages, setMessages] = useState(initialMessages);
@@ -63,6 +67,10 @@ export function ConversationView({
   const [error, setError] = useState("");
   // The last send failed (as opposed to the text being empty or too long), so Retry makes sense.
   const [sendFailed, setSendFailed] = useState(false);
+  // Marking the conversation read failed; it says so, with Try again.
+  const [readFailed, setReadFailed] = useState(false);
+  // Said once by a polite live region when the other student writes; focus never moves.
+  const [announcement, setAnnouncement] = useState("");
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [earlierError, setEarlierError] = useState("");
   const sendingRef = useRef(false);
@@ -73,6 +81,10 @@ export function ConversationView({
   const [serverMessages, setServerMessages] = useState(initialMessages);
   if (serverMessages !== initialMessages) {
     setServerMessages(initialMessages);
+    const known = new Set(messages.map((message) => message.id));
+    const arrived = initialMessages.filter((message) => !known.has(message.id) && message.senderId !== currentUserId);
+    if (arrived.length === 1) setAnnouncement(`${otherStudentName}: ${messagePreview(arrived[0].body)}`);
+    else if (arrived.length > 1) setAnnouncement(`${arrived.length} new messages from ${otherStudentName}`);
     setMessages((current) => mergeMessages(current, initialMessages));
   }
 
@@ -110,6 +122,9 @@ export function ConversationView({
           const message = toMessage(payload.new);
           if (message?.conversationId !== conversationId) return;
           setMessages((current) => mergeMessages(current, [message]));
+          if (message.senderId !== currentUserId) {
+            setAnnouncement(`${otherStudentName}: ${messagePreview(message.body)}`);
+          }
           announce(message);
         },
       );
@@ -136,6 +151,7 @@ export function ConversationView({
     (message) => message.senderId !== currentUserId,
   );
   const markedRef = useRef<string | null>(null);
+  const retryReadRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!newestFromOther) return;
@@ -150,16 +166,20 @@ export function ConversationView({
       if (markedRef.current === id || document.visibilityState !== "visible") return;
       markedRef.current = id;
 
-      void markConversationRead(conversationId, createdAt).then(
-        (result) => {
-          if (result.ok) window.dispatchEvent(new Event(MESSAGES_READ_EVENT));
-        },
-        () => {
-          // Leave it unread; the next message or visit tries again.
-          markedRef.current = null;
-        },
-      );
+      const failed = () => {
+        // Leave it unread; Try again, the next message or the next visit marks it.
+        markedRef.current = null;
+        setReadFailed(true);
+      };
+
+      void markConversationRead(conversationId, createdAt).then((result) => {
+        if (!result.ok) return failed();
+        setReadFailed(false);
+        window.dispatchEvent(new Event(MESSAGES_READ_EVENT));
+      }, failed);
     }
+
+    retryReadRef.current = markRead;
 
     markRead();
     document.addEventListener("visibilitychange", markRead);
@@ -263,7 +283,7 @@ export function ConversationView({
 
       if ("error" in result) {
         setError(result.error);
-        setSendFailed(true);
+        setSendFailed(result.retry === true);
         restoreDraft();
       } else {
         setMessages((current) => mergeMessages(current, [result.message]));
@@ -297,6 +317,20 @@ export function ConversationView({
 
   return (
     <div className={styles.view}>
+      {/* Messages from the other student, said once as they arrive. */}
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+
+      {readFailed ? (
+        <div role="alert" className={styles.sendError}>
+          <p>We couldn&apos;t mark this conversation as read.</p>
+          <button type="button" onClick={() => retryReadRef.current()} className={`${styles.retry} ${styles.btn}`}>
+            Try again
+          </button>
+        </div>
+      ) : null}
+
       {hasEarlier ? (
         <div className={styles.earlier}>
           <button type="button" onClick={loadEarlier} disabled={loadingEarlier} className={`${styles.earlierButton} ${styles.btn}`}>
@@ -329,7 +363,7 @@ export function ConversationView({
             mine={message.senderId === currentUserId}
             senderName={otherStudentName}
             body={message.body}
-            footer={<time dateTime={message.createdAt}>{formatMessageTime(message.createdAt)}</time>}
+            footer={<time dateTime={message.createdAt}>{formatWhen(message.createdAt, new Date(renderedAt))}</time>}
           />
         ))}
 

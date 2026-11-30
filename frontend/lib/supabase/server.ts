@@ -1,7 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { trackedDatabaseFetch } from "@/modules/performance/tracking";
+import { trackedDatabaseFetch } from "@/modules/performance";
 import { requireSupabaseConfig } from "./config";
 
 /**

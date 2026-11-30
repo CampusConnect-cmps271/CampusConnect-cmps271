@@ -99,6 +99,24 @@ export const EMPTY_SKILLSWAP_FORM: SkillSwapFormValues = {
   details: "",
 };
 
+/**
+ * A new post started from a search with no results: ?learn=python asks for
+ * it, ?teach=python offers it. Trimmed and cut to the box's limit.
+ */
+export function prefillSkillSwapForm(params: {
+  teach?: string | string[];
+  learn?: string | string[];
+}): SkillSwapFormValues {
+  const first = (value: string | string[] | undefined) =>
+    ((Array.isArray(value) ? value[0] : value) ?? "").replace(/\s+/g, " ").trim();
+
+  return {
+    ...EMPTY_SKILLSWAP_FORM,
+    canTeach: first(params.teach).slice(0, SKILLSWAP_LIMITS.canTeach),
+    wantsToLearn: first(params.learn).slice(0, SKILLSWAP_LIMITS.wantsToLearn),
+  };
+}
+
 export function readSkillSwapForm(formData: FormData): SkillSwapFormValues {
   const text = (name: string) => {
     const value = formData.get(name);

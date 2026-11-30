@@ -124,7 +124,7 @@ be deleted: plans keep only the import id they took times from, not a foreign ke
 
 ## Verification
 
-`node tests/resis.test.mjs` covers quota/cache/concurrency protections with mocked
+`node tests/db/resis.test.mjs` covers quota/cache/concurrency protections with mocked
 HTTP, response mapping, database permissions, stable course facts, incomplete
 imports and atomic publication. Course unit and browser tests cover semester
 scoping, links, section details, existing prerequisites, filters and mobile layout.

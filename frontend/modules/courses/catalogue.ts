@@ -4,7 +4,8 @@ import { requireUser } from "@/modules/auth";
 import { log } from "@/modules/logging";
 import { COURSES_PER_PAGE, COURSE_RANGE_FILTERS, courseFilterError, courseSearchExpression, hasRatingFilters, type CourseFilters } from "./search";
 import { getImportedSemesters, type ImportedSemester } from "./semesters";
-import type { RatingSummary } from "@/modules/ratings/model";
+import type { RatingSummaryData as RatingSummary } from "@/modules/ratings";
+import { loadSharedCatalogueBundle } from "./catalogue-cache";
 import { CatalogueBundleError, loadCatalogueBundle } from "./catalogue-bundle";
 
 export type Course = {
@@ -93,10 +94,12 @@ export async function getCourseCatalogue(filters: CourseFilters): Promise<Course
   // client. Catalogue browsing never needs a service-role key.
   await requireUser();
   try {
-    const client = await createClient();
     if (!filters.semester && !hasRatingFilters(filters) && !courseFilterError(filters)) {
-      return await loadCatalogueBundle(client, filters);
+      const shared = await loadSharedCatalogueBundle(filters);
+      if (shared) return shared;
+      return await loadCatalogueBundle(await createClient(), filters);
     }
+    const client = await createClient();
     const [departments, result, semesters] = await Promise.all([
       loadDepartments(client), loadCourses(client, filters), getImportedSemesters(),
     ]);

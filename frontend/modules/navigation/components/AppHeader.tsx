@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { LogoutButton, requireUser } from "@/modules/auth";
-import { UnreadMessagesBadge } from "@/modules/messaging";
+import { UnreadMessagesBadge, UnreadMessagesDot } from "@/modules/messaging";
 import { NotificationBell } from "@/modules/notifications";
 import { getHeaderCounts } from "../counts";
+import { MENU_UNREAD_ID } from "./menu";
 import { NavLinks } from "./NavLinks";
 
 /**
@@ -25,6 +26,7 @@ export async function AppHeader() {
 
         <NavLinks
           messagesBadge={<UnreadMessagesBadge initialCount={unread} />}
+          menuIndicator={<UnreadMessagesDot initialCount={unread} describedById={MENU_UNREAD_ID} />}
           notifications={
             <NotificationBell userId={user.id} initialCount={unreadNotifications} />
           }

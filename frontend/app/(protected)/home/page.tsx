@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { requireUser } from "@/modules/auth";
 import {
@@ -8,14 +9,13 @@ import {
   getMyUpvotedPostIds,
   getSavedFeedPosts,
   type FeedSort,
-} from "@/modules/posts/feed";
-import { PinButton, VoteButton } from "@/modules/posts/FeedCardButtons";
-import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts/category-tones";
+} from "@/modules/posts";
+import { signPostImages } from "@/modules/posts";
+import { PinButton, VoteButton } from "@/modules/posts";
+import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts";
 import styles from "@/modules/posts/home-feed.module.css";
 
-export const metadata: Metadata = {
-  title: "Home · CampusConnect",
-};
+export const metadata: Metadata = { title: "Home · CampusConnect" };
 
 type HomePageProps = {
   searchParams: Promise<{ page?: string; sort?: string; category?: string }>;
@@ -67,9 +67,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     : await getFeedPosts(page, sort, params.category || undefined);
 
   const ids = posts.map((post) => post.id);
-  const [upvotedIds, savedIds] = await Promise.all([
+  // The posts' first thumbnails are signed in the same round as the vote and save marks.
+  const [upvotedIds, savedIds, coverLinks] = await Promise.all([
     getMyUpvotedPostIds(ids),
     pinnedView ? Promise.resolve(new Set(ids)) : getMySavedPostIds(ids),
+    signPostImages(posts.map((post) => post.cover_path)),
   ]);
 
   function url(next: { page?: number; sort?: FeedSort; category?: string }) {
@@ -129,7 +131,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           </nav>
         </div>
 
-        <main className={styles.main}>
+        <main id="main-content" className={styles.main}>
           <div className={styles.feedHead}>
             <h2 className={styles.feedTitle}>Campus Feed</h2>
             <div role="group" aria-label="Sort posts" className={styles.sort}>
@@ -178,6 +180,13 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                       <Link href={`/posts/${post.id}`}>{post.title}</Link>
                     </h3>
                     <p dir="auto" className={styles.body}>{post.body}</p>
+                    {post.cover_path && coverLinks.has(post.cover_path) ? (
+                      // The title is the link for keyboards and screen readers; the picture is a shortcut for pointers.
+                      <Link href={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true" className={styles.cover}>
+                        <Image src={coverLinks.get(post.cover_path)!} alt="" fill unoptimized sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 50vw, 100vw" style={{ objectFit: "cover" }} />
+                        {post.image_count > 1 ? <span className={styles.coverCount}>+{post.image_count - 1}</span> : null}
+                      </Link>
+                    ) : null}
                   </div>
                   <div className={styles.actions}>
                     <VoteButton

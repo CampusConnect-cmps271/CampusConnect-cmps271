@@ -19,7 +19,7 @@ export default function EventsError({
 
   return (
     <div className={styles.root} data-warm-page data-event-page data-back-bubble>
-      <main className={styles.page}>
+      <main id="main-content" className={styles.page}>
         <section role="alert" className={styles.alert}>
           <h1>Events Could Not Be Loaded</h1>
           <p>Something went wrong while loading the events page.</p>

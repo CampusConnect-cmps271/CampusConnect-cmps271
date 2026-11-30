@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
-import { CATEGORY_TONES } from "@/modules/posts/category-tones";
-import { VoteButton } from "@/modules/posts/FeedCardButtons";
+import { CATEGORY_TONES } from "@/modules/posts";
+import { VoteButton } from "@/modules/posts";
 import type { CommunityPost } from "../types";
 import { formatDate } from "./styles";
 import styles from "../communities-page.module.css";

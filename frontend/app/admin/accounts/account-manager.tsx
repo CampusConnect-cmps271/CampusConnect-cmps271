@@ -2,11 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  liftAccountSuspension,
-  suspendAccount,
-} from "@/modules/moderation/actions";
+import { liftAccountSuspension, suspendAccount } from "@/modules/moderation/client";
 import type { AppRole } from "@/lib/auth/roles";
+import { formatCampusDateTime } from "@/lib/campus-time";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
 const FIELD = `min-h-11 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-[var(--ink)] ${FOCUS}`;
@@ -102,7 +100,7 @@ export default function AccountManager({ accounts }: { accounts: ManagedAccount[
               <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-[var(--ink)]">
                 {account.suspension_reason}
                 {account.suspended_until
-                  ? ` · until ${new Date(account.suspended_until).toLocaleString()}`
+                  ? ` · until ${formatCampusDateTime(account.suspended_until)}`
                   : " · indefinitely"}
               </p>
             ) : null}

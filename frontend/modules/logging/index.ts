@@ -40,4 +40,8 @@ export {
   type ErrorLogRow,
 } from "./dashboard";
 
-export { loadRecentErrors } from "./dashboard-server";
+export { loadApiAvailability, loadRecentErrors } from "./dashboard-server";
+
+export { trackApiRequest } from "./api-metrics";
+export { storeLogRow } from "./log-store";
+export { summarizeApiAvailability } from "./availability-dashboard";

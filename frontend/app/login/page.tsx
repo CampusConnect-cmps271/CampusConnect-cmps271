@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { next } = await searchParams;
 
   return (
-    <main className="cc-page auth-page">
+    <main id="main-content" className="cc-page auth-page">
       <div className="auth-top">
         <Link href="/" className="back-link">
           <ArrowLeft size={18} aria-hidden="true" /> Go back home

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/modules/auth";
-import { CourseDetail } from "@/modules/courses/CourseDetail";
-import { normalizeCourseCode } from "@/modules/courses/references";
-import { parseCourseFilters, type CourseSearchParams } from "@/modules/courses/search";
+import {
+  CourseDetail,
+  normalizeCourseCode,
+  parseCourseFilters,
+  type CourseSearchParams,
+} from "@/modules/courses";
 
 type Props = { params: Promise<{ code: string }>; searchParams: Promise<CourseSearchParams> };
 

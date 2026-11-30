@@ -9,6 +9,8 @@ export type FeedSort = "newest" | "top";
 export type FeedPost = {
   id: string; author_id: string; title: string; body: string; category: string;
   created_at: string; edited_at: string | null; comment_count: number; upvote_count: number;
+  /** The first image's thumbnail (sign it with signPostImages) and how many images there are. */
+  cover_path: string | null; image_count: number;
 };
 export type FeedResult = {
   posts: FeedPost[]; hasMore: boolean; nextPage: number | null;
@@ -20,6 +22,8 @@ const feedSchema = z.object({
   posts: z.array(z.object({
     id: z.uuid(), author_id: z.uuid(), title: z.string(), body: z.string(), category: z.string(),
     created_at: z.string(), edited_at: z.string().nullable(), comment_count: count, upvote_count: count,
+    cover_path: z.string().nullish().transform((path) => path ?? null),
+    image_count: count.optional().default(0),
   })).max(POSTS_PER_PAGE),
 });
 
@@ -84,6 +88,7 @@ type SavedFeedRow = {
     id: string; author_id: string; title: string; body: string; category: string;
     created_at: string; edited_at: string | null;
     post_upvotes: { count: number }[]; post_comments: { count: number }[];
+    post_images: { position: number; thumb_path: string }[];
   } | null;
 };
 
@@ -98,7 +103,7 @@ export async function getSavedFeedPosts(page = 1, sort: FeedSort = "newest"): Pr
   const [saved, categoryRows] = await Promise.all([
     client
       .from("saved_posts")
-      .select("posts!inner(id, author_id, title, body, category, created_at, edited_at, post_upvotes(count), post_comments(count))")
+      .select("posts!inner(id, author_id, title, body, category, created_at, edited_at, post_upvotes(count), post_comments(count), post_images(position, thumb_path))")
       .eq("user_id", user.id)
       .eq("posts.status", "published")
       .order("created_at", { ascending: false })
@@ -116,6 +121,9 @@ export async function getSavedFeedPosts(page = 1, sort: FeedSort = "newest"): Pr
       id: post.id, author_id: post.author_id, title: post.title, body: post.body, category: post.category,
       created_at: post.created_at, edited_at: post.edited_at,
       upvote_count: post.post_upvotes[0]?.count ?? 0, comment_count: post.post_comments[0]?.count ?? 0,
+      // The first image's thumbnail, like the feed's own rows.
+      cover_path: [...post.post_images].sort((a, b) => a.position - b.position)[0]?.thumb_path ?? null,
+      image_count: post.post_images.length,
     }];
   });
   all.sort((a, b) =>

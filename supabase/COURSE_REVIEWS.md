@@ -65,7 +65,7 @@ also affect zero rows, so check the returned result rather than assuming success
 Run the permission tests from `frontend/`:
 
 ```bash
-node --test tests/course-reviews.test.mjs
+node --test tests/db/course-reviews.test.mjs
 ```
 
 For hosted verification, run [verify-course-reviews.sql](queries/verify-course-reviews.sql)
