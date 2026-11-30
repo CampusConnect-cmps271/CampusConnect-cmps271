@@ -26,15 +26,17 @@ function getValue(
   return typeof value === "string" ? value : "";
 }
 
+const eventDateFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Beirut",
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
 function formatDate(value: string | null | undefined): string {
   if (!value) return "Date to be announced";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Date to be announced";
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Beirut",
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+  return eventDateFormatter.format(date);
 }
 
 function getPageNumber(value: string): number {
@@ -101,6 +103,7 @@ function EventCard({ event }: { event: EventSummary }) {
 
         <h2 className="text-xl font-semibold">
           <Link
+            prefetch={false}
             href={`/events/${event.id}`}
             className="hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500"
           >
@@ -138,6 +141,7 @@ function EventCard({ event }: { event: EventSummary }) {
       </div>
 
       <Link
+        prefetch={false}
         href={`/events/${event.id}`}
         className="mt-6 inline-flex w-fit max-w-full items-center rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:bg-gray-800"
         aria-label={`View details for ${event.title}`}
