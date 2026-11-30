@@ -1,6 +1,7 @@
 import { signedSession, handleLiveContext } from "./mock-live-context.mjs";
 import { createServer } from "node:http";
 import { handleCommunity, matchingPosts } from "./mock-community.mjs";
+import { handleStorage } from "./mock-storage.mjs";
 import { handleMessaging, unreadConversationCount } from "./mock-messaging.mjs";
 import { handleNotifications, unreadNotificationCount } from "./mock-notifications.mjs";
 import { handleSkillSwap, matchingSkillSwapPosts } from "./mock-skillswap.mjs";
@@ -181,6 +182,9 @@ createServer(async (request, response) => {
   response.setHeader("x-supabase-api-version", "2024-01-01");
   if (await handleLiveContext(request, response, url, profiles)) return;
   if (path === "/health") return response.end("{}");
+  // Post images: the "post-images" bucket, readable through published posts.
+  const publishedImage = (name) => matchingPosts(new URLSearchParams()).some((post) => post.image_path === name && post.status === "published");
+  if (await handleStorage(request, response, url, bearerClaims(request), publishedImage)) return;
   if (path === "/test/role-lookups") return response.end(JSON.stringify({ roleLookups }));
   // SCRUM-308: POST /test/reset?emails=a,b starts these test accounts afresh
   // in every store that keeps what they create (profile, password recovery,

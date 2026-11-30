@@ -5,16 +5,16 @@ It lists tests; it is not a coverage measure. Coverage percentages are SCRUM-316
 
 | Suite | Files | Tests | Runs (projects) | Command |
 |---|---:|---:|---:|---|
-| E2E (playwright.config.ts) | 37 | 216 | 216 | `npm run test:e2e` |
-| Accessibility (playwright.a11y.config.ts) | 5 | 16 | 32 | `npm run test:a11y` |
+| E2E (playwright.config.ts) | 38 | 218 | 218 | `npm run test:e2e` |
+| Accessibility (playwright.a11y.config.ts) | 6 | 17 | 34 | `npm run test:a11y` |
 | Course cache (playwright.course-cache.config.ts) | 1 | 2 | 2 | `npx playwright test --config playwright.course-cache.config.ts` |
 | Auth context (playwright.auth-context.config.ts) | 1 | 11 | 11 | `npx playwright test --config playwright.auth-context.config.ts` |
 | Performance (playwright.performance.config.ts) | 2 | 4 | 4 | `npx playwright test --config playwright.performance.config.ts` |
 | Live smoke (playwright.smoke.config.ts, not in CI) | 1 | 3 | 3 | `npm run test:smoke` |
-| Database and integration (node:test, PGlite with the real migrations) | 52 | 698 | 698 | `npm run test:db` |
-| Unit and API (Vitest; `vitest list` counts an `it.each` table once, a run counts each case) | 124 | 1089 | 1443 | `npm run test:unit` |
+| Database and integration (node:test, PGlite with the real migrations) | 53 | 706 | 706 | `npm run test:db` |
+| Unit and API (Vitest; `vitest list` counts an `it.each` table once, a run counts each case) | 125 | 1100 | 1454 | `npm run test:unit` |
 
-Tests tagged `@critical` (run by `npm run test:regression`): 63.
+Tests tagged `@critical` (run by `npm run test:regression`): 64.
 
 ## E2E (playwright.config.ts)
 
@@ -278,6 +278,11 @@ Tests tagged `@critical` (run by `npm run test:regression`): 63.
 - a post deleted in one tab can't be saved from an edit form left open in another
 - of two tabs editing one post, the later save is told the post changed
 
+### post-images.spec.ts
+
+- a student posts a photo, and it shows shrunk and without its hidden details on the post and in the feed `@critical`
+- a post can go without its image, and a file that isn't one is refused
+
 ### post-search.spec.ts
 
 - searches from the feed, keeps relevance order, opens a post and restores the search
@@ -375,6 +380,10 @@ Tests tagged `@critical` (run by `npm run test:regression`): 63.
 
 - the planner, its section preview, and the calendar's week and Today have no serious or critical issues
 - Today with entries on it has no serious or critical issues
+
+### post-images.spec.ts
+
+- the new-post form with an image, the post showing it and the feed's thumbnail have no serious or critical issues
 
 ### skillswap.spec.ts
 
@@ -1121,6 +1130,17 @@ Tests tagged `@critical` (run by `npm run test:regression`): 63.
 - keeps another student out of the meetings
 - deletes a plan's courses and meetings with the plan
 
+### tests/db/post-images.test.mjs
+
+- keeps images in a private bucket that takes JPEG, PNG and WebP up to 2 MB
+- lets a student upload only into their own folder, and not while suspended
+- attaches only an image from the author's own folder, once, with a short description
+- shows an image to every student who can see its post, and to no signed-out visitor
+- keeps an upload that is on no post to its own student
+- hides the image of a deleted or removed post, and of a suspended student's posts
+- lets students delete only their own images
+- gives the campus feed each post's image path
+
 ### tests/db/post-search.test.mjs
 
 - matches English tokens case-insensitively and ranks a title hit above a newer body hit
@@ -1387,7 +1407,8 @@ Tests tagged `@critical` (run by `npm run test:regression`): 63.
 | modules/planner/today.test.ts | 13 | planner TZ=Asia/Beirut, planner TZ=UTC, unit |
 | modules/planner/zone-note.test.ts | 5 | planner TZ=Asia/Beirut, planner TZ=UTC, unit |
 | modules/posts/delete-actions.test.ts | 4 | unit |
-| modules/posts/feed.test.ts | 4 | unit |
+| modules/posts/feed.test.ts | 5 | unit |
+| modules/posts/images.test.ts | 10 | unit |
 | modules/posts/schema.test.ts | 14 | unit |
 | modules/posts/search-navigation.test.ts | 8 | unit |
 | modules/posts/search.test.ts | 13 | unit |
