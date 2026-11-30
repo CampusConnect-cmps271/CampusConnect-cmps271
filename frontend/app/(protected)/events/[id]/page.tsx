@@ -1,10 +1,17 @@
-
+import { BackLink } from "@/modules/navigation/client";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
-import { getEventDetail, type EventDetail, EventSaveControls } from "@/modules/events";
+import {
+  getEventDetail,
+  type EventDetail,
+} from "@/modules/events";
+import { EventSaveControls } from "@/modules/events";
 import { EventGoingControl } from "@/modules/planner";
+import { CATEGORY_TONES } from "@/modules/posts";
+import styles from "@/modules/events/events-page.module.css";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -48,24 +55,21 @@ function safeRegistrationUrl(value: string | null) {
   }
 }
 
+function BackBubble({ href, label }: { href: string; label: string }) {
+  return (
+    <BackLink href={href} aria-label={label} title={label} className={styles.backBubble}>
+      <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+    </BackLink>
+  );
+}
+
 function EventStatus({
   status,
 }: {
   status: EventDetail["status"];
 }) {
-  const styles = {
-    published:
-      "border-green-500 text-green-700 dark:text-green-400",
-    draft:
-      "border-yellow-500 text-yellow-700 dark:text-yellow-400",
-    cancelled:
-      "border-red-400 text-red-600 dark:text-red-400",
-  };
-
   return (
-    <span
-      className={`inline-block rounded-full border px-3 py-1 text-sm font-semibold ${styles[status]}`}
-    >
+    <span className={`${styles.chip} ${styles[status]}`}>
       {status === "published"
         ? "Published"
         : status === "draft"
@@ -110,37 +114,26 @@ function EventInformation({
   return (
     <section
       aria-labelledby="event-information-heading"
-      className="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900 sm:p-6"
+      className={styles.sheet}
     >
-      <h2
-        id="event-information-heading"
-        className="text-xl font-semibold"
-      >
+      <h2 id="event-information-heading" className={styles.sheetTitle}>
         Event Information
       </h2>
 
-      <dl className="mt-5 grid gap-5 sm:grid-cols-2">
+      <dl className={styles.info}>
         {information.map((item) => (
           <div key={item.label}>
-            <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">
-              {item.label}
-            </dt>
-            <dd className="mt-1 break-words font-medium [overflow-wrap:anywhere]">
-              {item.value}
-            </dd>
+            <dt>{item.label}</dt>
+            <dd>{item.value}</dd>
           </div>
         ))}
       </dl>
 
       {event.club_name && (
-        <div className="mt-5 border-t border-gray-300 pt-4 dark:border-gray-700">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Club or Organization
-          </p>
-          <p className="mt-1 break-words font-medium [overflow-wrap:anywhere]">
-            {event.club_name}
-          </p>
-        </div>
+        <dl className={styles.club}>
+          <dt>Club or Organization</dt>
+          <dd>{event.club_name}</dd>
+        </dl>
       )}
     </section>
   );
@@ -158,64 +151,43 @@ function RegistrationSection({
   return (
     <section
       aria-labelledby="registration-heading"
-      className="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900 sm:p-6"
+      className={styles.sheet}
     >
-      <h2
-        id="registration-heading"
-        className="text-xl font-semibold"
-      >
+      <h2 id="registration-heading" className={styles.sheetTitle}>
         Registration
       </h2>
 
       {event.status === "cancelled" ? (
-        <p className="mt-4 text-red-600 dark:text-red-400">
+        <p className={styles.sheetText}>
           This event has been cancelled. Registration
           is no longer available through this page.
         </p>
       ) : event.status === "draft" ? (
-        <p className="mt-4 text-gray-600 dark:text-gray-300">
+        <p className={styles.sheetText}>
           This event is still a draft. Registration
           information is not publicly available.
         </p>
       ) : registrationUrl ? (
         <>
-          <p className="mt-4 text-gray-600 dark:text-gray-300">
-            Registration for this event is handled
-            through an external website.
-          </p>
-
           <a
             href={registrationUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-5 inline-flex max-w-full flex-wrap items-center rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+            className={`${styles.pill} ${styles.primary} ${styles.btn} ${styles.sticky}`}
           >
             Open Registration Website
-            <span className="ml-2" aria-hidden="true">
-              ↗
-            </span>
+            <ArrowUpRight size={18} strokeWidth={1.8} aria-hidden="true" />
           </a>
 
-          <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
-            Opens an external website in a new tab.
-            CampusConnect does not process event
-            registrations.
+          <p className={styles.small}>
+            Opens in a new tab. CampusConnect does not process event registrations.
           </p>
         </>
       ) : (
-        <p className="mt-4 text-gray-600 dark:text-gray-300">
+        <p className={styles.sheetText}>
           No online registration link has been
           provided for this event. Contact the
           organizer if you need more information.
-        </p>
-      )}
-
-      {event.status === "published" && (
-        <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
-          CampusConnect displays event information
-          but does not confirm registration,
-          availability, or requirements. Check with
-          the organizer before attending.
         </p>
       )}
     </section>
@@ -249,14 +221,9 @@ async function SavedEventSection({
 
   if (error) {
     return (
-      <section
-        role="alert"
-        className="rounded-xl border border-red-400 p-6"
-      >
-        <h2 className="text-xl font-semibold">
-          Save This Event
-        </h2>
-        <p className="mt-3">
+      <section role="alert" className={styles.notice}>
+        <h2>Save This Event</h2>
+        <p>
           Saved event preferences are temporarily
           unavailable. Please reload the page.
         </p>
@@ -295,131 +262,99 @@ export default async function EventDetailsPage({
     }
 
     return (
-      <main id="main-content" className="mx-auto max-w-3xl px-5 py-12">
-        <section
-          role="alert"
-          className="rounded-xl border border-red-300 p-6"
-        >
-          <h1 className="text-2xl font-bold">
-            {result.reason === "unauthenticated"
-              ? "Sign In Required"
-              : "Could Not Load Event"}
-          </h1>
-
-          <p className="mt-3">
-            {result.message}
-          </p>
-
-          <Link
-            href="/events"
-            className="mt-5 inline-block text-blue-600 hover:underline dark:text-blue-400"
-          >
-            Back to Events
-          </Link>
-        </section>
-      </main>
+      <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
+        <main id="main-content" className={`${styles.page} ${styles.narrow}`}>
+          <BackBubble href="/events" label="Back to events" />
+          <section role="alert" className={styles.notice}>
+            <h1 className={styles.sheetTitle}>
+              {result.reason === "unauthenticated"
+                ? "Sign In Required"
+                : "Could Not Load Event"}
+            </h1>
+            <p>{result.message}</p>
+          </section>
+        </main>
+      </div>
     );
   }
 
   const event = result.event;
   const cancelled = event.status === "cancelled";
+  const tone = CATEGORY_TONES[event.category];
 
   return (
-    <main id="main-content" className="mx-auto w-full min-w-0 max-w-4xl px-4 py-8 sm:px-5 sm:py-10">
-      <nav aria-label="Breadcrumb">
-        <Link
-          href="/events"
-          className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
-        >
-          Back to Campus Events
-        </Link>
-      </nav>
+    <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
+      <main id="main-content" className={`${styles.page} ${styles.narrow}`}>
+        <BackBubble href="/events" label="Back to campus events" />
 
-      <header className="mt-8">
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <EventStatus status={event.status} />
+        <header className="flex flex-col gap-2">
+          <div className={styles.chips}>
+            <EventStatus status={event.status} />
+            <span
+              className={styles.chip}
+              style={{ background: tone?.card ?? "#F6E9EA", color: tone?.tagInk ?? "#2B1720" }}
+            >
+              {event.category?.trim() || "Uncategorized"}
+            </span>
+          </div>
 
-          <span className="text-sm text-gray-500 dark:text-gray-400">
-            {event.category?.trim() || "Uncategorized"}
-          </span>
-        </div>
+          <h1 className={styles.heading}>{event.title}</h1>
 
-        <h1 className="break-words text-3xl font-bold leading-tight [overflow-wrap:anywhere] sm:text-4xl">
-          {event.title}
-        </h1>
-
-        <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Displayed dates and times use Beirut local time (Asia/Beirut).</p>
-
-        <p className="mt-4 text-gray-600 dark:text-gray-300">
-          Organized by{" "}
-          <span className="font-semibold">
-            {event.organizer_display_name?.trim() || "Organizer not specified"}
-          </span>
-        </p>
-
-        {event.is_owner && (
-          <Link
-            href={`/events/${event.id}/edit`}
-            className="mt-5 inline-block rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
-          >
-            Manage This Event
-          </Link>
-        )}
-      </header>
-
-      {cancelled && (
-        <section
-          role="status"
-          aria-label="Event cancellation notice"
-          className="mt-8 rounded-xl border border-red-400 p-6"
-        >
-          <h2 className="text-xl font-semibold text-red-600 dark:text-red-400">
-            Event Cancelled
-          </h2>
-
-          <p className="mt-3">
-            This event has been cancelled by its
-            organizer. The information below is
-            retained for reference only.
+          <p className={styles.organizer}>
+            Organized by <strong>{event.organizer_display_name}</strong>
           </p>
-        </section>
-      )}
 
-      <div className="mt-8 space-y-6">
+          {event.is_owner && (
+            <Link
+              href={`/events/${event.id}/edit`}
+              className={`${styles.pill} ${styles.soft} ${styles.btn} ${styles.sticky}`}
+            >
+              Manage This Event
+            </Link>
+          )}
+        </header>
+
+        {cancelled && (
+          <section
+            role="status"
+            aria-label="Event cancellation notice"
+            className={styles.notice}
+          >
+            <h2>Event Cancelled</h2>
+            <p>
+              This event has been cancelled by its
+              organizer. The information below is
+              retained for reference only.
+            </p>
+          </section>
+        )}
+
         <section
           aria-labelledby="event-description-heading"
-          className="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900 sm:p-6"
+          className={styles.sheet}
         >
-          <h2
-            id="event-description-heading"
-            className="text-xl font-semibold"
-          >
+          <h2 id="event-description-heading" className={styles.sheetTitle}>
             About This Event
           </h2>
 
-          <div className="mt-4 break-words whitespace-pre-wrap leading-7 text-gray-700 [overflow-wrap:anywhere] dark:text-gray-300">
-            {event.description?.trim() ||
+          <p className={styles.description}>
+            {event.description ||
               "No detailed description has been provided."}
-          </div>
+          </p>
         </section>
 
         <EventInformation event={event} />
 
-        <SavedEventSection event={event} />
+        <div className={styles.cardWrap}>
+          <SavedEventSection event={event} />
+        </div>
 
-        <EventGoingControl eventId={event.id} cancelled={cancelled} />
+        <div className={styles.cardWrap}>
+          <EventGoingControl eventId={event.id} cancelled={cancelled} />
+        </div>
 
         <RegistrationSection event={event} />
-      </div>
-
-      <div className="mt-8">
-        <Link
-          href="/events"
-          className="inline-block rounded-lg border border-gray-300 px-5 py-3 font-medium hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
-        >
-          Back to All Events
-        </Link>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // SCRUM-236 against the mocked Supabase (tests/e2e/mock-communities.mjs).
 // Each test uses its own students and its own seeded community, so they can
@@ -21,10 +21,24 @@ async function logIn(page: Page, email: string) {
 
 async function search(page: Page, text: string) {
   const form = page.getByRole("search", { name: "Communities" });
+  // Searching happens in the Find communities half of the page.
+  if (!(await form.isVisible())) await findTab(page).click();
   await form.getByLabel("Search communities").fill(text);
   await form.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`q=${encodeURIComponent(text).replace(/%20/g, "\\+")}`));
 }
+
+// A post card has two links to its post: the title (with the first lines of the post)
+// and the comments icon, labelled "Comment on <title>, N comments". The title link is
+// the one whose name starts with the title.
+const titled = (scope: Page | Locator, title: string) => scope.getByRole("link", { name: new RegExp(`^${title}`) });
+
+// The My feed / Find communities switch; an empty feed offers a second "Find communities" button.
+const findTab = (page: Page) => page.getByRole("navigation", { name: "Communities view" }).getByRole("link", { name: "Find communities", exact: true });
+
+// Edit details, Unfollow, Leave and Archive are in the community's three-dot menu.
+const options = (page: Page) => page.getByRole("button", { name: "Community options" });
+const openOptions = (page: Page) => options(page).click();
 
 const found = (page: Page) => page.getByRole("list", { name: "Communities found" });
 // The Posts section, which shows Following until All communities is chosen.
@@ -55,6 +69,7 @@ test("a student creates a course community; another finds it, joins and posts; t
     await expect(owner.getByRole("heading", { level: 1, name: "CMPS 240 study group" })).toBeVisible();
     await expect(owner.getByRole("link", { name: "CMPS 240 · Operating Systems" })).toHaveAttribute("href", "/courses/CMPS-240");
     await expect(owner.getByText("You own this community and follow it.")).toBeVisible();
+    await openOptions(owner);
     await expect(owner.getByRole("link", { name: "Edit details" })).toBeVisible();
     await expect(owner.getByRole("button", { name: "Archive" })).toBeVisible();
     // The owner cannot leave; they archive instead.
@@ -95,10 +110,9 @@ test("a student creates a course community; another finds it, joins and posts; t
   });
 
   await test.step("a restricted word is refused, then the post goes up", async () => {
-    // Write a post from /communities, choosing the community.
-    await member.goto("/communities");
-    await member.getByLabel("Write a post in").selectOption({ label: "CMPS 240 study group" });
-    await member.getByRole("button", { name: "Write post" }).click();
+    // Write a post from the community's own page.
+    await member.goto("/communities/cmps-240-study-group");
+    await member.getByRole("main").getByRole("link", { name: "New post" }).click();
     await expect(member).toHaveURL(/\/communities\/cmps-240-study-group\/new$/);
     await member.getByLabel("Title").fill("Only an idiot skips the review");
     await member.getByLabel("Category").selectOption("Academics");
@@ -113,13 +127,13 @@ test("a student creates a course community; another finds it, joins and posts; t
     await member.getByRole("button", { name: "Publish post", exact: true }).click();
     await expect(member).toHaveURL(/\/communities\/cmps-240-study-group\?notice=posted$/, { timeout: 20_000 });
     await expect(member.getByText("Post published to this community.")).toBeVisible();
-    await expect(member.getByRole("link", { name: "Midterm review on Wednesday" })).toBeVisible();
+    await expect(titled(member, "Midterm review on Wednesday")).toBeVisible();
   });
 
   await test.step("the post is in the owner's Following feed, with its community", async () => {
     await owner.goto("/communities");
     await expect(posts(owner).getByRole("link", { name: "Following" })).toHaveAttribute("aria-current", "page");
-    await expect(posts(owner).getByRole("link", { name: "Midterm review on Wednesday" })).toBeVisible();
+    await expect(titled(posts(owner), "Midterm review on Wednesday")).toBeVisible();
     await expect(posts(owner).getByRole("link", { name: "CMPS 240 study group" })).toBeVisible();
   });
 });
@@ -132,27 +146,30 @@ test("unfollowing keeps the membership and empties Following; leaving ends posti
   await expect(page.getByText("You're a member and follow it.")).toBeVisible();
 
   await page.goto("/communities");
-  await expect(posts(page).getByRole("link", { name: "Catan this Friday" })).toBeVisible();
+  await expect(titled(posts(page), "Catan this Friday")).toBeVisible();
 
   await page.goto("/communities/board-games-night");
+  await openOptions(page);
   await page.getByRole("button", { name: "Unfollow" }).click();
   await expect(page.getByText("You're a member, not following.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "New post" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toBeVisible();
 
   await page.goto("/communities");
-  await expect(posts(page).getByRole("link", { name: "Catan this Friday" })).toHaveCount(0);
+  await expect(titled(posts(page), "Catan this Friday")).toHaveCount(0);
   await expect(posts(page)).toContainText("Follow a community to see its newest posts here.");
 
   await page.goto("/communities/board-games-night");
+  await openOptions(page);
   await page.getByRole("button", { name: "Leave" }).click();
   await expect(page.getByText(/Leave Board games night\?/)).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("button", { name: "Leave" })).toBeFocused();
+  await expect(options(page)).toBeFocused();
+  await openOptions(page);
   await page.getByRole("button", { name: "Leave" }).click();
   await page.getByRole("button", { name: "Yes, leave" }).click();
 
   await expect(page.getByRole("button", { name: "Join", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "New post" })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Join to post" })).toBeVisible();
   await page.goto("/communities/board-games-night/new");
   await expect(page.getByRole("heading", { name: "Join to post" })).toBeVisible();
@@ -162,7 +179,7 @@ test("unfollowing keeps the membership and empties Following; leaving ends posti
   await page.goto("/communities/board-games-night");
   await page.getByRole("button", { name: "Join to post" }).click();
   await expect(page.getByText("You're a member and follow it.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "New post" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toBeVisible();
 });
 
 test("a non-member can read but not post; an archived community refuses joining and posting", { tag: "@critical" }, async ({ page }) => {
@@ -171,28 +188,27 @@ test("a non-member can read but not post; an archived community refuses joining 
   // All communities shows posts from communities dani doesn't follow, each with its community.
   await page.goto("/communities");
   await expect(posts(page)).toContainText("Follow a community to see its newest posts here.");
-  await expect(posts(page)).toContainText("Join a community to post in it.");
   await posts(page).getByRole("link", { name: "All communities" }).click();
   await expect(page).toHaveURL(/posts=all/);
   await expect(posts(page).getByRole("link", { name: "All communities" })).toHaveAttribute("aria-current", "page");
-  await expect(posts(page).getByRole("link", { name: "Third floor is quiet today" })).toBeVisible();
+  await expect(titled(posts(page), "Third floor is quiet today")).toBeVisible();
   await posts(page).getByRole("link", { name: "Quiet study corners" }).first().click();
 
   await expect(page).toHaveURL(/\/communities\/quiet-study-corners$/);
-  await expect(page.getByRole("link", { name: "Third floor is quiet today" })).toBeVisible();
+  await expect(titled(page, "Third floor is quiet today")).toBeVisible();
   await expect(page.getByRole("button", { name: "Join to post" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "New post" })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toHaveCount(0);
   await page.goto("/communities/quiet-study-corners/new");
   await expect(page.getByRole("heading", { name: "Join to post" })).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveCount(0);
 
   await page.goto("/communities/old-robotics-club");
   await expect(page.getByText(/^Archived on .*takes no new members or posts\.$/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Last meetup notes" })).toBeVisible();
+  await expect(titled(page, "Last meetup notes")).toBeVisible();
   for (const name of ["Join", "Follow", "Leave", "Archive"]) {
     await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
   }
-  await expect(page.getByRole("link", { name: "New post" })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("link", { name: "New post" })).toHaveCount(0);
   await page.goto("/communities/old-robotics-club/new");
   await expect(page.getByText("This community is archived, so it takes no new members or posts.")).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveCount(0);
@@ -216,6 +232,7 @@ test("communities work at phone width, from the header menu", async ({ page }) =
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await overflow()).toBeLessThanOrEqual(0);
 
+  await findTab(page).click();
   await page.getByRole("search", { name: "Communities" }).getByLabel("Topic").selectOption("housing");
   await search(page, "bliss");
   await found(page).getByRole("link", { name: "Housing near Bliss" }).click();
@@ -249,6 +266,8 @@ test("a keyboard-only student creates a course community and joins and leaves an
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/communities\/math-201-problem-sessions\?notice=created$/, { timeout: 20_000 });
 
+  await options(page).focus();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Unfollow" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("You own this community, not following.")).toBeVisible();
@@ -260,6 +279,8 @@ test("a keyboard-only student creates a course community and joins and leaves an
   await page.getByRole("button", { name: "Join", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("You're a member and follow it.")).toBeVisible();
+  await options(page).focus();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Leave" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Yes, leave" })).toBeFocused();

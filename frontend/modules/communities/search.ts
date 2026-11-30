@@ -54,12 +54,19 @@ export function isDirectorySearched(params: Record<string, Param>): boolean {
 /** Which posts the communities page lists: from the communities you follow, or from all of them. */
 export type PostFeed = "following" | "all";
 
+/** The open half of the communities page. Old search links (?q=, ?topic=) open Find. */
+export function parseMain(params: Record<string, Param>): "feed" | "find" {
+  return first(params.view) === "find" || isDirectorySearched(params) ? "find" : "feed";
+}
+
 export function parsePostFeed(value: Param): PostFeed {
   return first(value) === "all" ? "all" : "following";
 }
 
 /** Everything the communities page keeps in its address. */
 export type CommunitiesView = {
+  /** Which half of the page is open: "feed" (the default) or "find". Kept in ?view=. */
+  main?: "feed" | "find";
   search: DirectorySearch;
   searched: boolean;
   posts: PostFeed;
@@ -76,6 +83,7 @@ export function communitiesHref(
   const next = { ...view, ...changes };
   const pages = changes.pages ?? view.search.pages;
   const params = new URLSearchParams();
+  if (next.main === "find") params.set("view", "find");
   if (next.searched) {
     params.set("q", view.search.q);
     if (view.search.topic) params.set("topic", view.search.topic);

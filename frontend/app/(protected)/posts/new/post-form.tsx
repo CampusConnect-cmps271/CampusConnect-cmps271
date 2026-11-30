@@ -1,10 +1,12 @@
-
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { Send } from "lucide-react";
 import { createPost } from "@/modules/posts/client";
 import { PostImagesPicker, type PickedImages } from "./post-images-picker";
+import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts/client";
+import styles from "./new-post.module.css";
 
 type Category = {
   id: number;
@@ -36,31 +38,23 @@ export default function PostForm({
   const [loading, setLoading] = useState(false);
   // Images uploaded while the student writes (post-images-picker.tsx).
   const [picked, setPicked] = useState<PickedImages>({ images: [], busy: false });
+  const [discarding, setDiscarding] = useState(false);
 
-  async function handleSubmit(
-    e: React.FormEvent<HTMLFormElement>
-  ) {
+  const missing = [
+    !category && "a category",
+    !title.trim() && "a title",
+    !body.trim() && "details",
+  ].filter(Boolean);
+  const blocked = missing.length > 0 || loading || picked.busy || categories.length === 0;
+  // Something the student typed or chose, beyond a title prefilled from a search.
+  const dirty = Boolean(category) || body.length > 0 || title !== initialTitle;
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (loading) return;
+    if (blocked) return;
 
     setError("");
-
-    if (!title.trim()) {
-      setError("Please enter a title.");
-      return;
-    }
-
-    if (!body.trim()) {
-      setError("Please enter post content.");
-      return;
-    }
-
-    if (!category) {
-      setError("Please select a category.");
-      return;
-    }
-
     setLoading(true);
 
     try {
@@ -92,112 +86,121 @@ export default function PostForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="plain-form space-y-6"
-    >
-      <fieldset disabled={!hydrated} className="min-w-0 space-y-6">
-        <legend className="sr-only">Post details</legend>
-      <div>
-        <label
-          htmlFor="title"
-          className="mb-2 block font-medium"
-        >
-          Title
+    <form onSubmit={handleSubmit} className={`${styles.card} plain-form`}>
+      <fieldset disabled={!hydrated} className={styles.fields}>
+        <fieldset className={styles.chips}>
+          <legend className={styles.legend}>Category</legend>
+          {categories.map((item) => {
+            const tone = CATEGORY_TONES[item.name] ?? FALLBACK_TONE;
+            const on = category === item.name;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setCategory(item.name)}
+                aria-pressed={on}
+                className={`${styles.chip} ${styles.btn}`}
+                style={{
+                  borderColor: on ? tone.tagInk : "transparent",
+                  background: tone.card,
+                  color: tone.tagInk,
+                }}
+              >
+                {on ? "✓ " : ""}
+                {item.name}
+              </button>
+            );
+          })}
+        </fieldset>
+
+        <label className={styles.label}>
+          <span className={styles.labelRow}>
+            <span>Title</span>
+            <span className={styles.count}>{title.length}/{TITLE_MAX}</span>
+          </span>
+          <input
+            name="title"
+            type="text"
+            aria-label="Title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={TITLE_MAX}
+            dir="auto"
+            placeholder="e.g. Where can I practise boxing on campus?"
+            className={styles.field}
+          />
         </label>
 
-        <input
-          id="title"
-          name="title"
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          maxLength={TITLE_MAX}
-          placeholder="Enter your post title"
-          className="w-full rounded-lg border border-[var(--border)] p-3 text-inherit"
-        />
-
-        <p className="mt-1 text-right text-sm text-[var(--ink-soft)]">
-          {title.length}/{TITLE_MAX}
-        </p>
-      </div>
-
-      <div>
-        <label
-          htmlFor="category"
-          className="mb-2 block font-medium"
-        >
-          Category
+        <label className={styles.label}>
+          <span className={styles.labelRow}>
+            <span>Details</span>
+            <span className={styles.count}>{body.length}/{BODY_MAX}</span>
+          </span>
+          <textarea
+            name="body"
+            aria-label="Details"
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            maxLength={BODY_MAX}
+            rows={7}
+            dir="auto"
+            placeholder="Add anything that helps people answer"
+            className={`${styles.field} ${styles.area}`}
+          />
         </label>
 
-        <select
-          id="category"
-          name="category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="w-full rounded-lg border border-[var(--border)] p-3 text-inherit"
-        >
-          <option value="">
-            Select a category
-          </option>
+        {error && (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        )}
 
-          {categories.map((item) => (
-            <option
-              key={item.id}
-              value={item.name}
-            >
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </div>
+        {discarding && (
+          <div role="alert" className={styles.confirm}>
+            <span className={styles.confirmText}>Discard this post?</span>
+            <div className={styles.confirmButtons}>
+              <button
+                type="button"
+                onClick={() => setDiscarding(false)}
+                className={`${styles.small} ${styles.white} ${styles.btn}`}
+              >
+                Keep editing
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/home")}
+                className={`${styles.small} ${styles.danger} ${styles.btn}`}
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        )}
 
-      <div>
-        <label
-          htmlFor="body"
-          className="mb-2 block font-medium"
-        >
-          Content
-        </label>
+        <PostImagesPicker onChange={setPicked} />
 
-        <textarea
-          id="body"
-          name="body"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          maxLength={BODY_MAX}
-          rows={8}
-          placeholder="What would you like to share?"
-          className="w-full rounded-lg border border-[var(--border)] p-3 text-inherit"
-        />
-
-        <p className="mt-1 text-right text-sm text-[var(--ink-soft)]">
-          {body.length}/{BODY_MAX}
-        </p>
-      </div>
-
-      <PostImagesPicker onChange={setPicked} />
-
-      {error && (
-        <p
-          role="alert"
-          className="text-sm text-[var(--danger)]"
-        >
-          {error}
-        </p>
-      )}
-
-      <button
-        type="submit"
-        disabled={loading || picked.busy || categories.length === 0}
-        className="w-full rounded-lg bg-[var(--maroon)] px-5 py-3 font-medium text-white disabled:opacity-50 sm:w-auto"
-      >
-        {loading
-          ? "Publishing..."
-          : picked.busy
-            ? "Uploading images..."
-            : "Create post"}
-      </button>
+        <div className={styles.footer}>
+          <span role="status" className={`${styles.status} sr-only`}>
+            {missing.length > 0 ? `Still needed: ${missing.join(", ")}` : "Ready to publish"}
+          </span>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => (dirty ? setDiscarding(true) : router.push("/home"))}
+            className={`${styles.action} ${styles.cancel} ${styles.btn}`}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={blocked}
+            aria-label={loading ? "Publishing…" : "Publish post"}
+            title="Publish post"
+            className={`${styles.action} ${blocked ? styles.sendOff : styles.send} ${styles.btn}`}
+          >
+            <Send size={18} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        </div>
       </fieldset>
     </form>
   );

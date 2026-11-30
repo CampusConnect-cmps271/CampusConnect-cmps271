@@ -24,9 +24,9 @@ async function logIn(page: Page, email: string) {
 async function createPost(page: Page, title: string, body: string) {
   await page.goto("/posts/new");
   await page.getByLabel("Title").fill(title);
-  await page.getByLabel("Category").selectOption("General");
-  await page.getByLabel("Content").fill(body);
-  await page.getByRole("button", { name: "Create post" }).click();
+  await page.getByRole("group", { name: "Category" }).getByRole("button", { name: "General" }).click();
+  await page.getByLabel("Details").fill(body);
+  await page.getByRole("button", { name: "Publish post" }).click();
   await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 20_000 });
   return new URL(page.url()).pathname;
@@ -34,9 +34,9 @@ async function createPost(page: Page, title: string, body: string) {
 
 async function deletePost(page: Page, path: string) {
   await page.goto(path);
+  await page.getByRole("button", { name: /^Post options/ }).click();
   await page.getByRole("button", { name: "Delete post" }).click();
-  const dialog = page.getByRole("alertdialog", { name: "Delete this post?" });
-  await dialog.getByRole("button", { name: "Yes, delete" }).click();
+  await page.getByRole("alert").filter({ hasText: "Delete this post?" }).getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 });
 }
 
@@ -55,11 +55,11 @@ test("a student edits and deletes their post, and its old link is then not found
   const path = await createPost(page, title, "Jafet's third floor is quiet after 6pm.");
 
   await test.step("an edit shows at once and says when it was made", async () => {
-    await page.getByRole("link", { name: "Edit post" }).click();
-    await expect(page).toHaveURL(new RegExp(`${path}/edit$`), { timeout: 20_000 });
-    await page.getByLabel("Content").fill("Jafet's third floor is quiet after 6pm, and Nicely's basement all day.");
+    // The post page edits in place, from the post options menu.
+    await page.getByRole("button", { name: /^Post options/ }).click();
+    await page.getByRole("button", { name: "Edit post" }).click();
+    await page.getByLabel("Post text").fill("Jafet's third floor is quiet after 6pm, and Nicely's basement all day.");
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page).toHaveURL(new RegExp(`${path}$`), { timeout: 20_000 });
     await expect(page.getByText("Nicely's basement all day.")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(/^Last edited /)).toBeVisible();
   });

@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/modules/auth";
-import { CommunityForm, createCommunity, EMPTY_COMMUNITY_FORM, findCourseByCode } from "@/modules/communities";
+import {
+  CommunityForm,
+  CommunityFrame,
+  createCommunity,
+  EMPTY_COMMUNITY_FORM,
+  findCourseByCode,
+} from "@/modules/communities";
+import styles from "@/modules/communities/communities-page.module.css";
 
 export const metadata: Metadata = {
   title: "Start a community · CampusConnect",
@@ -22,23 +27,18 @@ export default async function NewCommunityPage({ searchParams }: NewCommunityPag
     : EMPTY_COMMUNITY_FORM;
 
   return (
-    <AppShell>
-      <main id="main-content" className="flex-1 px-4 py-6 sm:py-10">
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-          <Link href="/communities" className="text-sm font-medium text-[var(--maroon)] hover:underline">
-            ← Communities
-          </Link>
-          <h1 className="text-2xl font-bold text-[var(--ink)]">Start a community</h1>
-          <CommunityForm
-            action={createCommunity}
-            initialValues={initialValues}
-            submitLabel="Create community"
-            pendingLabel="Creating…"
-            cancelHref="/communities"
-            suggestExisting
-          />
-        </div>
-      </main>
-    </AppShell>
+    <CommunityFrame backHref="/communities" backLabel="Communities">
+      <h1 className={styles.heading}>Start a community</h1>
+      <div className={`${styles.card} ${styles.formCard}`}>
+        <CommunityForm
+          action={createCommunity}
+          initialValues={initialValues}
+          submitLabel="Create community"
+          pendingLabel="Creating…"
+          cancelHref="/communities"
+          suggestExisting
+        />
+      </div>
+    </CommunityFrame>
   );
 }

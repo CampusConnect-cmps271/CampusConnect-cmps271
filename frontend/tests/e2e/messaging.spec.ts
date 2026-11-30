@@ -42,7 +42,7 @@ test("a student starts a conversation from a profile and sends a message", { tag
 
   // No Message button on your own profile.
   await page.goto("/profile");
-  await expect(page.getByRole("heading", { name: "Student Profile" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit profile", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Message/ })).toHaveCount(0);
 
   await page.goto(`/profile/${omar.id}`);
@@ -50,8 +50,8 @@ test("a student starts a conversation from a profile and sends a message", { tag
   await expect(page).toHaveURL(/\/messages\/[0-9a-f-]{36}$/, { timeout: 20_000 });
   conversationPath = new URL(page.url()).pathname;
 
-  await expect(page.getByRole("heading", { level: 1, name: omar.name })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 }).getByRole("link")).toHaveAttribute(
+  await expect(page.locator("#conversation-heading").filter({ hasText: omar.name })).toBeVisible();
+  await expect(page.locator("#conversation-heading").getByRole("link")).toHaveAttribute(
     "href",
     `/profile/${omar.id}`,
   );
@@ -59,7 +59,7 @@ test("a student starts a conversation from a profile and sends a message", { tag
   await expect(log).toContainText("No messages yet");
 
   const box = page.getByLabel(`Message ${omar.name}`);
-  const send = page.getByRole("button", { name: "Send", exact: true });
+  const send = page.getByRole("button", { name: "Send message", exact: true });
   await expect(send).toBeDisabled();
   await box.fill("Hi Omar, are you joining the study group?");
   // The count appears only near the 2000 limit (SCRUM-304), as on the comment box.
@@ -99,7 +99,7 @@ test("multi-line and long messages stay plain text on a phone", { tag: "@critica
 
   await box.fill("z".repeat(2001));
   await expect(page.getByText("2001/2000")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Send message", exact: true })).toBeDisabled();
   await box.fill("z".repeat(2000));
   await box.press("Enter");
   await expect(log.getByText("z".repeat(2000))).toBeVisible();
@@ -146,7 +146,7 @@ test("a third student cannot open the conversation and has an empty inbox", { ta
   await expect(page.getByText("Hi Omar")).toHaveCount(0);
 
   await page.goto("/messages");
-  await expect(page.getByText("No conversations yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Say hi to someone" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Browse the feed" })).toHaveAttribute("href", "/home");
 });
 
@@ -160,7 +160,7 @@ test("the post page names the author and offers Message", { tag: "@critical" }, 
   );
   await page.getByRole("button", { name: "Message Other Student" }).click();
   await expect(page).toHaveURL(/\/messages\/[0-9a-f-]{36}$/, { timeout: 20_000 });
-  await expect(page.getByRole("heading", { level: 1, name: "Other Student" })).toBeVisible();
+  await expect(page.locator("#conversation-heading").filter({ hasText: "Other Student" })).toBeVisible();
 });
 
 test("the header fits a phone and marks the current section", { tag: "@critical" }, async ({ page }) => {

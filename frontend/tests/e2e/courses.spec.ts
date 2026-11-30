@@ -43,7 +43,7 @@ test("browse by department, paginate and reset the page when searching", { tag: 
 test("searches by title, shows no matches and safely handles filter punctuation", { tag: "@critical" }, async ({ page }) => {
   await login(page);
   await page.goto("/courses?q=calculus");
-  await expect(page.getByRole("heading", { name: "Mathematics", exact: true })).toBeVisible();
+  await expect(page.locator("article").first()).toContainText("Mathematics");
   await expect(page.getByRole("heading", { name: "Calculus III", exact: true })).toBeVisible();
   for (const text of ["unknown course xyz", '50%_\\",department.neq.secret)']) {
     await page.getByLabel("Course name or code").fill(text);
@@ -64,8 +64,8 @@ test("course cards reveal the entire description by mouse or keyboard on desktop
   const toggle = card.locator("summary");
   const description = card.getByText("This sentence marks the end of the complete course description.");
   await expect(description).toHaveCount(1);
-  await expect(description).toHaveCSS("-webkit-line-clamp", "3");
-  await card.getByText("CMPS 101", { exact: true }).click();
+  await expect(description).toHaveCSS("-webkit-line-clamp", "1");
+  await card.getByText("Read full description ↓", { exact: true }).click();
   await expect(disclosure).toHaveAttribute("open", "");
   await expect(description).toBeVisible();
   expect(await description.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
@@ -73,7 +73,7 @@ test("course cards reveal the entire description by mouse or keyboard on desktop
   await toggle.focus();
   await toggle.press("Enter");
   await expect(disclosure).not.toHaveAttribute("open");
-  await expect(description).toHaveCSS("-webkit-line-clamp", "3");
+  await expect(description).toHaveCSS("-webkit-line-clamp", "1");
   await page.setViewportSize({ width: 375, height: 812 });
   await toggle.focus();
   await toggle.press("Space");

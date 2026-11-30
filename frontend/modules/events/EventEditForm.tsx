@@ -229,7 +229,7 @@ export default function EventEditForm({
                 htmlFor="edit-title"
                 className="block font-medium"
               >
-                Event Title *
+                Event Title <span aria-hidden="true" style={{ color: "#B42318" }}>*</span>
               </label>
 
               <input
@@ -276,7 +276,7 @@ export default function EventEditForm({
                   htmlFor="edit-start"
                   className="block font-medium"
                 >
-                  Start Date and Time *
+                  Start Date and Time <span aria-hidden="true" style={{ color: "#B42318" }}>*</span>
                 </label>
 
                 <input
@@ -302,7 +302,7 @@ export default function EventEditForm({
                   htmlFor="edit-end"
                   className="block font-medium"
                 >
-                  End Date and Time *
+                  End Date and Time <span aria-hidden="true" style={{ color: "#B42318" }}>*</span>
                 </label>
 
                 <input
@@ -333,7 +333,7 @@ export default function EventEditForm({
                 htmlFor="edit-location"
                 className="block font-medium"
               >
-                Location *
+                Location <span aria-hidden="true" style={{ color: "#B42318" }}>*</span>
               </label>
 
               <input
@@ -356,7 +356,7 @@ export default function EventEditForm({
                 htmlFor="edit-category"
                 className="block font-medium"
               >
-                Category *
+                Category <span aria-hidden="true" style={{ color: "#B42318" }}>*</span>
               </label>
 
               <select

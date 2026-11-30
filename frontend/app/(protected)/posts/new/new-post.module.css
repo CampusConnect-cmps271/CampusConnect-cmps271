@@ -1,0 +1,80 @@
+/* The create-a-post page, from the CampusConnect create-a-post design (760px column, 32px card). */
+.root { flex: 1; background: #FFF9F6; color: #2B1720; font-family: var(--font-jakarta), var(--font-plex-arabic), sans-serif; font-size: 15px; }
+.page { max-width: 760px; margin: 0 auto; padding: 20px 20px 48px; display: flex; flex-direction: column; gap: 20px; }
+
+.btn { cursor: pointer; font-family: inherit; transition: transform .18s ease, box-shadow .18s ease; }
+.btn:hover { transform: translateY(-2px); }
+.btn:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+.btn:disabled { cursor: default; }
+.btn:disabled:hover { transform: none; }
+
+/* A round bubble at the far left, level with the header pill, like the menu bubble at the far right. */
+.backBubble { position: fixed; left: 20px; top: 20px; z-index: 30; display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 50%; background: #FFFFFF; color: #2B1720; box-shadow: 0 10px 30px -18px rgba(74,20,38,.35); text-decoration: none; transition: transform .18s ease; }
+.backBubble:hover { transform: translateY(-2px); }
+.backBubble:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+
+.intro { display: flex; flex-direction: column; gap: 8px; }
+.heading { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 36px; line-height: 1.15; }
+.lead { margin: 0; color: #5E4A53; line-height: 1.5; }
+
+.wrap { display: flex; flex-direction: column; gap: 16px; }
+.card { padding: 32px; border-radius: 32px; background: #FFFFFF; box-shadow: 0 18px 40px -22px rgba(74,20,38,.4); }
+.fields { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+
+.chips { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.legend { padding: 0; margin-bottom: 10px; font-weight: 700; }
+.chip { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid transparent; font-size: 14px; font-weight: 700; }
+
+.label { display: flex; flex-direction: column; gap: 10px; border-radius: 16px; }
+.labelRow { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
+.count { font-weight: 500; font-size: 13px; color: #5E4A53; }
+.field { box-sizing: border-box; width: 100%; padding: 14px 18px; border: 1px solid #A8929B; border-radius: 16px; background: #FFFFFF; color: #2B1720; font-family: inherit; font-size: 16px; }
+.field::placeholder { color: #75606A; opacity: 1; }
+.field:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+.area { resize: vertical; line-height: 1.5; height: clamp(96px, 26vh, 190px); }
+
+.error { margin: 0; font-size: 14px; color: #B42318; }
+
+.confirm { padding: 16px 20px; border-radius: 20px; background: #FDECEA; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.confirmText { font-weight: 600; }
+.confirmButtons { display: flex; gap: 8px; }
+.small { height: 44px; padding: 0 18px; border-radius: 999px; border: 0; display: flex; align-items: center; font-size: 14px; font-weight: 700; }
+.white { background: #FFFFFF; color: #2B1720; }
+.danger { background: #B42318; color: #FFFFFF; }
+
+.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.status { flex: 1 1 200px; font-size: 13px; color: #5E4A53; }
+.action { height: 48px; padding: 0 24px; border-radius: 999px; border: 0; display: flex; align-items: center; font-size: 14px; font-weight: 700; text-decoration: none; }
+.cancel { background: #F6E9EA; color: #2B1720; }
+.send { background: #7A1E36; color: #FFFFFF; }
+.sendOff { background: #EADDE0; color: #5E4A53; }
+
+.swap { align-self: center; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 20px; border-radius: 999px; background: #F6E9EA; text-decoration: none; font-size: 14px; color: #7A1E36; }
+.swap:hover { color: #541225; }
+.swap:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+.swapText { color: #2B1720; }
+
+@media (prefers-reduced-motion: reduce) { .root *, .root *::before, .root *::after { transition: none !important; } }
+
+/* Short windows (laptops, browser zoom): tighten the vertical spacing so the whole form fits. */
+@media (max-height: 860px) {
+  .page { padding-top: 12px; padding-bottom: 24px; gap: 12px; }
+  .heading { font-size: 28px; }
+  .lead { font-size: 14px; }
+  .card { padding: 22px 28px; }
+  .fields { gap: 16px; }
+  .legend { margin-bottom: 6px; }
+  .chip { min-height: 40px; }
+  .label { gap: 6px; }
+  .field { padding: 11px 16px; }
+  .area { height: clamp(80px, 20vh, 170px); }
+  .action { height: 44px; }
+  .swap { min-height: 40px; }
+}
+
+@media (max-width: 600px) {
+  .backBubble { left: 14px; top: 12px; width: 56px; height: 56px; }
+  .page { padding: 20px 14px 32px; gap: 20px; }
+  .card { padding: 20px; border-radius: 24px; }
+  .heading { font-size: 28px; }
+}

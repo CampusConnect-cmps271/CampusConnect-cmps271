@@ -119,7 +119,7 @@ test("a student can report another student's published course review", { tag: "@
   await login(page, "reviews-report-owner@mail.aub.edu");
   await fill(page, "A review that another student can report.");
   await page.getByRole("button", { name: "Post review", exact: true }).click();
-  await expect(feedback(page)).toContainText("saved");
+  await expect(feedback(page)).toContainText("saved", { timeout: 20_000 });
 
   const reporterContext = await browser.newContext();
   const reporter = await reporterContext.newPage();

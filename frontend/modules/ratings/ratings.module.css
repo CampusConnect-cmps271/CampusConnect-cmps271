@@ -9,9 +9,11 @@
 .scale { font-size: 12px; opacity: .7; }
 .note { font-size: 12px; line-height: 1.7; opacity: .75; }
 .empty { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-.compact { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--border); }
-.compact .heading { font-size: 14px; }
-.compact .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.compact .metrics > div { padding: 10px; }
-.compact .score { font-size: 20px; }
+.compact { margin: 6px 0 4px; padding-top: 0; border-top: 0; }
+.compact .heading { font-size: 13px; margin-bottom: 2px; }
+.compact .count { margin-bottom: 6px; }
+.compact .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0; }
+.compact .metrics > div { padding: 8px 10px; border-radius: 14px; }
+.compact .score { font-size: 18px; }
+@media (max-width: 640px) { .compact .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

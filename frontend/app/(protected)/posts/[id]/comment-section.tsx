@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import CommentForm from "./comment-form";
 import ReplyButton from "./reply-button";
 import { ReportDialog } from "@/modules/moderation";
+import styles from "./post-page.module.css";
 
 type CommentRow = {
   id: string;
@@ -16,6 +17,8 @@ type CommentSectionProps = {
   postId: string;
   userId: string;
   comments: CommentRow[];
+  /** Shows the number in the heading ("Comments (3)"). */
+  showCount?: boolean;
 };
 
 export async function loadComments(postId: string) {
@@ -43,10 +46,12 @@ function CommentMeta({
   userId: string;
 }) {
   return (
-    <p className="mb-1 text-xs text-[var(--ink-soft)]">
-      {comment.author_id === userId ? "You" : "CampusConnect student"}
-      {" · "}
-      <time dateTime={comment.created_at}>{new Date(comment.created_at).toLocaleString("en-US", { timeZone: "Asia/Beirut" })}</time>
+    <p className={styles.commentHead}>
+      <strong>{comment.author_id === userId ? "You" : "CampusConnect student"}</strong>
+      <span>
+        {" · "}
+        <time dateTime={comment.created_at}>{new Date(comment.created_at).toLocaleString("en-US", { timeZone: "Asia/Beirut" })}</time>
+      </span>
     </p>
   );
 }
@@ -55,6 +60,7 @@ export default function CommentSection({
   postId,
   userId,
   comments,
+  showCount = false,
 }: CommentSectionProps) {
   const topLevel = comments.filter((comment) => !comment.parent_id);
 
@@ -69,36 +75,31 @@ export default function CommentSection({
   }
 
   return (
-    <section
-      aria-labelledby="comments-heading"
-      className="mt-8 border-t border-[var(--border)] pt-6"
-    >
-      <h2 id="comments-heading" className="mb-4 text-lg font-semibold">
-        Comments ({comments.length})
+    <section aria-labelledby="comments-heading" className={styles.comments}>
+      <h2 id="comments-heading" className={styles.commentsTitle}>
+        Comments{showCount ? ` (${comments.length})` : ""}
       </h2>
 
       <CommentForm postId={postId} />
 
       {topLevel.length === 0 ? (
-        <p className="mt-6 text-sm text-[var(--ink-soft)]">
-          No comments yet. Be the first to comment.
-        </p>
+        <p className={styles.none}>No comments yet. Reply above.</p>
       ) : (
-        <ul className="mt-6 space-y-5">
+        <ul className={styles.list}>
           {topLevel.map((comment) => (
-            <li key={comment.id} id={`comment-${comment.id}`}>
+            <li key={comment.id} id={`comment-${comment.id}`} className={styles.comment}>
               <CommentMeta comment={comment} userId={userId} />
 
               {comment.status === "removed" ? (
-                <p className="text-sm italic opacity-70">Removed by a moderator.</p>
+                <p className={`${styles.commentText} ${styles.removed}`}>Removed by a moderator.</p>
               ) : (
-                <p className="whitespace-pre-wrap break-words text-sm leading-6">
+                <p dir="auto" className={styles.commentText}>
                   {comment.body}
                 </p>
               )}
 
               {comment.status === "published" ? (
-                <div className="mt-2 flex flex-wrap items-start gap-4">
+                <div className={styles.commentTools}>
                   <ReplyButton postId={postId} parentId={comment.id} />
                   {comment.author_id !== userId ? (
                     <ReportDialog targetType="comment" targetId={comment.id} />
@@ -107,20 +108,20 @@ export default function CommentSection({
               ) : null}
 
               {(repliesByParent.get(comment.id) ?? []).length > 0 && (
-                <ul className="mt-3 space-y-3 border-l border-[var(--border)] pl-4">
+                <ul className={styles.replies}>
                   {(repliesByParent.get(comment.id) ?? []).map((reply) => (
                     <li key={reply.id} id={`comment-${reply.id}`}>
                       <CommentMeta comment={reply} userId={userId} />
 
                       {reply.status === "removed" ? (
-                        <p className="text-sm italic opacity-70">Removed by a moderator.</p>
+                        <p className={`${styles.commentText} ${styles.removed}`}>Removed by a moderator.</p>
                       ) : (
                         <>
-                          <p className="whitespace-pre-wrap break-words text-sm leading-6">
+                          <p dir="auto" className={styles.commentText}>
                             {reply.body}
                           </p>
                           {reply.author_id !== userId ? (
-                            <div className="mt-2">
+                            <div className={styles.commentTools}>
                               <ReportDialog targetType="comment" targetId={reply.id} />
                             </div>
                           ) : null}

@@ -5,3 +5,5 @@
  * /skillswap. The main entry, "@/modules/skillswap", re-exports server-only code.
  */
 export { SkillSwapErrorState } from "./components/SkillSwapStates";
+export { SkillSwapText } from "./components/SkillSwapText";
+export { skillSwapText } from "./format";

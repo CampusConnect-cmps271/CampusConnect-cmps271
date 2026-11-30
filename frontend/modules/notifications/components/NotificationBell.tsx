@@ -21,7 +21,7 @@ const RELOAD_TIMEOUT_MS = 15_000;
 // No display here: the phone link and the wider-screen button each set
 // their own, so exactly one of them shows. 44px, the team's minimum target.
 const BUTTON_CLASS =
-  "relative size-11 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--maroon-50)] hover:text-[var(--ink)] aria-expanded:bg-[var(--maroon-50)] aria-expanded:text-[var(--maroon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
+  "relative h-11 w-11 items-center justify-center rounded-full text-[#2B1720] transition-transform duration-[180ms] ease-in-out hover:-translate-y-0.5 motion-reduce:transition-none focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A]";
 
 const MARK_ALL =
   "inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-[var(--maroon)] hover:bg-[var(--maroon-50)] disabled:cursor-not-allowed disabled:text-[var(--ink-soft)] disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
@@ -184,11 +184,11 @@ export function NotificationBell({ userId, initialCount }: NotificationBellProps
   const badge = badgeText(count);
   const icon = (
     <>
-      <Bell aria-hidden="true" className="size-5" />
+      <Bell aria-hidden="true" strokeWidth={1.8} className="size-5" />
       {badge ? (
         <span
           aria-hidden="true"
-          className="absolute -right-1 -top-1 min-w-5 rounded-full bg-[var(--maroon)] px-1 text-center text-[11px] font-semibold leading-5 text-white"
+          className="absolute right-0 top-0 min-w-5 rounded-full bg-[var(--maroon)] px-1 text-center text-[11px] font-semibold leading-5 text-white"
         >
           {badge}
         </span>

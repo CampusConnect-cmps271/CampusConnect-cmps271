@@ -1,11 +1,21 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/modules/auth";
+import {
+  getFeedPosts,
+  getMySavedPostIds,
+  getMyUpvotedPostIds,
+  getSavedFeedPosts,
+  type FeedSort,
+} from "@/modules/posts";
+import { signPostImages } from "@/modules/posts";
 import { MessageButton } from "@/modules/messaging";
 import { getDisplayNames } from "@/modules/profiles";
-import { getFeedPosts, POSTS_PER_PAGE, PostSearchForm, signPostImages } from "@/modules/posts";
+import { PinButton, VoteButton } from "@/modules/posts";
+import { CATEGORY_TONES, FALLBACK_TONE } from "@/modules/posts";
+import styles from "@/modules/posts/home-feed.module.css";
 
 export const metadata: Metadata = { title: "Home · CampusConnect" };
 
@@ -13,172 +23,226 @@ type HomePageProps = {
   searchParams: Promise<{ page?: string; sort?: string; category?: string }>;
 };
 
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  year: "numeric", month: "short", day: "numeric", timeZone: "Asia/Beirut",
-});
+const PINNED = "Pinned";
+const TIMEZONE = "Asia/Beirut";
+
+const LEAD = { card: "#6B1830", tagInk: "#6B1830" };
+
+const dayKey = (date: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(date);
+
+function whenLabel(iso: string) {
+  const created = new Date(iso);
+  const now = new Date();
+  if (dayKey(created) === dayKey(now)) return "Today";
+  if (dayKey(created) === dayKey(new Date(now.getTime() - 86_400_000))) return "Yesterday";
+  return created.toLocaleDateString("en-US", {
+    timeZone: TIMEZONE,
+    month: "short",
+    day: "numeric",
+    ...(dayKey(created).slice(0, 4) === dayKey(now).slice(0, 4) ? {} : { year: "numeric" }),
+  });
+}
+
+const ICON = {
+  width: 20,
+  height: 20,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.8,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const;
 
 export default async function HomePage({ searchParams }: HomePageProps) {
-  const user = await requireUser();
+  await requireUser();
   const params = await searchParams;
-  const page = Math.max(1, Math.min(100, Number.parseInt(params.page ?? "1", 10) || 1));
-  const sort = params.sort === "top" ? "top" : "newest";
-  const category = params.category ?? "";
 
-  // getFeedPosts reads the categories with the posts (one batched read) and
-  // returns only a category that exists, so an unknown ?category= is ignored.
-  const { posts, hasMore, categories: validCategories, selectedCategory } = await getFeedPosts(page, sort, category || undefined);
-  // SCRUM-305: who wrote each post, for its Message button; and links to the
-  // posts' first thumbnails, fetched alongside.
-  const [authorNames, coverLinks] = await Promise.all([
-    getDisplayNames(posts.map((post) => post.author_id)),
+  const page = Math.max(1, Math.min(100, Number.parseInt(params.page ?? "1", 10) || 1));
+  const sort: FeedSort = params.sort === "top" ? "top" : "newest";
+  const pinnedView = params.category === PINNED;
+
+  const { posts, hasMore, categories, selectedCategory } = pinnedView
+    ? await getSavedFeedPosts(page, sort)
+    : await getFeedPosts(page, sort, params.category || undefined);
+
+  const ids = posts.map((post) => post.id);
+  // The posts' first thumbnails are signed in the same round as the vote and save marks.
+  const [upvotedIds, savedIds, coverLinks, authorNames] = await Promise.all([
+    getMyUpvotedPostIds(ids),
+    pinnedView ? Promise.resolve(new Set(ids)) : getMySavedPostIds(ids),
     signPostImages(posts.map((post) => post.cover_path)),
+    // Who wrote each post, for its Message button.
+    getDisplayNames(posts.map((post) => post.author_id)),
   ]);
 
-  function feedUrl(nextPage: number, nextSort = sort, nextCategory = selectedCategory) {
+  function url(next: { page?: number; sort?: FeedSort; category?: string }) {
     const query = new URLSearchParams();
-    if (nextPage > 1) query.set("page", String(nextPage));
+    const nextSort = next.sort ?? sort;
+    const nextCategory = next.category ?? selectedCategory;
+    if (next.page && next.page > 1) query.set("page", String(next.page));
     if (nextSort !== "newest") query.set("sort", nextSort);
     if (nextCategory) query.set("category", nextCategory);
-    return query.size > 0 ? `/home?${query.toString()}` : "/home";
+    const text = query.toString();
+    return text ? `/home?${text}` : "/home";
   }
 
-  const controlClass = "min-h-11 min-w-0 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
-  const outlineLink = "inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--maroon-50)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
-  const primaryLink = "inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
+  const chips = [
+    { label: "All", value: "" },
+    ...categories.map((name) => ({ label: name, value: name })),
+    { label: PINNED, value: PINNED },
+  ];
 
   return (
-    <AppShell>
-      <main id="main-content" className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-7 px-4 py-7 sm:px-6 sm:py-9 lg:px-10">
-        <header className="space-y-1">
-          <p className="text-sm font-medium text-[var(--maroon)]">CampusConnect</p>
-          <h1 className="break-words text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
-            Welcome, {user.name}
+    <div className={styles.root} data-home-feed>
+      <div className={styles.container}>
+        <div className={styles.hero}>
+          <h1 className={styles.headline}>
+            What&apos;s happening <span className={styles.accent}>on campus?</span>
           </h1>
-          <p className="text-sm text-[var(--ink-soft)]">Find conversations, updates, and questions from your campus community.</p>
-        </header>
 
-        <section aria-labelledby="campus-feed-title" className="min-w-0 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-1">
-              <h2 id="campus-feed-title" className="text-xl font-bold text-[var(--ink)] sm:text-2xl">Campus feed</h2>
-              <p className="text-sm text-[var(--ink-soft)]">Browse and share what matters on campus.</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link href="/saved" className={outlineLink}>Saved</Link>
-              <Link href="/posts/new" className={primaryLink}>New post</Link>
-            </div>
-          </div>
-
-          <div className="min-w-0 space-y-2">
-            <PostSearchForm />
-            <p className="text-xs text-[var(--ink-soft)]">Search by keyword to find matching posts. Use the filters below to browse the campus feed by category or popularity.</p>
-          </div>
-
-          <form action="/home" aria-label="Filter and sort campus posts" className="flex flex-wrap items-end gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface,transparent)] p-3 sm:p-4">
-            <div className="flex min-w-[150px] flex-1 flex-col gap-1 sm:max-w-xs">
-              <label htmlFor="feed-category" className="text-sm font-semibold text-[var(--ink)]">Category</label>
-              <select id="feed-category" name="category" defaultValue={selectedCategory} className={controlClass}>
-                <option value="">All categories</option>
-                {validCategories.map((name) => <option key={name} value={name}>{name}</option>)}
-              </select>
-            </div>
-            <div className="flex min-w-[130px] flex-1 flex-col gap-1 sm:max-w-xs">
-              <label htmlFor="feed-sort" className="text-sm font-semibold text-[var(--ink)]">Sort by</label>
-              <select id="feed-sort" name="sort" defaultValue={sort} className={controlClass}>
-                <option value="newest">Newest first</option>
-                <option value="top">Most upvoted</option>
-              </select>
-            </div>
-            <button type="submit" className={primaryLink}>Apply filters</button>
-            {(selectedCategory || sort !== "newest") && <Link href="/home" className={outlineLink}>Clear</Link>}
+          <form action="/search" method="get" role="search" className={styles.search}>
+            <button type="submit" aria-label="Search posts" title="Search posts" className={styles.searchGo}>
+              <svg {...ICON}>
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </button>
+            <input
+              type="search"
+              name="q"
+              aria-label="Search posts by keyword"
+              maxLength={200}
+              placeholder="e.g. library hours or المكتبة"
+              dir="auto"
+            />
           </form>
 
-          {(selectedCategory || sort !== "newest") && (
-            <div aria-label="Active feed filters" className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-semibold text-[var(--ink-soft)]">Active filters:</span>
-              {selectedCategory && (
+          <nav aria-label="Filter posts" className={styles.chips}>
+            {chips.map((chip) => {
+              const on = chip.value === selectedCategory;
+              return (
                 <Link
-                  href={feedUrl(1, sort, "")}
-                  aria-label={`Remove category filter: ${selectedCategory}`}
-                  className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--maroon-50)] px-3 py-1 text-[var(--ink)] hover:border-[var(--maroon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
+                  key={chip.label}
+                  href={url({ category: chip.value })}
+                  aria-current={on ? "true" : undefined}
+                  className={`${styles.chip} ${styles.btn} ${on ? styles.chipOn : ""}`}
                 >
-                  <span className="min-w-0 break-words">Category: {selectedCategory}</span>
-                  <span aria-hidden="true">×</span>
+                  {chip.label}
                 </Link>
-              )}
-              {sort !== "newest" && (
-                <Link
-                  href={feedUrl(1, "newest", selectedCategory)}
-                  aria-label="Remove sort filter: Most upvoted"
-                  className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--maroon-50)] px-3 py-1 text-[var(--ink)] hover:border-[var(--maroon)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
-                >
-                  <span>Sort: Most upvoted</span>
-                  <span aria-hidden="true">×</span>
-                </Link>
-              )}
-              <Link href="/home" className="rounded px-2 py-2 font-semibold text-[var(--maroon)] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]">Reset all</Link>
-            </div>
-          )}
-        </section>
+              );
+            })}
+          </nav>
+        </div>
 
-        <section aria-label="Campus posts" className="min-w-0">
-          {posts.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[var(--border)] px-5 py-12 text-center sm:px-8">
-              <h3 className="text-lg font-bold text-[var(--ink)]">{page > 1 ? "No posts on this page" : "No posts found"}</h3>
-              <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ink-soft)]">
-                {page > 1
-                  ? "Posts may have changed since your last visit. Return to the first page."
-                  : selectedCategory || sort !== "newest"
-                    ? "No posts match the selected feed filters. Try removing a filter or resetting the feed."
-                    : "There are no posts to show yet. Start a conversation with your campus."}
-              </p>
-              <div className="mt-5 flex justify-center gap-2">
-                <Link className={outlineLink} href={page > 1 ? feedUrl(1) : "/home"}>{page > 1 ? "Back to first page" : selectedCategory || sort !== "newest" ? "Reset feed filters" : "View all posts"}</Link>
-                <Link className={primaryLink} href="/posts/new">Create a post</Link>
-              </div>
+        <main id="main-content" className={styles.main}>
+          <div className={styles.feedHead}>
+            <h2 className={styles.feedTitle}>Campus Feed</h2>
+            <div role="group" aria-label="Sort posts" className={styles.sort}>
+              {(["newest", "top"] as const).map((value) => {
+                const on = sort === value;
+                return (
+                  <Link
+                    key={value}
+                    href={url({ sort: value })}
+                    aria-current={on ? "true" : undefined}
+                    className={`${styles.sortItem} ${styles.btn} ${on ? styles.sortOn : ""}`}
+                  >
+                    {value === "top" ? "Top" : "New"}
+                  </Link>
+                );
+              })}
             </div>
-          ) : (
-            <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {posts.map((post) => (
-                <article key={post.id} className="group flex min-w-0 flex-col rounded-xl border border-[var(--border)] bg-[var(--surface,transparent)] p-4 transition-shadow hover:shadow-md sm:p-5">
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                    <span className="max-w-full break-words rounded-full bg-[var(--maroon-100)] px-3 py-1 text-xs font-semibold text-[var(--maroon)]">{post.category}</span>
-                    <time dateTime={post.created_at} className="text-xs text-[var(--ink-soft)]">{dateFormat.format(new Date(post.created_at))}</time>
-                  </div>
-                  <h3 className="min-w-0 text-lg font-bold leading-snug text-[var(--ink)]">
-                    <Link prefetch={false} href={`/posts/${post.id}`} dir="auto" className="block break-words [overflow-wrap:anywhere] hover:text-[var(--maroon)] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]">{post.title}</Link>
-                  </h3>
-                  {post.cover_path && coverLinks.has(post.cover_path) ? (
-                    // The title above is the link for keyboards and screen readers; the picture is a shortcut for pointers.
-                    <Link prefetch={false} href={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true" className="relative mt-3 block aspect-video w-full overflow-hidden rounded-2xl bg-[var(--maroon-50)]">
-                      <Image src={coverLinks.get(post.cover_path)!} alt="" fill unoptimized sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 50vw, 100vw" className="object-cover" />
-                      {post.image_count > 1 && (
-                        <span className="absolute bottom-2 right-2 rounded-full bg-[#2B1720]/85 px-3 py-1 text-xs font-bold text-white">+{post.image_count - 1}</span>
-                      )}
-                    </Link>
-                  ) : null}
-                  <p dir="auto" className="mt-3 line-clamp-4 min-w-0 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--ink-soft)] [overflow-wrap:anywhere]">{post.body}</p>
-                  <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--border)] pt-4 text-xs text-[var(--ink-soft)]" style={{ marginTop: "auto", paddingTop: "1rem" }}>
-                    <span aria-label={`${post.upvote_count} upvotes`}>{post.upvote_count} {post.upvote_count === 1 ? "upvote" : "upvotes"}</span>
-                    <span aria-label={`${post.comment_count} comments`}>{post.comment_count} {post.comment_count === 1 ? "comment" : "comments"}</span>
-                    {post.edited_at && <span>Edited</span>}
-                    <div className="ml-auto">
-                      <MessageButton studentId={post.author_id} studentName={authorNames[post.author_id] ?? "CampusConnect student"} compact />
+          </div>
+
+          <div className={styles.cards}>
+            {posts.map((post, index) => {
+              const lead = index === 0;
+              const wide = index % 4 === 0 || index % 4 === 3;
+              const tone = lead ? LEAD : (CATEGORY_TONES[post.category] ?? FALLBACK_TONE);
+              const article: CSSProperties = {
+                flex: wide ? "3 1 440px" : "2 1 300px",
+                background: tone.card,
+                color: lead ? "#FFFFFF" : "#2B1720",
+              };
+              return (
+                <article key={post.id} className={styles.post} style={article}>
+                  <div className={styles.postTop}>
+                    <div className={styles.meta}>
+                      <div className={styles.tags}>
+                        <span className={styles.tag} style={{ color: tone.tagInk }}>{post.category}</span>
+                        <span>{whenLabel(post.created_at)}</span>
+                      </div>
+                      <PinButton
+                        postId={post.id}
+                        title={post.title}
+                        pinned={savedIds.has(post.id)}
+                        refreshOnChange={pinnedView}
+                      />
                     </div>
+                    <h3 dir="auto" className={styles.title} style={{ fontSize: lead ? "30px" : "23px" }}>
+                      <Link prefetch={false} href={`/posts/${post.id}`}>{post.title}</Link>
+                    </h3>
+                    <p dir="auto" className={styles.body}>{post.body}</p>
+                    {post.cover_path && coverLinks.has(post.cover_path) ? (
+                      // The title is the link for keyboards and screen readers; the picture is a shortcut for pointers.
+                      <Link prefetch={false} href={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true" className={styles.cover}>
+                        <Image src={coverLinks.get(post.cover_path)!} alt="" fill unoptimized sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 50vw, 100vw" style={{ objectFit: "cover" }} />
+                        {post.image_count > 1 ? <span className={styles.coverCount}>+{post.image_count - 1}</span> : null}
+                      </Link>
+                    ) : null}
+                  </div>
+                  <div className={styles.actions}>
+                    <VoteButton
+                      postId={post.id}
+                      title={post.title}
+                      count={post.upvote_count}
+                      voted={upvotedIds.has(post.id)}
+                      lead={lead}
+                    />
+                    <Link
+                      href={`/posts/${post.id}#comments-heading`}
+                      aria-label={`Reply to ${post.title}, ${post.comment_count} comments`}
+                      className={`${styles.reply} ${styles.btn}`}
+                    >
+                      <svg {...ICON} width={18} height={18}>
+                        <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z" />
+                      </svg>
+                      <span>{post.comment_count}</span>
+                    </Link>
+                    <MessageButton studentId={post.author_id} studentName={authorNames[post.author_id] ?? "CampusConnect student"} compact />
                   </div>
                 </article>
-              ))}
+              );
+            })}
+          </div>
+
+          {posts.length === 0 && (
+            <div className={styles.empty}>
+              {pinnedView
+                ? "Nothing pinned yet. Tap the pin on any post to keep it here."
+                : "No posts match. Try another word or category."}
             </div>
           )}
-        </section>
 
-        <nav aria-label="Feed pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-5">
-          <div>{page > 1 && <Link href={feedUrl(page - 1)} rel="prev" className={outlineLink}>Previous page</Link>}</div>
-          <span aria-current="page" className="text-sm font-medium text-[var(--ink-soft)]">Page {page}</span>
-          <div>{hasMore && page < 100 && <Link href={feedUrl(page + 1)} rel="next" className={outlineLink}>Next page</Link>}</div>
-        </nav>
-        <p className="text-xs text-[var(--ink-soft)]">Showing up to {POSTS_PER_PAGE} posts per page.</p>
-      </main>
-    </AppShell>
+          {(page > 1 || (hasMore && page < 100)) && (
+            <nav aria-label="Pages" className={styles.paging}>
+              {page > 1 && (
+                <Link href={url({ page: page - 1 })} className={`${styles.chip} ${styles.btn}`}>
+                  Previous
+                </Link>
+              )}
+              {hasMore && page < 100 && (
+                <Link href={url({ page: page + 1 })} className={`${styles.chip} ${styles.btn}`}>
+                  Load more
+                </Link>
+              )}
+            </nav>
+          )}
+        </main>
+      </div>
+    </div>
   );
 }

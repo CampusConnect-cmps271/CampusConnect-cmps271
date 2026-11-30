@@ -6,3 +6,4 @@
  */
 
 export { AppHeader } from "./components/AppHeader";
+export { BackToTop } from "./components/BackToTop";

@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { NavigationTracker } from "@/modules/navigation/client";
 import { requireUser } from "@/modules/auth";
-import { AppHeader } from "@/modules/navigation";
+import { AppHeader, BackToTop } from "@/modules/navigation";
+import { fraunces, jakarta, plexArabic } from "./fonts";
 
 /**
  * Every page in this route group requires a signed-in student.
@@ -17,9 +19,13 @@ export default async function ProtectedLayout({
   await requireUser();
 
   return (
-    <>
+    <div className={`${fraunces.variable} ${jakarta.variable} ${plexArabic.variable} flex flex-1 flex-col bg-[#FFF9F6]`}>
+      <Suspense fallback={null}>
+        <NavigationTracker />
+      </Suspense>
       <AppHeader />
       {children}
-    </>
+      <BackToTop />
+    </div>
   );
 }

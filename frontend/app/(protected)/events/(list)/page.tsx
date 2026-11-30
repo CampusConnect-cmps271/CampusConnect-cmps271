@@ -1,12 +1,15 @@
-
+import { BackLink } from "@/modules/navigation/client";
 import Link from "next/link";
 import { requireUser } from "@/modules/auth";
+import { ArrowLeft, ArrowRight, CalendarDays, Clock, MapPin, Search } from "lucide-react";
 
 import {
   listPublishedEvents,
   listPublishedEventCategories,
   type EventSummary,
 } from "@/modules/events";
+import { CATEGORY_TONES } from "@/modules/posts";
+import styles from "@/modules/events/events-page.module.css";
 
 type SearchParams = {
   category?: string | string[];
@@ -85,56 +88,57 @@ function makePageUrl(
   return suffix ? `/events?${suffix}` : "/events";
 }
 
-function EventCard({ event }: { event: EventSummary }) {
-  const ended = false;
-  return (
-    <article className="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-gray-700 dark:bg-gray-900 sm:p-6">
-      <div>
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="max-w-full break-words rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
-            {event.category || "Uncategorized"}
-          </span>
-          <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${ended
-            ? "border-gray-300 text-gray-700 dark:border-gray-600 dark:text-gray-300"
-            : "border-green-300 text-green-800 dark:border-green-700 dark:text-green-300"}`}>
-            {ended ? "Past event" : "Published"}
-          </span>
-        </div>
+// Event categories are free text, so a category without its own colour gets one
+// of the palette colours, the same one every time.
+const TONE_LIST = Object.values(CATEGORY_TONES);
 
-        <h2 className="text-xl font-semibold">
-          <Link
-            prefetch={false}
-            href={`/events/${event.id}`}
-            className="hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500"
-          >
-            {event.title}
-          </Link>
+function toneFor(category: string) {
+  const known = CATEGORY_TONES[category];
+  if (known) return known;
+  let hash = 0;
+  for (const character of category) hash = (hash * 31 + character.charCodeAt(0)) % 997;
+  return TONE_LIST[hash % TONE_LIST.length];
+}
+
+function EventCard({ event }: { event: EventSummary }) {
+  const tone = toneFor(event.category);
+
+  return (
+    <li className={styles.card} style={{ background: tone.card }}>
+      <div className={styles.cardTop}>
+        <span className={styles.tag} style={{ color: tone.tagInk }}>
+          {event.category}
+        </span>
+
+        <h2 className={styles.title}>
+          <Link prefetch={false} href={`/events/${event.id}`}>{event.title}</Link>
         </h2>
 
-        <dl className="mt-4 space-y-2 text-sm">
-          <div>
-            <dt className="font-semibold">Starts</dt>
-            <dd className="text-gray-600 dark:text-gray-300">
+        <ul className={styles.facts}>
+          <li>
+            <CalendarDays size={15} strokeWidth={1.8} aria-hidden="true" />
+            <span>
+              <span className="sr-only">Starts </span>
               {formatDate(event.starts_at)}
-            </dd>
-          </div>
-
-          <div>
-            <dt className="font-semibold">Ends</dt>
-            <dd className="text-gray-600 dark:text-gray-300">
+            </span>
+          </li>
+          <li>
+            <Clock size={15} strokeWidth={1.8} aria-hidden="true" />
+            <span>
+              <span className="sr-only">Ends </span>
               {formatDate(event.ends_at)}
-            </dd>
-          </div>
-
-          <div>
-            <dt className="font-semibold">Location</dt>
-            <dd className="text-gray-600 dark:text-gray-300">
+            </span>
+          </li>
+          <li>
+            <MapPin size={15} strokeWidth={1.8} aria-hidden="true" />
+            <span>
+              <span className="sr-only">Location </span>
               {event.location?.trim() || "Location to be announced"}
-            </dd>
-          </div>
-        </dl>
+            </span>
+          </li>
+        </ul>
 
-        <p className="mt-4 line-clamp-3 break-words whitespace-pre-line text-sm leading-6 text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300">
+        <p className={styles.about}>
           {event.description?.trim() ||
             "No additional description available."}
         </p>
@@ -143,12 +147,13 @@ function EventCard({ event }: { event: EventSummary }) {
       <Link
         prefetch={false}
         href={`/events/${event.id}`}
-        className="mt-6 inline-flex w-fit max-w-full items-center rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:bg-gray-800"
+        className={`${styles.open} ${styles.btn}`}
         aria-label={`View details for ${event.title}`}
+        title="View details"
       >
-        View Details
+        <ArrowRight size={18} strokeWidth={1.8} aria-hidden="true" />
       </Link>
-    </article>
+    </li>
   );
 }
 
@@ -211,257 +216,154 @@ export default async function EventsPage({
     Boolean(endDate) ||
     includePast;
 
-  function withoutFilter(key: keyof typeof currentFilters) {
-    return makePageUrl({ ...currentFilters, [key]: key === "includePast" ? false : "" }, 1);
-  }
-
   return (
-    <main id="main-content" className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold">
-          Campus Events
-        </h1>
+    <div className={styles.root} data-warm-page data-event-page data-back-bubble>
+      <main id="main-content" className={styles.page}>
+        <BackLink href="/home" aria-label="Campus home" title="Campus home" className={styles.backBubble}>
+          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+        </BackLink>
 
-        <p className="mt-2 text-gray-600 dark:text-gray-300">
-          Discover workshops, activities, and events
-          happening around campus.
-        </p>
+        <h1 className={styles.heading}>Campus Events</h1>
 
-        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-          All dates and times are shown in Beirut time (Asia/Beirut).
-        </p>
-      </header>
+        <section aria-labelledby="event-filters-heading">
+          <h2 id="event-filters-heading" className="sr-only">
+            Filter Events
+          </h2>
 
-      <section
-        aria-labelledby="event-filters-heading"
-        className="mb-8 min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900 sm:p-6"
-      >
-        <h2
-          id="event-filters-heading"
-          className="text-lg font-semibold"
-        >
-          Filter Events
-        </h2>
-
-        <form
-          method="get"
-          action="/events"
-          className="mt-5"
-        >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <label
-                htmlFor="event-category"
-                className="block text-sm font-medium"
-              >
-                Category
-              </label>
-
+          <form
+            method="get"
+            action="/events"
+            className={styles.filters}
+          >
+            <label htmlFor="event-category" className={styles.field}>
+              Category
               <select
                 id="event-category"
                 name="category"
                 defaultValue={category}
-                className="mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600"
+                className={styles.input}
               >
-                <option value="">
-                  All Categories
-                </option>
-
+                <option value="">All Categories</option>
                 {categoryOptions.map((item) => (
-                  <option
-                    key={item}
-                    value={item}
-                  >
+                  <option key={item} value={item}>
                     {item}
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
 
-            <div>
-              <label
-                htmlFor="event-start-date"
-                className="block text-sm font-medium"
-              >
-                From Date
-              </label>
-
+            <label htmlFor="event-start-date" className={styles.field}>
+              From Date
               <input
                 id="event-start-date"
                 name="startDate"
                 type="date"
                 defaultValue={startDate}
-                className="mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600"
+                className={styles.input}
               />
-            </div>
+            </label>
 
-            <div>
-              <label
-                htmlFor="event-end-date"
-                className="block text-sm font-medium"
-              >
-                To Date
-              </label>
-
+            <label htmlFor="event-end-date" className={styles.field}>
+              To Date
               <input
                 id="event-end-date"
                 name="endDate"
                 type="date"
                 min={startDate || undefined}
                 defaultValue={endDate}
-                className="mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600"
+                className={styles.input}
               />
-            </div>
-          </div>
+            </label>
 
-          <label className="mt-5 flex cursor-pointer items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              name="includePast"
-              value="true"
-              defaultChecked={includePast}
-              className="h-4 w-4"
-            />
-            Include past events
-          </label>
+            <label className={styles.past}>
+              <input
+                type="checkbox"
+                name="includePast"
+                value="true"
+                defaultChecked={includePast}
+              />
+              Include past events
+            </label>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              className="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+              aria-label="Apply Filters"
+              title="Apply filters"
+              className={`${styles.pill} ${styles.apply} ${styles.btn}`}
             >
-              Apply Filters
+              <Search size={18} strokeWidth={1.8} aria-hidden="true" />
             </button>
 
-            <Link
-              href="/events"
-              className="rounded-lg border border-gray-300 px-5 py-2.5 font-medium hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-gray-600 dark:hover:bg-gray-800"
-            >
-              Clear Filters
+            {activeFilters && (
+              <Link href="/events" className={`${styles.pill} ${styles.ghost} ${styles.btn}`}>
+                Clear
+              </Link>
+            )}
+          </form>
+        </section>
+
+        {errorMessage ? (
+          <section role="alert" className={styles.alert}>
+            <h2>Unable to load events</h2>
+            <p>{errorMessage}</p>
+            <Link href="/events" className={`${styles.pill} ${styles.primary} ${styles.btn}`}>
+              Return to all events
             </Link>
-          </div>
-        </form>
-      </section>
-
-      {activeFilters && (
-        <section aria-label="Active event filters" className="mb-6 flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-sm font-medium text-gray-600 dark:text-gray-300">Active filters:</span>
-          {category && <Link href={withoutFilter("category")} className="rounded-full border border-gray-300 px-3 py-1.5 text-sm font-medium hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-gray-600 dark:hover:bg-gray-800" aria-label={`Remove category filter: ${category}`}>Category: {category} <span aria-hidden="true">×</span></Link>}
-          {startDate && <Link href={withoutFilter("startDate")} className="rounded-full border border-gray-300 px-3 py-1.5 text-sm font-medium hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-gray-600 dark:hover:bg-gray-800" aria-label={`Remove start date filter: ${startDate}`}>From: {startDate} <span aria-hidden="true">×</span></Link>}
-          {endDate && <Link href={withoutFilter("endDate")} className="rounded-full border border-gray-300 px-3 py-1.5 text-sm font-medium hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-gray-600 dark:hover:bg-gray-800" aria-label={`Remove end date filter: ${endDate}`}>To: {endDate} <span aria-hidden="true">×</span></Link>}
-          {includePast && <Link href={withoutFilter("includePast")} className="rounded-full border border-gray-300 px-3 py-1.5 text-sm font-medium hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-gray-600 dark:hover:bg-gray-800" aria-label="Remove include past events filter">Including past <span aria-hidden="true">×</span></Link>}
-        </section>
-      )}
-
-      {errorMessage ? (
-        <section
-          role="alert"
-          className="rounded-xl border border-red-300 p-6"
-        >
-          <h2 className="text-lg font-semibold">
-            Unable to load events
-          </h2>
-
-          <p className="mt-2 text-sm">
-            The event list is temporarily unavailable. Please try again or adjust your filters.
-          </p>
-
-          <Link
-            href="/events"
-            className="mt-4 inline-block font-medium text-blue-600 underline dark:text-blue-400"
-          >
-            Return to all events
-          </Link>
-        </section>
-      ) : result && result.events.length === 0 ? (
-        <section
-          aria-live="polite"
-          className="rounded-xl border border-gray-300 p-10 text-center dark:border-gray-700"
-        >
-          <h2 className="text-xl font-semibold">
-            No events found
-          </h2>
-
-          <p className="mt-3 text-gray-600 dark:text-gray-300">
-            {page > 1
-              ? "There are no events on this page. Return to the first page to continue browsing."
-              : activeFilters
-                ? "No events match your current filters. Try a different date, category, or clear all filters."
-                : "There are no upcoming published events. Check again later or include past events."}
-          </p>
-
-          <Link
-            href="/events"
-            className="mt-5 inline-block font-medium text-blue-600 underline dark:text-blue-400"
-          >
-            View all upcoming events
-          </Link>
-        </section>
-      ) : result ? (
-        <section aria-labelledby="event-results-heading">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2
-              id="event-results-heading"
-              className="break-words text-xl font-semibold leading-snug"
-            >
+          </section>
+        ) : result && result.events.length === 0 ? (
+          <section aria-live="polite" className={styles.empty}>
+            <h2 className={styles.emptyTitle}>No events found</h2>
+            <p className={styles.emptyText}>
+              {page > 1
+                ? "There are no events on this page."
+                : activeFilters
+                  ? "No events match your current filters."
+                  : "There are no upcoming published events."}
+            </p>
+            <Link href="/events" className={`${styles.pill} ${styles.primary} ${styles.btn}`}>
+              View all upcoming events
+            </Link>
+          </section>
+        ) : result ? (
+          <section aria-labelledby="event-results-heading">
+            <h2 id="event-results-heading" className="sr-only">
               Available Events
             </h2>
 
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              Page {result.page}
-              {result.hasMore
-                ? " · More events available"
-                : ""}
-            </p>
-          </div>
+            <ul className={styles.grid}>
+              {result.events.map((event) => (
+                <EventCard key={event.id} event={event} />
+              ))}
+            </ul>
 
-          <div className="grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {result.events.map((event) => (
-              <EventCard
-                key={event.id}
-                event={event}
-              />
-            ))}
-          </div>
-
-          <nav
-            aria-label="Event pages"
-            className="mt-8 flex flex-wrap items-center justify-between gap-4"
-          >
-            {page > 1 ? (
-              <Link
-                href={makePageUrl(
-                  currentFilters,
-                  page - 1,
+            {(page > 1 || result.hasMore) && (
+              <nav aria-label="Event pages" className={`${styles.pages} mt-3`}>
+                {page > 1 ? (
+                  <Link
+                    href={makePageUrl(currentFilters, page - 1)}
+                    className={`${styles.pill} ${styles.soft} ${styles.btn}`}
+                  >
+                    Previous
+                  </Link>
+                ) : (
+                  <span />
                 )}
-                className="rounded-lg border border-gray-300 px-4 py-2 font-medium hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800"
-              >
-                Previous
-              </Link>
-            ) : (
-              <span />
-            )}
 
-            <span className="text-sm text-gray-600 dark:text-gray-300">
-              Page {page}
-            </span>
-
-            {result.hasMore ? (
-              <Link
-                href={makePageUrl(
-                  currentFilters,
-                  result.nextPage ?? page + 1,
+                {result.hasMore ? (
+                  <Link
+                    href={makePageUrl(currentFilters, result.nextPage ?? page + 1)}
+                    className={`${styles.pill} ${styles.soft} ${styles.btn}`}
+                  >
+                    Next
+                  </Link>
+                ) : (
+                  <span />
                 )}
-                className="rounded-lg border border-gray-300 px-4 py-2 font-medium hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800"
-              >
-                Next
-              </Link>
-            ) : (
-              <span />
+              </nav>
             )}
-          </nav>
-        </section>
-      ) : null}
-    </main>
+          </section>
+        ) : null}
+      </main>
+    </div>
   );
 }

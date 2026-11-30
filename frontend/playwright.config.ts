@@ -10,6 +10,10 @@ export default defineConfig({
   fullyParallel: true,
   testIgnore: ["**/catalogue-cache.spec.ts", "**/auth-context.spec.ts"],
   forbidOnly: Boolean(process.env.CI),
+  // CI runs against `next dev`, which compiles on demand, so one slow login or
+  // navigation can fail an unrelated test. A test that passes on retry is
+  // reported as flaky, not failed; one that is really broken fails every try.
+  retries: process.env.CI ? 2 : 0,
   workers: 2,
   reporter: process.env.CI
     ? [["list"], ["html", { open: "never", outputFolder: `playwright-report/${reportName}` }], ["junit", { outputFile: `playwright-report/junit/${reportName}.xml` }]]

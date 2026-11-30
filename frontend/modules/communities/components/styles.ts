@@ -1,21 +1,23 @@
 /** Shared classes for the communities pages. A plain module, so Server and Client Components can both use it. */
 
-export const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
+export const FOCUS = "focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A]";
 
 export const FIELD_CLASS =
-  "w-full rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-soft)] focus:border-[var(--maroon)] focus:outline-none focus:ring-2 focus:ring-[var(--maroon-200)] aria-[invalid=true]:border-[var(--danger)]";
+  "w-full rounded-[14px] border border-[#A8929B] bg-white px-3.5 py-2.5 text-sm text-[#2B1720] placeholder:text-[#75606A] focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#C4496A] aria-[invalid=true]:border-[#B42318]";
 
-export const LABEL_CLASS = "block text-sm font-semibold text-[var(--ink)]";
+export const LABEL_CLASS = "block text-[13px] font-bold text-[#2B1720]";
 
-export const PRIMARY_BUTTON = `inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--maroon-dark)] disabled:opacity-60 ${FOCUS}`;
+const PILL = "inline-flex min-h-[38px] items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition-transform duration-[180ms] hover:-translate-y-0.5 disabled:opacity-60 motion-reduce:transition-none";
 
-export const SECONDARY_BUTTON = `inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--ink)] hover:border-[var(--maroon-200)] hover:bg-[var(--maroon-50)] disabled:opacity-60 ${FOCUS}`;
+export const PRIMARY_BUTTON = `${PILL} bg-[#7A1E36] text-white ${FOCUS}`;
 
-export const DANGER_BUTTON = `inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--danger)] bg-white px-4 py-2 text-sm font-semibold text-[var(--danger)] hover:bg-[#fdecea] disabled:opacity-60 ${FOCUS}`;
+export const SECONDARY_BUTTON = `${PILL} bg-[#F6E9EA] text-[#2B1720] ${FOCUS}`;
 
-export const CARD = "rounded-xl border border-[var(--border)] bg-white p-4 shadow-[var(--shadow-sm)]";
+export const DANGER_BUTTON = `${PILL} bg-[#FDECEA] text-[#B42318] ${FOCUS}`;
 
-export const SECTION_HEADING = "text-lg font-semibold text-[var(--ink)]";
+export const CARD = "rounded-[24px] bg-white p-4 shadow-[0_18px_40px_-22px_rgba(74,20,38,.4)]";
+
+export const SECTION_HEADING = "font-[family-name:var(--font-fraunces),serif] text-lg font-semibold text-[#2B1720]";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Beirut" });
 

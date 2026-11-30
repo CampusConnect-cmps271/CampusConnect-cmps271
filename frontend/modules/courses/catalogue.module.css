@@ -1,0 +1,112 @@
+/* The course catalogue, from the CampusConnect course catalogue design (900px column, pill controls, 24px rows). */
+.root { flex: 1; background: #FFF9F6; color: #2B1720; font-family: var(--font-jakarta), var(--font-plex-arabic), sans-serif; font-size: 15px; }
+.page { max-width: 860px; margin: 0 auto; padding: 14px 20px 32px; display: flex; flex-direction: column; gap: 12px; }
+
+.btn { cursor: pointer; font-family: inherit; transition: transform .18s ease, box-shadow .18s ease; }
+.btn:hover { transform: translateY(-2px); }
+.btn:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+
+/* A round bubble at the far left, level with the header pill, like the menu bubble at the far right. */
+.backBubble { position: fixed; left: 20px; top: 20px; z-index: 30; display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 50%; background: #FFFFFF; color: #2B1720; box-shadow: 0 10px 30px -18px rgba(74,20,38,.35); text-decoration: none; transition: transform .18s ease; }
+.backBubble:hover { transform: translateY(-2px); }
+.backBubble:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+
+.intro { display: flex; flex-direction: column; gap: 4px; }
+.heading { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 28px; line-height: 1.15; }
+.lead { margin: 0; color: #5E4A53; line-height: 1.5; }
+
+.form { padding: 14px 18px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 18px 40px -22px rgba(74,20,38,.4); display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.rowEnd { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.input, .select { box-sizing: border-box; min-width: 0; height: 42px; padding: 0 16px; border: 1px solid #A8929B; border-radius: 16px; background: #FFFFFF; color: #2B1720; font-family: inherit; font-size: 14px; }
+.input { width: 100%; }
+.select { width: 100%; }
+.input:focus-visible, .select:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+.search { flex: 1 1 260px; width: auto; border-radius: 999px; padding: 0 20px; font-size: 16px; }
+.search::placeholder { color: #75606A; opacity: 1; }
+.pill { min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0; display: flex; align-items: center; justify-content: center; font-family: inherit; font-size: 14px; font-weight: 700; text-decoration: none; }
+.primary { background: #7A1E36; color: #FFFFFF; }
+.soft { background: #F6E9EA; color: #2B1720; }
+.ghost { background: transparent; color: #7A1E36; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; border-radius: 16px; flex: 1 1 200px; }
+
+/* "More filters" is a native disclosure: it opens by keyboard and without JavaScript. */
+.more { display: flex; flex-direction: column; gap: 10px; }
+.moreButton { align-self: flex-start; height: 42px; list-style: none; cursor: pointer; transition: transform .18s ease; }
+.moreButton::-webkit-details-marker { display: none; }
+.moreButton:hover { transform: translateY(-2px); }
+.moreButton:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+.panel { display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }
+.ranges { display: flex; flex-wrap: wrap; gap: 12px; }
+.range { flex: 1 1 200px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.range legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+.rangeInputs { display: flex; align-items: center; gap: 8px; }
+.hint { margin: 0; font-size: 13px; color: #5E4A53; line-height: 1.5; }
+
+.status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.hintCard { padding: 10px 16px; border-radius: 20px; background: #F6E9EA; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 13px; color: #5E4A53; }
+.hintCard strong { color: #2B1720; }
+
+/* The filters in use, each removable. */
+.activeFilters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #5E4A53; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #FFFFFF; border: 1px solid #A8929B; color: #2B1720; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.chip:hover { background: #F6E9EA; }
+.chip:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; }
+
+.list { display: flex; flex-direction: column; gap: 8px; }
+.course { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 20px; background: #FFFFFF; }
+.courseOn { background: #F9E0E8; }
+.info { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.code { font-size: 13px; font-weight: 700; color: #7A1E36; }
+.title { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 18px; overflow-wrap: anywhere; }
+.meta { font-size: 13px; color: #5E4A53; }
+.metaMore { font-size: 13px; color: #5E4A53; margin: 0; }
+.details summary { list-style: none; cursor: pointer; }
+.details summary::-webkit-details-marker { display: none; }
+.details summary:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; border-radius: 8px; }
+.description { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.details[open] .description { display: block; -webkit-line-clamp: unset; overflow: visible; white-space: pre-wrap; }
+.expand { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #7A1E36; }
+.expanded { display: none; }
+.details[open] .collapsed { display: none; }
+.details[open] .expanded { display: inline; }
+.view { align-self: flex-start; font-size: 13px; font-weight: 700; color: #7A1E36; text-decoration: none; }
+.view:hover { text-decoration: underline; }
+.compare { min-width: 120px; }
+.compareOn { background: #7A1E36; color: #FFFFFF; }
+.compareLocked { background: #F6E9EA; color: #5E4A53; cursor: default; }
+
+.empty { padding: 40px 24px; border-radius: 32px; background: #F6E9EA; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.emptyTitle { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 22px; }
+.emptyText { margin: 0; line-height: 1.5; }
+.alert { padding: 20px 24px; border-radius: 24px; background: #FDECEA; display: flex; flex-direction: column; gap: 6px; }
+.alert h2 { margin: 0; font-family: var(--font-fraunces), serif; font-weight: 600; font-size: 20px; }
+.alert p { margin: 0; }
+
+.foot { margin: 0; font-size: 13px; line-height: 1.5; color: #5E4A53; }
+.foot a { color: #7A1E36; }
+
+.pages { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; color: #5E4A53; }
+.pages > span { flex: 1; }
+.pages > span:last-child { text-align: right; }
+.pages a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: #F6E9EA; color: #2B1720; font-weight: 700; text-decoration: none; }
+
+/* The compare bar stays at the bottom of the window while there are selections. */
+.bar { position: sticky; bottom: 12px; padding: 8px 8px 8px 20px; border-radius: 28px; background: #2B1720; color: #FFFFFF; box-shadow: 0 18px 40px -16px rgba(43,23,32,.6); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.barText { display: flex; flex-direction: column; gap: 2px; }
+.barCodes { font-size: 13px; }
+.barCodes a { color: #FFFFFF; text-decoration: none; }
+.barCodes a:hover, .barCodes a:focus-visible { text-decoration: underline; }
+.barButtons { display: flex; gap: 8px; }
+.reset { background: transparent; color: #FFFFFF; }
+.go { background: #FFFFFF; color: #2B1720; }
+.goOff { background: #5A444D; color: #FFFFFF; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) { .root *, .root *::before, .root *::after { transition: none !important; } }
+
+@media (max-width: 600px) {
+  .backBubble { left: 14px; top: 12px; width: 56px; height: 56px; }
+  .page { padding: 16px 14px 28px; gap: 12px; }
+  .form { padding: 14px; border-radius: 22px; }
+}

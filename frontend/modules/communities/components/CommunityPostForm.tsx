@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { Send } from "lucide-react";
 import type { CommunityPostFormState } from "../actions";
 import {
   COMMUNITY_POST_CATEGORIES,
@@ -64,7 +65,7 @@ export function CommunityPostForm({ action, cancelHref }: CommunityPostFormProps
     <form action={formAction} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <label htmlFor="title" className={LABEL_CLASS}>
-          Title
+          Title <span aria-hidden="true" style={{ color: "#B42318" }}>*</span>
         </label>
         <input
           id="title"
@@ -81,7 +82,7 @@ export function CommunityPostForm({ action, cancelHref }: CommunityPostFormProps
 
       <div className="flex flex-col gap-1">
         <label htmlFor="category" className={LABEL_CLASS}>
-          Category
+          Category <span aria-hidden="true" style={{ color: "#B42318" }}>*</span>
         </label>
         <select
           id="category"
@@ -104,7 +105,7 @@ export function CommunityPostForm({ action, cancelHref }: CommunityPostFormProps
 
       <div className="flex flex-col gap-1">
         <label htmlFor="body" className={LABEL_CLASS}>
-          Content
+          Content <span aria-hidden="true" style={{ color: "#B42318" }}>*</span>
         </label>
         <textarea
           id="body"
@@ -125,15 +126,11 @@ export function CommunityPostForm({ action, cancelHref }: CommunityPostFormProps
         </p>
       ) : null}
 
-      <p className="rounded-lg border border-[var(--border)] bg-[var(--maroon-50)] p-3 text-sm text-[var(--ink-soft)]">
-        <strong className="text-[var(--ink)]">Ready to publish?</strong> This post will be visible immediately in the community and community feeds.
-      </p>
-
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
-          {pending ? "Publishing…" : "Publish post"}
+        <button type="submit" disabled={pending} aria-label={pending ? "Publishing…" : "Publish post"} title="Publish post" className={PRIMARY_BUTTON}>
+          <Send size={18} strokeWidth={1.8} aria-hidden="true" />
         </button>
-        <Link href={cancelHref} className="text-sm font-medium text-[var(--ink-soft)] hover:underline">
+        <Link href={cancelHref} className="inline-flex min-h-[38px] items-center rounded-full bg-[#F6E9EA] px-4 text-sm font-bold text-[#2B1720]">
           Cancel
         </Link>
       </div>

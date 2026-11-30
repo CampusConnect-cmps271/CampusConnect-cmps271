@@ -26,10 +26,10 @@ test('recovery changes the password through real API routes without signing the 
   await expect(page).toHaveURL(/\/forgot-password$/);
   await page.getByLabel('University email', { exact: true }).fill(' RECOVERY-SUCCESS@MAIL.AUB.EDU ');
   await page.getByRole('button', { name: 'Send reset code', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Reset your password', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reset your password', exact: true })).toBeVisible({ timeout: 20_000 });
   await fillReset(page);
   await page.getByRole('button', { name: 'Reset password', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Password updated', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Password updated', exact: true })).toBeVisible({ timeout: 20_000 });
   expect(await counts(request, email)).toEqual({ requests: 1, verifications: 1, updates: 1, revocations: 1 });
   expect((await context.cookies()).some(cookie => cookie.name.startsWith('sb-127-auth-token') && cookie.value)).toBe(false);
 

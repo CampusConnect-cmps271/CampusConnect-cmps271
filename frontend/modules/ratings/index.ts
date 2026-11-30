@@ -9,6 +9,7 @@
 export { getCourseRatings } from "./queries";
 export {
   formatRating,
+  MIN_RATING_REVIEWS,
   RATING_DIMENSIONS,
   ratingRowSchema,
   summarizeRating,

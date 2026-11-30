@@ -1,21 +1,20 @@
-
+import { BackLink } from "@/modules/navigation/client";
 import type { Metadata } from "next";
-import { AppShell } from "@/components/AppShell";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { PostedIn } from "@/modules/communities";
 import { MessageButton } from "@/modules/messaging";
-import { getProfile, PinPostButton } from "@/modules/profiles";
-import { PostImages, signPostImages } from "@/modules/posts";
-import { PosterFacts, SkillSwapDetails } from "@/modules/skillswap";
+import { getMyProfile, getProfile } from "@/modules/profiles";
+import { getSkillSwapDetails, meetingMethodLabel } from "@/modules/skillswap";
 import { createClient } from "@/lib/supabase/server";
-import DeletePostButton from "../delete-post-button";
-import UpvoteButton from "../upvote-button";
-import SaveButton from "../save-button";
+import { PostImages, signPostImages } from "@/modules/posts";
+import { PosterFacts, SkillSwapNotice } from "@/modules/skillswap";
+import PostCard from "../PostCard";
+import SwapPostCard from "../SwapPostCard";
 import CommentSection, { loadComments } from "../comment-section";
 import { isGone, readPost } from "../read-post";
 import { ReportDialog } from "@/modules/moderation";
+import styles from "../post-page.module.css";
 
 type PostPageProps = {
   params: Promise<{
@@ -27,6 +26,33 @@ export const metadata: Metadata = {
   title: "Post · CampusConnect",
 };
 
+const TIMEZONE = "Asia/Beirut";
+
+/** "Nov 30, 12:17 AM", with the year when it is not this year. */
+function postedAt(iso: string) {
+  const date = new Date(iso);
+  const year = (value: Date) => new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, year: "numeric" }).format(value);
+  return date.toLocaleString("en-US", {
+    timeZone: TIMEZONE,
+    month: "short",
+    day: "numeric",
+    ...(year(date) === year(new Date()) ? {} : { year: "numeric" }),
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function BackToHome({ href = "/home", label = "Back to home" }: { href?: string; label?: string }) {
+  return (
+    <BackLink href={href} aria-label={label} title={label} className={styles.backBubble}>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 12H5M11 6l-6 6 6 6" />
+      </svg>
+    </BackLink>
+  );
+}
+
 export default async function PostPage({
   params,
 }: PostPageProps) {
@@ -36,7 +62,7 @@ export default async function PostPage({
   const supabase = await createClient();
 
   // layout.tsx has already answered 404 for a missing or deleted post; this
-  // reads the same cached row.
+  // reads the same cached row, with its images.
   const { post, error } = await readPost(id);
 
   if (error || !post || isGone(post)) {
@@ -44,28 +70,31 @@ export default async function PostPage({
   }
 
   const isAuthor = post.author_id === user.id;
-  const author = isAuthor ? null : await getProfile(post.author_id);
 
   if (post.status === "removed") {
     return (
-      <main id="main-content" className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
-        <Link href="/home" className="mb-8 inline-block text-sm text-[var(--maroon)] hover:underline">
-          ← Back to feed
-        </Link>
-        <article className="rounded-xl border border-[var(--danger-100)] p-6">
-          <h1 className="text-2xl font-bold">Removed by a moderator</h1>
-          <p className="mt-3 text-sm opacity-75">
-            This post violated the CampusConnect community guidelines and is no longer available.
-          </p>
-        </article>
-      </main>
+      <div className={styles.root} data-warm-page data-compact-page data-back-bubble>
+        <main id="main-content" className={styles.page}>
+          <BackToHome />
+          <article className={styles.card}>
+            <h1 className={styles.title}>Removed by a moderator</h1>
+            <p className={styles.text}>
+              This post violated the CampusConnect community guidelines and is no longer available.
+            </p>
+          </article>
+        </main>
+      </div>
     );
   }
 
+  // Everything the page needs is read at once. The categories and the pinned
+  // post are only read for the author, who is the only one who can edit or pin.
+  const editable = isAuthor && post.category !== "SkillSwap";
   // One image shows whole; several show as thumbnails that open the image.
   const images = (post.post_images ?? []) as { path: string; thumb_path: string }[];
-  const [countResult, myUpvoteResult, mySaveResult, comments, imageLinks] =
+  const [author, countResult, myUpvoteResult, mySaveResult, comments, myProfile, categoriesResult, swap, imageLinks] =
     await Promise.all([
+      isAuthor ? null : getProfile(post.author_id),
       supabase
         .from("post_upvotes")
         .select("*", { count: "exact", head: true })
@@ -83,8 +112,15 @@ export default async function PostPage({
         .eq("user_id", user.id)
         .maybeSingle(),
       loadComments(post.id),
+      isAuthor ? getMyProfile() : null,
+      editable
+        ? supabase.from("categories").select("id, name").order("id", { ascending: true })
+        : null,
+      // A SkillSwap post's details are read with everything else, not after it.
+      post.category === "SkillSwap" ? getSkillSwapDetails(post.id) : null,
       signPostImages(images.flatMap((image) => (images.length === 1 ? [image.path] : [image.path, image.thumb_path]))),
     ]);
+
   const gallery = images.flatMap((image) => {
     const url = imageLinks.get(image.path);
     const thumbUrl = images.length === 1 ? url : imageLinks.get(image.thumb_path);
@@ -110,121 +146,100 @@ export default async function PostPage({
     throw new Error("Failed to load saved status.");
   }
 
+  if (categoriesResult?.error) {
+    throw new Error("Failed to load categories.");
+  }
+
+  const authorName = isAuthor ? "You" : (author?.fullName ?? "CampusConnect student");
+  const categories = (categoriesResult?.data ?? [])
+    .map((category) => category.name as string)
+    .filter((name) => name !== "SkillSwap");
+
+  if (swap) {
+    return (
+      <div className={styles.root} data-warm-page data-compact-page data-back-bubble>
+        <main id="main-content" className={styles.page}>
+          <BackToHome href="/skillswap" label="Back to SkillSwap board" />
+
+          {/* "Skill swap posted." after the student's own create or edit, then out of the URL. */}
+          <SkillSwapNotice />
+
+          <SwapPostCard
+            postId={post.id}
+            when={postedAt(post.created_at)}
+            editedWhen={
+              post.edited_at
+                ? new Date(post.edited_at).toLocaleString("en-US", { timeZone: TIMEZONE })
+                : null
+            }
+            author={{
+              name: authorName,
+              initial: authorName.trim().charAt(0).toUpperCase() || "C",
+              href: author ? `/profile/${author.id}` : null,
+            }}
+            isOwner={isAuthor}
+            upvotes={upvoteCount ?? 0}
+            upvoted={Boolean(myUpvote)}
+            saved={Boolean(mySave)}
+            pinned={myProfile?.pinnedPostId === post.id}
+            swap={{
+              canTeach: swap.canTeach,
+              wantsToLearn: swap.wantsToLearn,
+              meeting: meetingMethodLabel(swap.meetingMethod),
+              availability: swap.availability,
+              details: swap.details,
+            }}
+            facts={author ? <PosterFacts profile={author} /> : null}
+            message={
+              author ? (
+                <MessageButton studentId={author.id} studentName={author.fullName} />
+              ) : null
+            }
+            report={!isAuthor ? <ReportDialog targetType="post" targetId={post.id} /> : null}
+          />
+
+          <CommentSection postId={post.id} userId={user.id} comments={comments} showCount />
+        </main>
+      </div>
+    );
+  }
+
   return (
-    <AppShell>
-<main id="main-content" className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
-      <Link
-        href="/home"
-        className="mb-8 inline-block text-sm text-[var(--maroon)] hover:underline"
-      >
-        ← Back to home
-      </Link>
+    <div className={styles.root} data-warm-page data-compact-page data-back-bubble>
+      <main id="main-content" className={styles.page}>
+        <BackToHome />
 
-      <article className="rounded-xl border border-[var(--border)] p-6">
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <span className="rounded-full bg-[var(--maroon-100)] px-3 py-1 text-xs font-medium text-[var(--maroon)]">
-            {post.category}
-          </span>
-
-          <time dateTime={post.created_at} className="text-xs text-[var(--ink-soft)]">
-            Posted{" "}
-            {new Date(post.created_at).toLocaleString("en-US", { timeZone: "Asia/Beirut" })}
-          </time>
-        </div>
-
-        <h1 className="mb-4 text-3xl font-bold [overflow-wrap:anywhere]">
-          {post.title}
-        </h1>
-
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-sm text-[var(--ink-soft)]">
-              Author:{" "}
-              {isAuthor ? (
-                "You"
-              ) : author ? (
-                <Link
-                  href={`/profile/${author.id}`}
-                  className="font-medium text-[var(--maroon)] underline-offset-2 hover:underline"
-                >
-                  {author.fullName}
-                </Link>
-              ) : (
-                "CampusConnect student"
-              )}
-              <PostedIn postId={post.id} />
-            </p>
-            {/* SCRUM-305: a SkillSwap poster's public profile in brief. */}
-            {post.category === "SkillSwap" && author ? <PosterFacts profile={author} /> : null}
-          </div>
-
-          {author ? (
-            <MessageButton studentId={author.id} studentName={author.fullName} />
-          ) : null}
-        </div>
-
-        {post.category === "SkillSwap" ? (
-          <SkillSwapDetails postId={post.id} body={post.body} />
-        ) : (
-          <div className="whitespace-pre-wrap break-words leading-7">
-            {post.body}
-          </div>
-        )}
-
-        <PostImages images={gallery} />
-
-        {post.edited_at && (
-          <p className="mt-6 text-xs text-[var(--ink-soft)]">
-            Last edited{" "}
-            {new Date(post.edited_at).toLocaleString("en-US", { timeZone: "Asia/Beirut" })}
-          </p>
-        )}
-
-        <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-[var(--border)] pt-5">
-          <UpvoteButton
-            postId={post.id}
-            initialCount={upvoteCount ?? 0}
-            initiallyUpvoted={Boolean(myUpvote)}
-          />
-
-          <SaveButton
-            postId={post.id}
-            initiallySaved={Boolean(mySave)}
-          />
-
-          <span className="text-sm text-[var(--ink-soft)]">
-            {comments.length}{" "}
-            {comments.length === 1 ? "comment" : "comments"}
-          </span>
-
-          {!isAuthor ? <ReportDialog targetType="post" targetId={post.id} /> : null}
-        </div>
-
-        {isAuthor && (
-          <div className="mt-6 flex flex-wrap gap-3 border-t border-[var(--border)] pt-5">
-            <Link
-              href={post.category === "SkillSwap" ? `/skillswap/${post.id}/edit` : `/posts/${post.id}/edit`}
-              className="inline-flex min-h-11 items-center rounded-lg bg-[var(--maroon)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--maroon-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
-            >
-              Edit post
-            </Link>
-
-            <DeletePostButton
-              postId={post.id}
-              afterDelete={post.category === "SkillSwap" ? "/skillswap?notice=deleted" : undefined}
-            />
-
-            <PinPostButton postId={post.id} />
-          </div>
-        )}
-
-        <CommentSection
-          postId={post.id}
-          userId={user.id}
-          comments={comments}
+        <PostCard
+          post={{ id: post.id, title: post.title, body: post.body, category: post.category, editedAt: post.edited_at ?? null }}
+          when={postedAt(post.created_at)}
+          editedWhen={
+            post.edited_at
+              ? new Date(post.edited_at).toLocaleString("en-US", { timeZone: TIMEZONE })
+              : null
+          }
+          author={{
+            name: authorName,
+            initial: authorName.trim().charAt(0).toUpperCase() || "C",
+            href: author ? `/profile/${author.id}` : null,
+          }}
+          isOwner={isAuthor}
+          upvotes={upvoteCount ?? 0}
+          upvoted={Boolean(myUpvote)}
+          saved={Boolean(mySave)}
+          commentCount={comments.length}
+          pinned={myProfile?.pinnedPostId === post.id}
+          categories={categories}
+          details={null}
+          media={gallery.length > 0 ? <PostImages images={gallery} /> : null}
+          postedIn={<PostedIn postId={post.id} />}
+          extras={
+            author ? <MessageButton studentId={author.id} studentName={author.fullName} /> : null
+          }
+          report={!isAuthor ? <ReportDialog targetType="post" targetId={post.id} /> : null}
         />
-      </article>
-    </main>
-</AppShell>
+
+        <CommentSection postId={post.id} userId={user.id} comments={comments} showCount />
+      </main>
+    </div>
   );
 }

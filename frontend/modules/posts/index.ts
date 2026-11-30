@@ -9,7 +9,16 @@ export { createPost } from "./actions";
 export { deletePost } from "./delete-actions";
 export { editPost } from "./edit-actions";
 export { togglePostUpvote } from "./upvote-actions";
-export { getFeedPosts, POSTS_PER_PAGE } from "./feed";
+export {
+  getFeedPosts,
+  getMySavedPostIds,
+  getMyUpvotedPostIds,
+  getSavedFeedPosts,
+  POSTS_PER_PAGE,
+  type FeedSort,
+} from "./feed";
+export { CATEGORY_TONES, FALLBACK_TONE } from "./category-tones";
+export { PinButton, VoteButton } from "./FeedCardButtons";
 export { signPostImages } from "./images";
 export { PostImages } from "./PostImages";
 export { PostSearchForm } from "./PostSearchForm";

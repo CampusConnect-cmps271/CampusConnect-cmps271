@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -10,55 +11,51 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { SendHorizontal } from "lucide-react";
-import { formatClock, formatDayLabel } from "@/lib/campus-time";
+import { ArrowUp } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { decideKey } from "@/modules/campus-assistant/client";
 import { loadEarlierMessages, markConversationRead, sendMessage } from "../actions";
-import { MESSAGES_READ_EVENT } from "../events";
+import { MESSAGES_READ_EVENT, MESSAGE_ACTIVITY_EVENT, type MessageActivity } from "../events";
+import { formatClock, formatDayLabel } from "@/lib/campus-time";
 import { byCampusDay, messagePreview } from "../format";
 import { mergeMessages, toMessage } from "../messages";
 import { MESSAGE_MAX_LENGTH, messageBodySchema } from "../schema";
 import type { Message } from "../types";
-import { FOCUS, FOCUS_INSET, PRIMARY_BUTTON } from "./styles";
+import styles from "../messages.module.css";
 
 type ConversationViewProps = {
   conversationId: string;
   currentUserId: string;
+  otherStudentId: string;
   otherStudentName: string;
   /** The latest messages, oldest to newest. */
   initialMessages: Message[];
   initialHasEarlier: boolean;
   lastReadAt: string | null;
-  /** When the page was rendered (ISO); "Today" and "Yesterday" count from here. */
+  /** When the page was rendered (ISO); "Yesterday" counts from here. */
   renderedAt: string;
 };
 
 /** A message shown before the server has saved it. */
 type PendingMessage = { key: string; body: string };
 
-/** Why the last send failed, and whether trying again may work. */
-type SendError = { text: string; retry: boolean };
-
 const SEND_FAILED = "Couldn't send.";
+
+/** The character count appears only near the limit, as on the comment box. */
+const COUNT_FROM = MESSAGE_MAX_LENGTH - 200;
 const LOAD_FAILED = "We couldn't load earlier messages. Please try again.";
 
 /** How close to the bottom still counts as "following" the conversation. */
 const FOLLOW_THRESHOLD_PX = 80;
 
-/** The character count appears only near the limit, as on the comment box. */
-const COUNT_FROM = MESSAGE_MAX_LENGTH - 200;
-
-const SMALL_BUTTON = `inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold underline-offset-2 hover:underline ${FOCUS}`;
-
 /**
- * An open conversation: its messages by day, live updates through Realtime,
- * and the send box. Message text is rendered as plain text only. New
- * messages from the other student are said by a polite live region; focus
- * never moves.
+ * An open conversation: its messages, live updates through Realtime, and the
+ * send box. Message text is rendered as plain text only.
  */
 export function ConversationView({
   conversationId,
   currentUserId,
+  otherStudentId,
   otherStudentName,
   initialMessages,
   initialHasEarlier,
@@ -71,27 +68,40 @@ export function ConversationView({
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState<SendError | null>(null);
+  const [error, setError] = useState("");
+  // The last send failed (as opposed to the text being empty or too long), so Retry makes sense.
+  const [sendFailed, setSendFailed] = useState(false);
+  // Marking the conversation read failed; it says so, with Try again.
+  const [readFailed, setReadFailed] = useState(false);
+  // Said once by a polite live region when the other student writes; focus never moves.
+  const [announcement, setAnnouncement] = useState("");
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [earlierError, setEarlierError] = useState("");
-  const [readFailed, setReadFailed] = useState(false);
-  const [announcement, setAnnouncement] = useState("");
-  const boxRef = useRef<HTMLTextAreaElement>(null);
-
-  const announceArrived = (arrived: readonly Message[]) => {
-    const theirs = arrived.filter((message) => message.senderId !== currentUserId);
-    if (theirs.length === 1) setAnnouncement(`${otherStudentName}: ${messagePreview(theirs[0].body)}`);
-    else if (theirs.length > 1) setAnnouncement(`${theirs.length} new messages from ${otherStudentName}`);
-  };
+  const sendingRef = useRef(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // A refresh re-renders the page with the latest messages from the server.
-  // Fold them in rather than replacing what is on screen, and say what arrived.
+  // Fold them in rather than replacing what is on screen.
   const [serverMessages, setServerMessages] = useState(initialMessages);
   if (serverMessages !== initialMessages) {
     setServerMessages(initialMessages);
     const known = new Set(messages.map((message) => message.id));
-    announceArrived(initialMessages.filter((message) => !known.has(message.id)));
+    const arrived = initialMessages.filter((message) => !known.has(message.id) && message.senderId !== currentUserId);
+    if (arrived.length === 1) setAnnouncement(`${otherStudentName}: ${messagePreview(arrived[0].body)}`);
+    else if (arrived.length > 1) setAnnouncement(`${arrived.length} new messages from ${otherStudentName}`);
     setMessages((current) => mergeMessages(current, initialMessages));
+  }
+
+  /** Tells the list beside the thread about a message, so its row follows without a request. */
+  function announce(message: Message) {
+    const detail: MessageActivity = {
+      conversationId,
+      otherStudent: { id: otherStudentId, name: otherStudentName },
+      body: message.body,
+      createdAt: message.createdAt,
+      mine: message.senderId === currentUserId,
+    };
+    window.dispatchEvent(new CustomEvent(MESSAGE_ACTIVITY_EVENT, { detail }));
   }
 
   // Live messages. Postgres Changes checks the messages RLS policy for each
@@ -119,6 +129,7 @@ export function ConversationView({
           if (message.senderId !== currentUserId) {
             setAnnouncement(`${otherStudentName}: ${messagePreview(message.body)}`);
           }
+          announce(message);
         },
       );
 
@@ -134,11 +145,12 @@ export function ConversationView({
       cancelled = true;
       void supabase.removeChannel(channel);
     };
-  }, [conversationId, currentUserId, otherStudentName, router]);
+    // `announce` only reads props that stay the same for this conversation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId, router]);
 
   // Opening the thread marks it read, and so does a new message from the
-  // other student while the thread is open and the tab is visible. A failure
-  // says so, with Try again.
+  // other student while the thread is open and the tab is visible.
   const newestFromOther = messages.findLast(
     (message) => message.senderId !== currentUserId,
   );
@@ -159,6 +171,7 @@ export function ConversationView({
       markedRef.current = id;
 
       const failed = () => {
+        // Leave it unread; Try again, the next message or the next visit marks it.
         markedRef.current = null;
         setReadFailed(true);
       };
@@ -171,6 +184,7 @@ export function ConversationView({
     }
 
     retryReadRef.current = markRead;
+
     markRead();
     document.addEventListener("visibilitychange", markRead);
     return () => document.removeEventListener("visibilitychange", markRead);
@@ -178,7 +192,7 @@ export function ConversationView({
 
   // Scrolling: start at the newest message, follow new ones while the reader
   // is at the bottom, and keep the view still when earlier ones are added.
-  const listRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
   const followRef = useRef(true);
   const prependRef = useRef<{ height: number; top: number } | null>(null);
 
@@ -200,6 +214,14 @@ export function ConversationView({
       list.scrollTop = list.scrollHeight;
     }
   }, [messages, pending]);
+
+  // The box grows with what is typed, up to a limit.
+  useEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${Math.min(box.scrollHeight, 120)}px`;
+  }, [draft]);
 
   async function loadEarlier() {
     const oldest = messages[0];
@@ -238,17 +260,21 @@ export function ConversationView({
   const canSend = !sending && trimmedLength > 0 && !tooLong;
 
   async function send() {
-    if (sending) return;
+    // The ref closes the gap before `sending` renders, so a quick second press cannot send twice.
+    if (sendingRef.current) return;
 
     const typed = draft;
     const parsed = messageBodySchema.safeParse(typed);
     if (!parsed.success) {
-      setSendError({ text: parsed.error.issues[0]?.message ?? SEND_FAILED, retry: false });
+      setError(parsed.error.issues[0]?.message ?? SEND_FAILED);
+      setSendFailed(false);
       return;
     }
 
+    sendingRef.current = true;
     const key = crypto.randomUUID();
-    setSendError(null);
+    setError("");
+    setSendFailed(false);
     setSending(true);
     followRef.current = true;
     setPending((current) => [...current, { key, body: parsed.data }]);
@@ -261,17 +287,21 @@ export function ConversationView({
       const result = await sendMessage(conversationId, parsed.data);
 
       if ("error" in result) {
-        setSendError({ text: result.error, retry: result.retry === true });
+        setError(result.error);
+        setSendFailed(result.retry === true);
         restoreDraft();
       } else {
         setMessages((current) => mergeMessages(current, [result.message]));
+        announce(result.message);
       }
     } catch {
-      setSendError({ text: SEND_FAILED, retry: true });
+      setError(SEND_FAILED);
+      setSendFailed(true);
       restoreDraft();
     } finally {
       setPending((current) => current.filter((message) => message.key !== key));
       setSending(false);
+      sendingRef.current = false;
     }
   }
 
@@ -281,164 +311,124 @@ export function ConversationView({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    // Enter or Ctrl/Cmd+Enter sends; Shift+Enter (and Enter while composing text) adds a line.
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-    event.preventDefault();
-    if (canSend) void send();
+    // Enter sends; Shift+Enter, and Enter while composing text, leave the box alone.
+    const decision = decideKey(
+      { key: event.key, shiftKey: event.shiftKey, isComposing: event.nativeEvent.isComposing, keyCode: event.keyCode },
+      canSend,
+    );
+    if (decision.preventDefault) event.preventDefault();
+    if (decision.send) void send();
   }
 
-  const now = new Date(renderedAt);
-  const days = byCampusDay(messages);
-  const describedBy = ["message-hint", showCount ? "message-count" : "", sendError ? "message-error" : ""].filter(Boolean).join(" ");
-
   return (
-    <div className="flex flex-col">
+    <div className={styles.view}>
       {/* Messages from the other student, said once as they arrive. */}
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
 
       {readFailed ? (
-        <p role="alert" className="flex flex-wrap items-center gap-x-2 border-b border-[var(--border)] bg-[var(--danger-50)] px-4 py-1 text-sm text-[var(--danger)]">
-          Couldn&apos;t mark this conversation as read.
-          <button type="button" onClick={() => retryReadRef.current()} className={`${SMALL_BUTTON} text-[var(--danger)]`}>
+        <div role="alert" className={styles.sendError}>
+          <p>Couldn&apos;t mark this conversation as read.</p>
+          <button type="button" onClick={() => retryReadRef.current()} className={`${styles.retry} ${styles.btn}`}>
             Try again
           </button>
-        </p>
+        </div>
       ) : null}
 
       {hasEarlier ? (
-        <div className="flex flex-col items-center gap-1 border-b border-[var(--border)] px-4 py-1">
-          <button type="button" onClick={loadEarlier} disabled={loadingEarlier} className={`${SMALL_BUTTON} text-[var(--maroon)] disabled:opacity-60`}>
+        <div className={styles.earlier}>
+          <button type="button" onClick={loadEarlier} disabled={loadingEarlier} className={`${styles.earlierButton} ${styles.btn}`}>
             {loadingEarlier ? "Loading…" : "Load earlier"}
           </button>
           {earlierError ? (
-            <p role="alert" className="text-xs text-[var(--danger)]">
+            <p role="alert" className="text-xs text-[#B42318]">
               {earlierError}
             </p>
           ) : null}
         </div>
       ) : null}
 
-      <div
+      <ol
         ref={listRef}
         onScroll={handleScroll}
         role="log"
-        // New messages are said by the live region above, once each; this
-        // log stays quiet so that loading earlier ones is not read out.
-        aria-live="off"
+        aria-live="polite"
         aria-label={`Messages with ${otherStudentName}`}
         tabIndex={0}
-        className={`h-[60vh] min-h-64 overflow-y-auto bg-[var(--maroon-50)]/40 px-3 py-4 sm:px-4 ${FOCUS_INSET}`}
+        className={styles.log}
       >
-        <ol className="flex flex-col gap-2">
-          {messages.length === 0 && pending.length === 0 ? (
-            <li className="mx-auto my-16 text-center text-sm text-[var(--ink-soft)]">
-              No messages yet. Say hello to {otherStudentName}!
+        {messages.length === 0 && pending.length === 0 ? (
+          <li className={styles.noMessages}>No messages yet. Say hello to {otherStudentName}!</li>
+        ) : null}
+
+        {byCampusDay(messages).map((group) => (
+          <Fragment key={group.day}>
+            <li className={styles.day}>
+              <span>{formatDayLabel(group.messages[0].createdAt, new Date(renderedAt))}</span>
             </li>
-          ) : null}
+            {group.messages.map((message) => (
+              <MessageItem
+                key={message.id}
+                mine={message.senderId === currentUserId}
+                senderName={otherStudentName}
+                body={message.body}
+                footer={<time dateTime={message.createdAt}>{formatClock(message.createdAt)}</time>}
+              />
+            ))}
+          </Fragment>
+        ))}
 
-          {days.map((day) => (
-            <DayGroup key={day.day} label={formatDayLabel(day.messages[0].createdAt, now)} day={day.day}>
-              {day.messages.map((message) => (
-                <MessageItem
-                  key={message.id}
-                  mine={message.senderId === currentUserId}
-                  senderName={otherStudentName}
-                  body={message.body}
-                  footer={<time dateTime={message.createdAt}>{formatClock(message.createdAt)}</time>}
-                />
-              ))}
-            </DayGroup>
-          ))}
+        {pending.map((message) => (
+          <MessageItem key={message.key} mine pending senderName={otherStudentName} body={message.body} footer="Sending…" />
+        ))}
+      </ol>
 
-          {pending.map((message) => (
-            <MessageItem key={message.key} mine pending senderName={otherStudentName} body={message.body} footer="Sending…" />
-          ))}
-        </ol>
-      </div>
-
-      <form
-        onSubmit={handleSubmit}
-        aria-label="Send a message"
-        aria-busy={sending || undefined}
-        className="flex flex-col gap-2 border-t border-[var(--border)] p-3 sm:p-4"
-      >
-        <label htmlFor="message-body" className="text-sm font-semibold text-[var(--ink)]">
-          Message {otherStudentName}
-        </label>
-        <textarea
-          ref={boxRef}
-          id="message-body"
-          value={draft}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            if (sendError && !sendError.retry) setSendError(null);
-          }}
-          onKeyDown={handleKeyDown}
-          rows={3}
-          placeholder="Write a message…"
-          aria-describedby={describedBy}
-          aria-invalid={tooLong || undefined}
-          className="w-full resize-y rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-soft)] focus:border-[var(--maroon)] focus:outline-none focus:ring-2 focus:ring-[var(--maroon-200)]"
-        />
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p id="message-hint" className="text-xs text-[var(--ink-soft)]">
-            Enter or Ctrl+Enter sends. Shift+Enter adds a line.
-          </p>
-
-          <div className="ml-auto flex items-center gap-3">
-            {showCount ? (
-              <p
-                id="message-count"
-                className={`text-xs tabular-nums ${tooLong ? "font-semibold text-[var(--danger)]" : "text-[var(--ink-soft)]"}`}
-              >
-                {trimmedLength}/{MESSAGE_MAX_LENGTH}
-                {tooLong ? <span className="sr-only"> characters, too long</span> : null}
-              </p>
-            ) : null}
-
-            <button type="submit" disabled={!canSend} className={PRIMARY_BUTTON}>
-              <SendHorizontal aria-hidden="true" className="size-4" />
-              {sending ? "Sending…" : "Send"}
-            </button>
-          </div>
+      <form onSubmit={handleSubmit} aria-label="Send a message" className={styles.composerWrap}>
+        <div className={styles.composer}>
+          <label htmlFor="message-body" className="sr-only">
+            Message {otherStudentName}
+          </label>
+          <textarea
+            id="message-body"
+            ref={inputRef}
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              if (error) setError("");
+            }}
+            onKeyDown={handleKeyDown}
+            rows={1}
+            dir="auto"
+            placeholder="Write a message"
+            aria-describedby={showCount ? "message-count" : undefined}
+            aria-invalid={tooLong || undefined}
+            className={styles.input}
+          />
+          <button type="submit" disabled={!canSend} aria-label={sending ? "Sending…" : "Send message"} title="Send" className={`${styles.send} ${styles.btn}`}>
+            <ArrowUp size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
         </div>
 
-        {sendError ? (
-          <p id="message-error" role="alert" className="flex flex-wrap items-center gap-x-2 text-sm text-[var(--danger)]">
-            {sendError.text}
-            {sendError.retry ? (
-              <button
-                type="button"
-                onClick={() => {
-                  boxRef.current?.focus();
-                  if (canSend) void send();
-                }}
-                className={`${SMALL_BUTTON} px-1 text-[var(--danger)]`}
-              >
+        {showCount ? (
+          <p id="message-count" className={`${styles.count} ${tooLong ? styles.countOver : ""}`}>
+            {trimmedLength}/{MESSAGE_MAX_LENGTH}
+            {tooLong ? <span className="sr-only"> characters, too long</span> : null}
+          </p>
+        ) : null}
+
+        {error ? (
+          <div role="alert" className={styles.sendError}>
+            <p>{error}</p>
+            {sendFailed ? (
+              <button type="button" onClick={() => void send()} disabled={!canSend} className={`${styles.retry} ${styles.btn}`}>
                 Try again
               </button>
             ) : null}
-          </p>
+          </div>
         ) : null}
       </form>
     </div>
-  );
-}
-
-/** One Beirut day of the thread: its separator, then its messages. */
-function DayGroup({ label, day, children }: { label: string; day: string; children: ReactNode }) {
-  return (
-    <>
-      <li className="my-2 flex items-center gap-3 text-xs font-semibold text-[var(--ink-soft)]">
-        <span aria-hidden="true" className="h-px flex-1 bg-[var(--border)]" />
-        <time dateTime={day}>{label}</time>
-        <span aria-hidden="true" className="h-px flex-1 bg-[var(--border)]" />
-      </li>
-      {children}
-    </>
   );
 }
 
@@ -452,20 +442,12 @@ type MessageItemProps = {
 
 function MessageItem({ mine, pending = false, senderName, body, footer }: MessageItemProps) {
   return (
-    <li
-      className={`flex max-w-[min(85%,36rem)] flex-col gap-0.5 ${mine ? "items-end self-end" : "items-start self-start"} ${pending ? "opacity-70" : ""}`}
-    >
-      <p
-        className={`whitespace-pre-wrap px-3.5 py-2 text-sm leading-relaxed [overflow-wrap:anywhere] ${
-          mine
-            ? "rounded-2xl rounded-br-md bg-[var(--maroon)] text-white"
-            : "rounded-2xl rounded-bl-md border border-[var(--border)] bg-white text-[var(--ink)]"
-        }`}
-      >
+    <li className={`${styles.item} ${mine ? styles.itemMine : styles.itemTheirs} ${pending ? styles.itemPending : ""}`}>
+      <p dir="auto" className={`${styles.bubble} ${mine ? styles.bubbleMine : ""}`}>
         <span className="sr-only">{mine ? "You" : senderName}: </span>
         {body}
       </p>
-      <span className="px-1 text-[11px] tabular-nums text-[var(--ink-soft)]">{footer}</span>
+      <span className={styles.stamp}>{footer}</span>
     </li>
   );
 }

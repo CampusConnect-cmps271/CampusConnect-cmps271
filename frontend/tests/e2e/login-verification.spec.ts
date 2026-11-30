@@ -38,11 +38,11 @@ test("the teammate's login sends an unverified student to code entry without aut
   await expect(page.getByRole("heading", { name: "Email verified", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Continue to CampusConnect" }).click();
   await expect(page).toHaveURL(/\/profile$/, { timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: "Student Profile", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit profile", exact: true })).toBeVisible();
   // SP2-60: the profile row's name, not mock data.
-  await expect(page.getByText("student+test", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "student+test", exact: true })).toBeVisible();
   await page.goto("/home");
-  await expect(page.getByRole("heading", { name: "Welcome, student+test" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Campus Feed" })).toBeVisible();
   await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 });
 });
 
@@ -62,7 +62,7 @@ test("verified students still reach the teammate's protected home", { tag: "@cri
   page.on("pageerror", (error) => errors.push(error.message));
   await logIn(page, "test-verified-password");
   await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: "Welcome, student" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Campus Feed" })).toBeVisible();
   expect((await context.cookies()).some((cookie) => cookie.name.startsWith("sb-127-auth-token"))).toBe(true);
   await page.reload();
   await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 });

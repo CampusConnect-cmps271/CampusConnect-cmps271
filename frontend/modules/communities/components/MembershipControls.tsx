@@ -25,7 +25,7 @@ type ButtonFormProps = {
 };
 
 /** One button that runs one action, and reports what happened. */
-function ButtonForm({ action, communityId, slug, label, pendingLabel, className, onResult, buttonRef }: ButtonFormProps) {
+export function ButtonForm({ action, communityId, slug, label, pendingLabel, className, onResult, buttonRef }: ButtonFormProps) {
   const [, formAction, pending] = useActionState(async (previous: CommunityActionState, formData: FormData) => {
     const result = await action(previous, formData);
     onResult(result);

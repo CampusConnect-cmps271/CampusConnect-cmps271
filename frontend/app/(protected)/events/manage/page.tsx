@@ -1,6 +1,8 @@
-
+import { BackLink } from "@/modules/navigation/client";
 import Link from "next/link";
+import { ArrowLeft, CalendarDays, MapPin, Plus } from "lucide-react";
 import { createEventServerClient } from "@/modules/events";
+import styles from "@/modules/events/events-page.module.css";
 
 type ManagedEvent = {
   id: string;
@@ -19,6 +21,19 @@ function formatEventDate(value: string) {
   }).format(new Date(value));
 }
 
+function Frame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
+      <main id="main-content" className={`${styles.page} ${styles.narrow}`}>
+        <BackLink href="/events" aria-label="Campus events" title="Campus events" className={styles.backBubble}>
+          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+        </BackLink>
+        {children}
+      </main>
+    </div>
+  );
+}
+
 export default async function ManageEventsPage() {
   const supabase = await createEventServerClient();
 
@@ -28,12 +43,12 @@ export default async function ManageEventsPage() {
 
   if (!user) {
     return (
-      <main id="main-content" className="mx-auto max-w-4xl p-6">
-        <h1 className="text-2xl font-bold">My Events</h1>
-        <p className="mt-4">
+      <Frame>
+        <h1 className={styles.heading}>My Events</h1>
+        <p className={styles.sheetText}>
           Please sign in to manage your events.
         </p>
-      </main>
+      </Frame>
     );
   }
 
@@ -42,13 +57,13 @@ export default async function ManageEventsPage() {
 
   if (permissionError || canManage !== true) {
     return (
-      <main id="main-content" className="mx-auto max-w-4xl p-6">
-        <h1 className="text-2xl font-bold">My Events</h1>
-        <p className="mt-4 text-gray-600">
+      <Frame>
+        <h1 className={styles.heading}>My Events</h1>
+        <p className={styles.sheetText}>
           Your account does not have permission to
           manage events.
         </p>
-      </main>
+      </Frame>
     );
   }
 
@@ -64,97 +79,79 @@ export default async function ManageEventsPage() {
   const events = (data ?? []) as ManagedEvent[];
 
   return (
-    <main id="main-content" className="mx-auto max-w-4xl px-5 py-10">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">My Events</h1>
+    <Frame>
+      <div className={styles.titleRowFlex}>
+        <h1 className={styles.heading}>My Events</h1>
 
-          <p className="mt-2 text-gray-600">
-            Manage your campus events and drafts.
-          </p>
-        </div>
-
-        <Link
-          href="/events/new"
-          className="rounded-lg bg-blue-600 px-5 py-3 font-medium text-white"
-        >
+        <Link href="/events/new" className={`${styles.pill} ${styles.primary} ${styles.btn}`}>
+          <Plus size={18} strokeWidth={1.8} aria-hidden="true" />
           Create Event
         </Link>
       </div>
 
       {error && (
-        <p role="alert" className="text-red-600">
+        <p role="alert" className={styles.sheetText} style={{ color: "#B42318" }}>
           Could not load your events.
         </p>
       )}
 
       {!error && events.length === 0 && (
-        <div className="rounded-xl border p-8 text-center">
-          <h2 className="text-lg font-semibold">
-            No events yet
-          </h2>
-
-          <p className="mt-2 text-gray-600">
-            Your created events will appear here.
-          </p>
-
-          <Link
-            href="/events/new"
-            className="mt-4 inline-block text-blue-600 hover:underline"
-          >
+        <div className={styles.empty}>
+          <h2 className={styles.emptyTitle}>No events yet</h2>
+          <p className={styles.emptyText}>Your created events will appear here.</p>
+          <Link href="/events/new" className={`${styles.pill} ${styles.primary} ${styles.btn}`}>
             Create your first event
           </Link>
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className={styles.rows}>
         {events.map((event) => (
-          <article
-            key={event.id}
-            className="rounded-xl border p-5"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-semibold">
-                  {event.title}
-                </h2>
+          <article key={event.id} className={styles.row}>
+            <div className={styles.rowMain}>
+              <h2 className={styles.rowTitle}>{event.title}</h2>
 
-                <p className="mt-2 text-sm text-gray-600">
-                  {formatEventDate(event.starts_at)}
-                </p>
+              <ul className={styles.facts}>
+                <li>
+                  <CalendarDays size={15} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{formatEventDate(event.starts_at)}</span>
+                </li>
+                <li>
+                  <MapPin size={15} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{event.location}</span>
+                </li>
+              </ul>
 
-                <p className="mt-1 text-sm text-gray-600">
-                  {event.location}
-                </p>
-
-                <p className="mt-3 text-sm">
-                  Status:{" "}
-                  <span className="font-semibold capitalize">
-                    {event.status}
-                  </span>
-                </p>
-
-                <p className="mt-1 text-xs text-gray-500">
-                  Revision {event.revision}
-                </p>
-              </div>
-
-              {event.status !== "cancelled" ? (
-                <Link
-                  href={`/events/${event.id}/edit`}
-                  className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-gray-50"
+              <div className={styles.chips}>
+                <span
+                  className={`${styles.chip} ${
+                    event.status === "published"
+                      ? styles.published
+                      : event.status === "cancelled"
+                        ? styles.cancelled
+                        : styles.draft
+                  }`}
                 >
-                  Edit Event
-                </Link>
-              ) : (
-                <span className="text-sm text-gray-500">
-                  Cancelled
+                  <span className="sr-only">Status: </span>
+                  <span className="capitalize">{event.status}</span>
                 </span>
-              )}
+                <span className={styles.small}>Revision {event.revision}</span>
+              </div>
             </div>
+
+            {event.status !== "cancelled" ? (
+              <Link
+                href={`/events/${event.id}/edit`}
+                className={`${styles.pill} ${styles.soft} ${styles.btn}`}
+              >
+                Edit Event
+              </Link>
+            ) : (
+              <span className={styles.small}>Cancelled</span>
+            )}
           </article>
         ))}
       </div>
-    </main>
+    </Frame>
   );
 }

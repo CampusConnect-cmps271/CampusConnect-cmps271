@@ -109,8 +109,10 @@ test("a student offers a skill swap; another finds it by the match reason, opens
     // Your own post: Edit and Delete, no Message and no Report.
     await expect(author.getByRole("button", { name: /^Message / })).toHaveCount(0);
     await expect(author.getByRole("button", { name: "Report post" })).toHaveCount(0);
-    await expect(author.getByRole("link", { name: "Edit post" })).toHaveAttribute("href", `/skillswap${postPath.replace("/posts", "")}/edit`);
-    await expect(author.getByRole("button", { name: "Delete post" })).toBeVisible();
+    // They sit in the post options menu of the redesigned card.
+    await author.getByRole("button", { name: /^Post options/ }).click();
+    await expect(author.getByRole("link", { name: "Edit swap" })).toHaveAttribute("href", `/skillswap${postPath.replace("/posts", "")}/edit`);
+    await expect(author.getByRole("button", { name: "Delete swap" })).toBeVisible();
   });
 
   const reader = await browser.newPage();
@@ -282,18 +284,20 @@ test("only the author edits or deletes a skill swap, and each is confirmed", asy
     await expect(page.getByRole("region", { name: "Skill swap" })).toContainText("Arabic calligraphy");
   });
 
-  await test.step("delete asks first, Escape keeps it, and the board confirms the deletion", async () => {
-    const remove = page.getByRole("button", { name: "Delete post" });
-    await remove.click();
-    const dialog = page.getByRole("alertdialog", { name: "Delete this post?" });
-    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await test.step("delete asks first, Keep swap keeps it, and the board confirms the deletion", async () => {
+    // Delete lives in the card's options menu and asks inline.
+    const openMenu = () => page.getByRole("button", { name: /^Post options/ }).click();
+    const confirm = page.getByRole("alert").filter({ hasText: "Delete this skill swap?" });
+    await openMenu();
+    await page.getByRole("button", { name: "Delete swap" }).click();
+    await expect(confirm).toBeVisible();
     await attach(testInfo, page, "delete-confirm-desktop-1280");
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
-    await expect(remove).toBeFocused();
+    await confirm.getByRole("button", { name: "Keep swap" }).click();
+    await expect(confirm).toHaveCount(0);
 
-    await page.keyboard.press("Enter");
-    await dialog.getByRole("button", { name: "Yes, delete" }).click();
+    await openMenu();
+    await page.getByRole("button", { name: "Delete swap" }).click();
+    await confirm.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(announced(page, "Skill swap deleted.")).toBeVisible({ timeout: 20_000 });
     await expect(page).toHaveURL(/\/skillswap$/);
     await expect(page.getByRole("heading", { level: 2, name: "No skill swaps yet" })).toBeVisible();

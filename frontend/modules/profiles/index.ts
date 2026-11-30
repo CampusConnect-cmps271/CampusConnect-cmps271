@@ -40,3 +40,4 @@ export { PinnedPostCard } from "./components/PinnedPostCard";
 export { PinPostButton } from "./components/PinPostButton";
 export { ProfileCard } from "./components/ProfileCard";
 export { ProfileView } from "./components/ProfileView";
+export { ProfileFrame } from "./components/ProfileFrame";

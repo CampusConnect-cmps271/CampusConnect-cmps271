@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { COURSE_RANGE_FILTERS, coursesUrl, type CourseFilters } from "./search";
-import styles from "./courses.module.css";
+import styles from "./catalogue.module.css";
 
 export function ActiveCourseFilters({ filters, semesterName }: { filters: CourseFilters; semesterName?: string }) {
   const chips: {key:Exclude<keyof CourseFilters,"page" | "compare">;label:string;name:string}[] = [];
@@ -14,7 +14,7 @@ export function ActiveCourseFilters({ filters, semesterName }: { filters: Course
   if (!chips.length) return null;
   return <nav aria-label="Active course filters" className={styles.activeFilters}>
     <span>Filtering by</span>
-    <ul>{chips.map(({key,label,name}) => <li key={key}><Link prefetch={false} aria-label={`Remove ${name} filter`}
+    <ul className={styles.chips}>{chips.map(({key,label,name}) => <li key={key}><Link prefetch={false} aria-label={`Remove ${name} filter`} className={styles.chip}
       href={coursesUrl({...filters,[key]:key === "query" || key === "department" ? "" : undefined,page:1})}>
       {label} <span aria-hidden="true">×</span>
     </Link></li>)}</ul>

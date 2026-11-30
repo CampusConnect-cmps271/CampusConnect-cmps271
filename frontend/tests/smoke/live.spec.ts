@@ -36,7 +36,6 @@ test("the landing page loads", async ({ page }) => {
 test("the demo student reads the feed, posts, deletes the post and logs out", async ({ page }) => {
   await logIn(page, required("DEMO_STUDENT_EMAIL"), required("DEMO_STUDENT_PASSWORD"));
 
-  await expect(page.getByRole("heading", { name: /^Welcome, / })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Campus Feed" })).toBeVisible();
   // The seeded sample posts are on the feed.
   await expect(page.getByRole("article").first()).toBeVisible();
@@ -44,15 +43,16 @@ test("the demo student reads the feed, posts, deletes the post and logs out", as
   const title = `Smoke test ${new Date().toISOString()}`;
   await page.getByRole("link", { name: "New post" }).click();
   await page.getByLabel("Title").fill(title);
-  await page.getByLabel("Category").selectOption("General");
-  await page.getByLabel("Content").fill("Automated smoke test of the live site. This post deletes itself.");
-  await page.getByRole("button", { name: "Create post" }).click();
+  await page.getByRole("button", { name: "General", exact: true }).click();
+  await page.getByLabel("Details").fill("Automated smoke test of the live site. This post deletes itself.");
+  await page.getByRole("button", { name: "Publish post" }).click();
 
   await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
+  await page.getByRole("button", { name: /Post options/ }).click();
   await page.getByRole("button", { name: "Delete post" }).click();
-  await page.getByRole("button", { name: "Yes, delete" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByText(title)).toHaveCount(0);
 

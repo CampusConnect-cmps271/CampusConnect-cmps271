@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import CommentForm from "./comment-form";
+import styles from "./post-page.module.css";
 
 type ReplyButtonProps = {
   postId: string;
@@ -23,19 +24,14 @@ export default function ReplyButton({
 
   if (!open) {
     return (
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center rounded-md px-2 text-xs text-[var(--maroon)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]"
-      >
+      <button ref={buttonRef} type="button" onClick={() => setOpen(true)} className={`${styles.link} ${styles.btn}`}>
         Reply
       </button>
     );
   }
 
   return (
-    <div className="mt-2 w-full">
+    <div className={styles.replyForm}>
       <CommentForm
         postId={postId}
         parentId={parentId}

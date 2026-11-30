@@ -1237,3 +1237,121 @@ html {
   border-color: var(--maroon);
   box-shadow: 0 0 0 4px var(--maroon-100);
 }
+
+/* The home feed page colour, so the header strip above it matches. */
+body:has([data-home-feed], [data-warm-page]) {
+  background: #FFF9F6;
+}
+
+/* The post page is narrower than the feed, so its header pill is too. */
+body:has([data-narrow-page]) [data-app-header] {
+  max-width: 760px;
+}
+@media (min-width: 905px) {
+  body:has([data-narrow-page]) [data-app-header] {
+    padding-right: 20px;
+  }
+}
+
+/* The create-a-post page does not offer "New post" in its own header. */
+body:has([data-hide-new-post]) [data-new-post] {
+  display: none;
+}
+
+/* Room for the back bubble at the far left of the header pill, as for the menu bubble at the right. */
+@media (min-width: 601px) and (max-width: 904px) {
+  body:has([data-back-bubble]) [data-app-header] {
+    padding-left: 92px;
+  }
+}
+@media (max-width: 600px) {
+  body:has([data-back-bubble]) [data-app-header] {
+    padding-left: 78px;
+  }
+}
+
+/* The opened post is narrower still: a 640px column, so the header pill is too. */
+body:has([data-compact-page]) [data-app-header] {
+  max-width: 640px;
+}
+@media (min-width: 785px) {
+  body:has([data-compact-page]) [data-app-header] {
+    padding-right: 20px;
+  }
+}
+@media (min-width: 601px) and (max-width: 784px) {
+  body:has([data-compact-page]) [data-app-header] {
+    padding-left: 92px;
+  }
+}
+
+/* The course catalogue is a 860px column, so its header pill is too. */
+body:has([data-wide-page]) [data-app-header] {
+  max-width: 860px;
+}
+@media (min-width: 1005px) {
+  body:has([data-wide-page]) [data-app-header] {
+    padding-right: 20px;
+  }
+}
+@media (min-width: 601px) and (max-width: 1004px) {
+  body:has([data-wide-page]) [data-app-header] {
+    padding-left: 92px;
+  }
+}
+
+/* The plan page keeps its signed-in frame (the calendar depends on it) but shows the warm page colour. */
+body:has([data-plan-page]) .app-shell {
+  background: transparent;
+}
+body:has([data-plan-page]) [data-app-header] {
+  max-width: 96rem;
+}
+@media (min-width: 1681px) {
+  body:has([data-plan-page]) [data-app-header] {
+    padding-right: 20px;
+  }
+}
+@media (min-width: 601px) and (max-width: 1680px) {
+  body:has([data-plan-page]) [data-app-header] {
+    padding-left: 92px;
+    padding-right: 92px;
+  }
+}
+
+/* The events list is a 1040px column; leave room for both bubbles beside its header pill. */
+@media (min-width: 601px) and (max-width: 1199px) {
+  body:has([data-event-page], [data-communities-page]) [data-app-header] {
+    padding-left: 92px;
+    padding-right: 92px;
+  }
+}
+
+/* The elective preferences are a 680px column, so its header pill is too; room for both bubbles beside it. */
+body:has([data-electives-page]) [data-app-header] {
+  max-width: 680px;
+}
+@media (min-width: 825px) {
+  body:has([data-electives-page]) [data-app-header] {
+    padding-right: 20px;
+  }
+}
+@media (min-width: 601px) and (max-width: 824px) {
+  body:has([data-electives-page]) [data-app-header] {
+    padding-left: 92px;
+  }
+}
+
+/* Messages: a 1040px column with both bubbles beside its header pill; on a phone thread the back bubble is hidden. */
+@media (min-width: 601px) and (max-width: 1199px) {
+  body:has([data-messages-page]) [data-app-header] {
+    padding-left: 92px;
+    padding-right: 92px;
+  }
+}
+@media (max-width: 600px) {
+  body:has([data-thread-view]) [data-app-header] {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}

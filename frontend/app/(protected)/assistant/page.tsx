@@ -1,7 +1,9 @@
-import { AppShell } from "@/components/AppShell";
 import type { Metadata } from "next";
+import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/modules/auth";
 import { AssistantPanel } from "@/modules/campus-assistant";
+import styles from "@/modules/campus-assistant/components/assistant.module.css";
+import { BackLink } from "@/modules/navigation/client";
 
 export const metadata: Metadata = {
   title: "Campus assistant · CampusConnect",
@@ -11,18 +13,14 @@ export default async function AssistantPage() {
   const user = await requireUser();
 
   return (
-    <AppShell>
-      <main id="main-content" className="flex-1 px-4 py-6 sm:py-8">
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-          <div>
-            <h1 className="text-2xl font-bold text-[var(--ink)]">Campus assistant</h1>
-            <p className="mt-1 text-sm text-[var(--ink-soft)]">
-              Find answers about AUB services, courses and your campus plans.
-            </p>
-          </div>
-          <AssistantPanel key={user.id} userId={user.id} />
-        </div>
+    <div className={styles.root} data-warm-page data-narrow-page data-back-bubble>
+      <main id="main-content" className={styles.page}>
+        <BackLink href="/home" aria-label="Back to home" title="Back to home" className={styles.backBubble}>
+          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+        </BackLink>
+        {/* Keyed by the student, so a shared browser tab never shows another student's saved chat. */}
+        <AssistantPanel key={user.id} userId={user.id} />
       </main>
-    </AppShell>
+    </div>
   );
 }

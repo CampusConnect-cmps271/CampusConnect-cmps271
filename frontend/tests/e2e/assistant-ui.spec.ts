@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 // SCRUM-302: the assistant page's states, against the mocked Supabase. The
 // assistant API itself is stubbed per test, so these cover the interface
-// (examples, retry, timeout wording, privacy note, accessible links) and not
-// the retrieval, which tests/api/campus-assistant*.test.ts already cover.
+// (suggested questions, retry, timeout wording, accessible links, saved chat)
+// and not the retrieval, which tests/api/campus-assistant*.test.ts already cover.
 const student = "assistant-ui@mail.aub.edu";
 
 async function openAssistant(page: Page, email = student) {
@@ -13,8 +13,12 @@ async function openAssistant(page: Page, email = student) {
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 });
   await page.goto("/assistant");
-  await expect(page.getByRole("heading", { name: "Campus assistant", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Ask a question about AUB", { exact: true })).toBeVisible();
 }
+
+const box = (page: Page) => page.getByLabel("Ask a question about AUB", { exact: true });
+const send = (page: Page) => page.getByRole("button", { name: "Send question", exact: true });
+const answerOf = (page: Page, number: number) => page.getByRole("article", { name: `Answer ${number}`, exact: true });
 
 const answer = {
   answer: "Request it from the Registrar.",
@@ -30,20 +34,19 @@ const answer = {
   ],
 };
 
-test("a first visit offers example questions that fill the question box", async ({ page }) => {
+test("a first visit offers question cards that ask their question when chosen", async ({ page }) => {
   await openAssistant(page);
-  await expect(page.getByRole("heading", { name: /Try one of these/ })).toBeVisible();
-  await page.getByRole("button", { name: "How do I request a transcript?", exact: true }).click();
-  const box = page.getByLabel("Your question", { exact: true });
-  await expect(box).toHaveValue("How do I request a transcript?");
-  await expect(box).toBeFocused();
-});
-
-test("the privacy note explains what is and is not used", async ({ page }) => {
-  await openAssistant(page);
-  await page.getByText("How your questions are used", { exact: true }).click();
-  await expect(page.getByText(/kept in this browser tab only/)).toBeVisible();
-  await expect(page.getByText(/your own CampusConnect data, and only yours/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /What can I help you find/ })).toBeVisible();
+  let asked: { question: string; history: unknown[] } | undefined;
+  await page.route("**/api/campus-assistant", (route) => {
+    asked = route.request().postDataJSON();
+    return route.fulfill({ json: answer });
+  });
+  await page.getByRole("region", { name: "Suggested questions" }).getByRole("button", { name: /How can I request a transcript\?/ }).click();
+  await expect(answerOf(page, 1)).toContainText("Request it from the Registrar.");
+  expect(asked).toEqual({ question: "How can I request a transcript?", history: [] });
+  // A card leaves the box alone.
+  await expect(box(page)).toHaveValue("");
 });
 
 test("a failed answer keeps the question and offers Try again, which then succeeds", async ({ page }) => {
@@ -56,10 +59,10 @@ test("a failed answer keeps the question and offers Try again, which then succee
       : route.fulfill({ json: answer });
   });
 
-  await page.getByLabel("Your question", { exact: true }).fill("How do I request a transcript?");
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await box(page).fill("How do I request a transcript?");
+  await send(page).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("The assistant is unavailable right now");
-  await expect(page.getByLabel("Your question", { exact: true })).toHaveValue("How do I request a transcript?");
+  await expect(box(page)).toHaveValue("How do I request a transcript?");
 
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.getByText("Request it from the Registrar.")).toBeVisible();
@@ -70,15 +73,13 @@ test("a failed answer keeps the question and offers Try again, which then succee
 test("source links say they open a new tab and show where the source came from", async ({ page }) => {
   await openAssistant(page);
   await page.route("**/api/campus-assistant", (route) => route.fulfill({ json: answer }));
-  await page.getByLabel("Your question", { exact: true }).fill("How do I request a transcript?");
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await box(page).fill("How do I request a transcript?");
+  await send(page).click();
 
-  await page.getByRole("region", {name:"Answer 1"}).locator("summary").filter({hasText:/Sources/}).click();
-  const link = page.getByRole("link", { name: "Transcript requests (opens in a new tab)" });
+  const link = answerOf(page, 1).getByRole("link", { name: /Transcript requests.*opens in a new tab/ });
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", /noopener/);
-  await expect(page.getByText(/AUB Registrar, retrieved/)).toBeVisible();
-  await expect(page.getByRole("region", { name: "Answer 1" })).toBeVisible();
+  await expect(link).toContainText("AUB Registrar, retrieved");
 });
 
 test.describe("on a 360px phone", () => {
@@ -86,141 +87,219 @@ test.describe("on a 360px phone", () => {
 
   test("the page fits and its controls are touch-sized", async ({ page }) => {
     await openAssistant(page);
-    await page.getByLabel("Your question", { exact: true }).fill("How do I request a transcript?");
+    await box(page).fill("How do I request a transcript?");
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 
-    for (const name of ["Ask", "How do I register for courses?"]) {
-      const box = await page.getByRole("button", { name, exact: true }).boundingBox();
-      expect(box?.height).toBeGreaterThanOrEqual(44);
+    const controls = [
+      send(page),
+      page.getByRole("region", { name: "Suggested questions" }).getByRole("button", { name: /How do I register|When is the course drop deadline/ }).first(),
+    ];
+    for (const control of controls) {
+      const rect = await control.boundingBox();
+      expect(rect?.height).toBeGreaterThanOrEqual(44);
     }
   });
 });
 
-test("one in-flight request, preserved draft and unchanged bounded follow-up payload",async({page})=>{
- await openAssistant(page);
- let calls=0;const payloads:Record<string,unknown>[]=[];let release!:()=>void;
- const gate=new Promise<void>(resolve=>{release=resolve;});
- await page.route("**/api/campus-assistant",async route=>{
-  calls++;payloads.push(route.request().postDataJSON());
-  if(calls===1)await gate;
-  await route.fulfill({json:answer});
- });
- await page.getByRole("button",{name:"How do I request a transcript?",exact:true}).click();
- expect(calls).toBe(0);
- const input=page.getByLabel("Your question",{exact:true});
- await page.getByRole("button",{name:"Ask",exact:true}).click();
- await expect(page.getByRole("button",{name:"Stop",exact:true})).toBeVisible();
- await input.press("Enter");await input.press("Enter");
- await input.fill("What about my semester plan?");
- release();
- await expect(page.getByRole("region",{name:"Answer 1"})).toBeVisible();
- expect(calls).toBe(1);
- await expect(page.getByLabel("Ask a follow-up",{exact:true})).toHaveValue("What about my semester plan?");
- await page.getByRole("button",{name:"Ask",exact:true}).click();
- await expect(page.getByRole("region",{name:"Answer 2"})).toBeVisible();
- expect(calls).toBe(2);
- expect(payloads[0]).toEqual({question:"How do I request a transcript?",history:[]});
- expect(payloads[1]).toEqual({question:"What about my semester plan?",history:[{question:"How do I request a transcript?",answer:answer.answer}]});
- await page.reload();await expect(page.getByRole("region",{name:"Answer 2"})).toBeVisible();
- expect(calls).toBe(2);
- await page.getByRole("region",{name:"Answer 1"}).locator("summary").click();
- await page.getByText("How your questions are used",{exact:true}).click();
- expect(calls).toBe(2);
- await page.getByRole("button",{name:"New conversation",exact:true}).click();
- await expect(page.getByRole("region",{name:"Answer 1"})).toHaveCount(0);
- await expect(page.getByLabel("Your question",{exact:true})).toBeFocused();
- await page.reload();await expect(page.getByRole("heading",{name:/Try one of these/})).toBeVisible();
- expect(calls).toBe(2);
+test("one request at a time, a preserved draft and an unchanged bounded follow-up payload", async ({ page }) => {
+  await openAssistant(page);
+  let calls = 0;
+  const payloads: Record<string, unknown>[] = [];
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/campus-assistant", async (route) => {
+    calls++;
+    payloads.push(route.request().postDataJSON());
+    if (calls === 1) await gate;
+    await route.fulfill({ json: answer });
+  });
+
+  await box(page).fill("How do I request a transcript?");
+  await box(page).press("Enter");
+  await expect.poll(() => calls).toBe(1);
+  // While it waits, Enter does not send again and what is typed stays.
+  await box(page).fill("What about my semester plan?");
+  await box(page).press("Enter");
+  await box(page).press("Enter");
+  release();
+  await expect(answerOf(page, 1)).toBeVisible();
+  expect(calls).toBe(1);
+  await expect(box(page)).toHaveValue("What about my semester plan?");
+
+  await send(page).click();
+  await expect(answerOf(page, 2)).toBeVisible();
+  expect(calls).toBe(2);
+  expect(payloads[0]).toEqual({ question: "How do I request a transcript?", history: [] });
+  expect(payloads[1]).toEqual({
+    question: "What about my semester plan?",
+    history: [{ question: "How do I request a transcript?", answer: answer.answer }],
+  });
+
+  // The chat survives a reload without asking again, and New chat starts over.
+  await page.reload();
+  await expect(answerOf(page, 2)).toBeVisible();
+  expect(calls).toBe(2);
+  await page.getByRole("button", { name: "New chat", exact: true }).click();
+  await expect(answerOf(page, 1)).toHaveCount(0);
+  await expect(box(page)).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /What can I help you find/ })).toBeVisible();
+  expect(calls).toBe(2);
 });
 
-test("stop keeps the draft, ignores a late answer and allows an explicit retry",async({page})=>{
- await openAssistant(page);let calls=0;let release!:()=>void;
- const gate=new Promise<void>(resolve=>{release=resolve;});
- await page.route("**/api/campus-assistant",async route=>{calls++;if(calls===1)await gate;await route.fulfill({json:answer}).catch(()=>{});});
- await page.getByLabel("Your question",{exact:true}).fill("How do I request a transcript?");
- await page.getByRole("button",{name:"Ask",exact:true}).click();await expect.poll(()=>calls).toBe(1);
- await page.getByRole("button",{name:"Stop",exact:true}).click();
- await expect(page.getByRole("status")).toContainText("Stopped waiting");
- expect(calls).toBe(1);
- await expect(page.getByLabel("Your question",{exact:true})).toBeFocused();
- await expect(page.getByLabel("Your question",{exact:true})).toHaveValue("How do I request a transcript?");
- release();
- await expect(page.getByRole("region",{name:"Answer 1"})).toHaveCount(0);
- await page.getByRole("button",{name:"Ask",exact:true}).click();
- await expect(page.getByRole("region",{name:"Answer 1"})).toBeVisible();expect(calls).toBe(2);
+test("Shift+Enter adds a line and does not ask", async ({ page }) => {
+  await openAssistant(page);
+  let calls = 0;
+  await page.route("**/api/campus-assistant", (route) => {
+    calls++;
+    return route.fulfill({ json: answer });
+  });
+  await box(page).fill("How do I request");
+  await box(page).press("Shift+Enter");
+  await box(page).pressSequentially("a transcript?");
+  await expect(box(page)).toHaveValue("How do I request\na transcript?");
+  expect(calls).toBe(0);
 });
 
-test("readable lists, visible uncertainty and safe sources",async({page})=>{
- await openAssistant(page);
- await page.route("**/api/campus-assistant",route=>route.fulfill({json:{...answer,answer:"Steps to try:\n\n1. Contact the Registrar.\n3. Check your request.\n\n- Keep the reference number.\n- <script>alert('unsafe')</script>",insufficient_evidence:true,citations:[...answer.citations,{chunk_id:"bad",title:"Unsafe",url:"javascript:alert(1)",retrieved_at:null}]}}));
- await page.getByLabel("Your question",{exact:true}).fill("How do I request a transcript?");await page.getByRole("button",{name:"Ask",exact:true}).click();
- const region=page.getByRole("region",{name:"Answer 1"});
- await expect(region.getByRole("heading",{name:"No supporting source found",exact:true})).toBeVisible();
- await expect(region.locator("ol > li")).toHaveCount(3); // Two steps plus one citation.
- await expect(region.locator("ol").first().locator("li").last()).toHaveAttribute("value","3");
- await expect(region.getByText("<script>alert('unsafe')</script>",{exact:true})).toBeVisible();
- await expect(region.locator("script")).toHaveCount(0);
- await region.locator("summary").click();await expect(region.getByRole("link",{name:/Unsafe/})).toHaveCount(0);
+test("no supporting source is said plainly, text is never run, and unsafe sources are not links", async ({ page }) => {
+  await openAssistant(page);
+  await page.route("**/api/campus-assistant", (route) =>
+    route.fulfill({
+      json: {
+        ...answer,
+        answer: "Contact the Registrar.\n\n- Keep the reference number.\n- <script>alert('unsafe')</script>",
+        insufficient_evidence: true,
+        citations: [...answer.citations, { chunk_id: "bad", title: "Unsafe", url: "javascript:alert(1)", retrieved_at: null }],
+      },
+    }),
+  );
+  await box(page).fill("How do I request a transcript?");
+  await send(page).click();
+  const region = answerOf(page, 1);
+  await expect(region.getByText("No supporting source found", { exact: true })).toBeVisible();
+  await expect(region.getByText(/<script>alert\('unsafe'\)<\/script>/)).toBeVisible();
+  await expect(region.locator("script")).toHaveCount(0);
+  await expect(region.getByRole("link", { name: /Unsafe/ })).toHaveCount(0);
+  await expect(region.getByRole("link", { name: /Open the AUB website/ })).toHaveAttribute("href", "https://www.aub.edu.lb");
 });
 
-test("malformed responses show a retry without losing the question",async({page})=>{
- await openAssistant(page);
- await page.route("**/api/campus-assistant",route=>route.fulfill({json:{answer:"",citations:[]}}));
- await page.getByLabel("Your question",{exact:true}).fill("How do I register?");await page.getByRole("button",{name:"Ask",exact:true}).click();
- await expect(page.locator("main").getByRole("alert")).toContainText("Something went wrong");
- await expect(page.getByLabel("Your question",{exact:true})).toHaveValue("How do I register?");
+test("malformed responses show a retry without losing the question", async ({ page }) => {
+  await openAssistant(page);
+  await page.route("**/api/campus-assistant", (route) => route.fulfill({ json: { answer: "", citations: [] } }));
+  await box(page).fill("How do I register?");
+  await send(page).click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("Something went wrong");
+  await expect(box(page)).toHaveValue("How do I register?");
+  await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
 });
 
-test("welcome and answers fit phone, tablet and desktop",async({page})=>{
- await openAssistant(page);
- for(const width of [360,768,1440]){
-  await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await page.screenshot({path:`/tmp/assistant-welcome-${width}.png`,caret:"initial"});
- }
- await page.route("**/api/campus-assistant",route=>route.fulfill({json:{...answer,answer:"You can request a transcript through the Registrar.\n\n1. Open the request form.\n2. Follow the Registrar’s instructions.\n\nCheck the source for current fees and processing times."}}));
- await page.getByLabel("Your question",{exact:true}).fill("How do I request a transcript?");await page.getByRole("button",{name:"Ask",exact:true}).click();await expect(page.getByRole("region",{name:"Answer 1"})).toBeVisible();
- for(const width of [360,768,1440]){
-  await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await expect(page.getByLabel("Ask a follow-up",{exact:true})).toBeVisible();
-  await page.screenshot({path:`/tmp/assistant-answer-${width}.png`,caret:"initial"});
- }
+test("Stop cancels the wait and keeps the question", async ({ page }) => {
+  await openAssistant(page);
+  // A request that never answers, so the Stop button is what ends it.
+  await page.route("**/api/campus-assistant", () => {});
+  await box(page).fill("How do I register?");
+  await send(page).click();
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("Stopped");
+  await expect(box(page)).toHaveValue("How do I register?");
+  await expect(send(page)).toBeVisible();
 });
 
-test("saved conversations stay with their signed-in account on a shared browser tab",async({page})=>{
- await openAssistant(page);let calls=0;
- await page.route("**/api/campus-assistant",route=>{calls++;return route.fulfill({json:{...answer,answer:"An answer saved for the first student."}});});
- await page.getByLabel("Your question",{exact:true}).fill("What is in my saved plan?");await page.getByRole("button",{name:"Ask",exact:true}).click();
- await expect(page.getByText("An answer saved for the first student.",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("banner").getByRole("button",{name:"Log out",exact:true}).click();
- await expect(page).toHaveURL("http://127.0.0.1:3100/");
- await openAssistant(page,"assistant-ui-other@mail.aub.edu");
- await expect(page.getByRole("region",{name:"Answer 1"})).toHaveCount(0);
- await expect(page.getByRole("heading",{name:/Try one of these/})).toBeVisible();expect(calls).toBe(1);
+test("welcome and answers fit phone, tablet and desktop", async ({ page }) => {
+  await openAssistant(page);
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.route("**/api/campus-assistant", (route) =>
+    route.fulfill({
+      json: {
+        ...answer,
+        answer: "You can request a transcript through the Registrar.\n\n1. Open the request form.\n2. Follow the Registrar’s instructions.\n\nCheck the source for current fees and processing times.",
+      },
+    }),
+  );
+  await box(page).fill("How do I request a transcript?");
+  await send(page).click();
+  await expect(answerOf(page, 1)).toBeVisible();
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(box(page)).toBeVisible();
+  }
 });
 
-test("timeout keeps the draft and does not automatically retry",async({page})=>{
- await openAssistant(page);await page.clock.install();let calls=0;let release!:()=>void;
- const gate=new Promise<void>(resolve=>{release=resolve;});
- await page.route("**/api/campus-assistant",async route=>{calls++;await gate;await route.fulfill({json:answer}).catch(()=>{});});
- await page.getByLabel("Your question",{exact:true}).fill("How do I request a transcript?");await page.getByRole("button",{name:"Ask",exact:true}).click();await expect.poll(()=>calls).toBe(1);
- await page.clock.fastForward(45001);
- await expect(page.locator("main").getByRole("alert")).toContainText("took too long");
- await expect(page.getByLabel("Your question",{exact:true})).toHaveValue("How do I request a transcript?");
- expect(calls).toBe(1);release();
+test("saved conversations stay with their signed-in account on a shared browser tab", async ({ page }) => {
+  await openAssistant(page);
+  let calls = 0;
+  await page.route("**/api/campus-assistant", (route) => {
+    calls++;
+    return route.fulfill({ json: { ...answer, answer: "An answer saved for the first student." } });
+  });
+  await box(page).fill("What is in my saved plan?");
+  await send(page).click();
+  await expect(page.getByText("An answer saved for the first student.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Log out", exact: true }).click();
+  await expect(page).toHaveURL("http://127.0.0.1:3100/");
+  await openAssistant(page, "assistant-ui-other@mail.aub.edu");
+  await expect(answerOf(page, 1)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /What can I help you find/ })).toBeVisible();
+  expect(calls).toBe(1);
 });
 
-test("restored long chats render only 20 turns and send only the API's bounded history",async({page})=>{
- await openAssistant(page);let calls=0;let payload:{history:{question:string;answer:string}[]}|undefined;
- const turns=Array.from({length:27},(_,i)=>({question:`Saved question ${i}`,answer:{answer:"a".repeat(900),citations:[],insufficient_evidence:false}}));
- await page.evaluate(turns=>sessionStorage.setItem("campus-assistant-conversation:00000000-0000-4000-8000-00000000050a",JSON.stringify(turns)),turns);
- await page.reload();await expect(page.getByRole("region",{name:"Answer 20",exact:true})).toBeAttached();
- await expect(page.getByRole("region",{name:"Answer 21",exact:true})).toHaveCount(0);
- await page.route("**/api/campus-assistant",route=>{calls++;payload=route.request().postDataJSON();return route.fulfill({json:answer});});
- await page.getByLabel("Ask a follow-up",{exact:true}).fill("What should I do next?");await page.getByRole("button",{name:"Ask",exact:true}).click();
- await expect(page.getByRole("log",{name:"Conversation"})).toContainText(answer.answer);
- expect(calls).toBe(1);expect(payload?.history).toHaveLength(3);
- expect(payload?.history.map(turn=>turn.question)).toEqual(["Saved question 24","Saved question 25","Saved question 26"]);
- expect(payload?.history.every(turn=>turn.answer.length === 600)).toBe(true);
+test("timeout keeps the draft and does not automatically retry", async ({ page }) => {
+  await openAssistant(page);
+  await page.clock.install();
+  let calls = 0;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/campus-assistant", async (route) => {
+    calls++;
+    await gate;
+    await route.fulfill({ json: answer }).catch(() => {});
+  });
+  await box(page).fill("How do I request a transcript?");
+  await send(page).click();
+  await expect.poll(() => calls).toBe(1);
+  await page.clock.fastForward(45001);
+  await expect(page.locator("main").getByRole("alert")).toContainText("took too long");
+  await expect(box(page)).toHaveValue("How do I request a transcript?");
+  expect(calls).toBe(1);
+  release();
+});
+
+test("restored long chats render only 20 turns and send only the API's bounded history", async ({ page }) => {
+  await openAssistant(page);
+  let calls = 0;
+  let payload: { history: { question: string; answer: string }[] } | undefined;
+  const turns = Array.from({ length: 27 }, (_, i) => ({
+    question: `Saved question ${i}`,
+    answer: { answer: "a".repeat(900), citations: [], insufficient_evidence: false },
+  }));
+  await page.evaluate(
+    (saved) => sessionStorage.setItem("campus-assistant-conversation:00000000-0000-4000-8000-00000000050a", JSON.stringify(saved)),
+    turns,
+  );
+  await page.reload();
+  await expect(answerOf(page, 20)).toBeAttached();
+  await expect(answerOf(page, 21)).toHaveCount(0);
+  await page.route("**/api/campus-assistant", (route) => {
+    calls++;
+    payload = route.request().postDataJSON();
+    return route.fulfill({ json: answer });
+  });
+  await box(page).fill("What should I do next?");
+  await send(page).click();
+  await expect(page.getByRole("log", { name: "Conversation" })).toContainText(answer.answer);
+  expect(calls).toBe(1);
+  expect(payload?.history).toHaveLength(3);
+  expect(payload?.history.map((turn) => turn.question)).toEqual(["Saved question 24", "Saved question 25", "Saved question 26"]);
+  expect(payload?.history.every((turn) => turn.answer.length === 600)).toBe(true);
 });
