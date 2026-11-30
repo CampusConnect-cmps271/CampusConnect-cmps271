@@ -11,7 +11,7 @@ export function FeedPost({ post, upvoted, showCommunity = true }: { post: Commun
   const tone = CATEGORY_TONES[post.category] ?? CATEGORY_TONES.General;
 
   return (
-    <article className={`${styles.card} ${styles.post}`}>
+    <article className={`${styles.post} ${styles.tinted}`} style={{ background: tone.card }}>
       <div className={styles.postHead}>
         {showCommunity ? <Link href={`/communities/${post.communitySlug}`}>{post.communityName}</Link> : null}
         <span>
@@ -35,7 +35,7 @@ export function FeedPost({ post, upvoted, showCommunity = true }: { post: Commun
           <MessageCircle size={18} strokeWidth={1.8} aria-hidden="true" />
           <span>{post.commentCount}</span>
         </Link>
-        <span className={styles.tag} style={{ background: tone.card, color: tone.tagInk }}>
+        <span className={styles.tag} style={{ background: "#FFFFFF", color: tone.tagInk }}>
           {post.category}
         </span>
       </div>

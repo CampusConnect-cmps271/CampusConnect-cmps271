@@ -57,7 +57,7 @@
 .postBody:hover .postTitle, .postBody:focus-visible .postTitle { text-decoration: underline; }
 .postBody:focus-visible { outline: 3px solid #C4496A; outline-offset: 3px; border-radius: 8px; }
 .postFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.count { min-width: 76px; height: 44px; padding: 0 18px; border-radius: 999px; background: #F6E9EA; color: #2B1720; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 700; text-decoration: none; }
+.count { min-width: 76px; height: 44px; padding: 0 18px; border-radius: 999px; background: #FFFFFF; color: #2B1720; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 700; text-decoration: none; }
 .tag { margin-left: auto; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
 
 .more { align-self: flex-start; }
@@ -139,3 +139,9 @@
 .menuDanger { color: #B42318; }
 .confirm { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-radius: 18px; background: #FDECEA; }
 .confirmText { margin: 0; font-size: 14px; font-weight: 600; }
+
+/* Community posts take their category colour, as on the home feed. */
+.tinted { border-radius: 24px; transition: transform .25s ease, box-shadow .25s ease; }
+.tinted:hover { transform: translateY(-4px); box-shadow: 0 22px 44px -22px rgba(74,20,38,.35); }
+@media (max-width: 600px) { .tinted:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tinted { transition: none; } }
