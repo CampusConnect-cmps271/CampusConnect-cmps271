@@ -87,10 +87,6 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
           <h1 id="communities-heading" className={styles.heading}>
             Communities
           </h1>
-          <Link href="/communities/new" className={`${styles.pill} ${styles.primary} ${styles.btn}`}>
-            <Plus size={18} strokeWidth={1.8} aria-hidden="true" />
-            Start a community
-          </Link>
         </div>
 
         <nav aria-label="Communities view" className={styles.switch}>
@@ -135,9 +131,11 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
                   ))}
                 </ul>
               )}
-              <Link href={BROWSE_ALL} className={`${styles.pill} ${styles.ghost} ${styles.btn}`}>
-                <Plus size={18} strokeWidth={1.8} aria-hidden="true" />
-                Find more
+              <Link href="/communities/new" className={`${styles.startTile} ${styles.btn}`}>
+                <span className={styles.startPlus} aria-hidden="true">
+                  <Plus size={16} strokeWidth={2} />
+                </span>
+                Start a community
               </Link>
             </aside>
 
@@ -274,6 +272,11 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
                 ) : null}
               </>
             ) : null}
+
+            <p className={styles.cantFind}>
+              Can&apos;t find your group?{" "}
+              <Link href="/communities/new">Start a community</Link>
+            </p>
           </div>
         )}
       </main>
