@@ -1,6 +1,6 @@
 # Sentry error and performance monitoring
 
-Sentry (SCRUM-317) adds grouped errors with readable stack traces, release and environment tags, sampled server performance spans and email alerts. It sits beside the existing tools and replaces none of them: `public.app_logs` with `/admin/errors`, `/admin/performance` and `/admin/availability` stay the complete record, and the uptime alerts in [SPRINT5_UPTIME_SLO_RUNBOOK.md](SPRINT5_UPTIME_SLO_RUNBOOK.md) are unchanged.
+Sentry (SCRUM-317) adds grouped errors with readable stack traces, release and environment tags, sampled server performance spans and email alerts. It sits beside the existing tools and replaces none of them: `public.app_logs` with `/admin/errors`, `/admin/performance` and `/admin/availability` stay the complete record. The uptime target and alert policy are in [SPRINT5_UPTIME_SLO_RUNBOOK.md](SPRINT5_UPTIME_SLO_RUNBOOK.md); the uptime check itself is the Sentry uptime monitor below.
 
 Sentry is off unless configured. Without `NEXT_PUBLIC_SENTRY_DSN`, local runs, CI and tests behave exactly as before and the build contains no Sentry code.
 
@@ -77,6 +77,9 @@ All alerts email the organization owner. Sentry's newer system splits them into 
 | Issue spike | One issue seen more than 10 times in 5 minutes, any environment | 30 min per issue | Created and tested (id 6422215) |
 | Error volume | More than 50 errors in the past hour, project-wide | Once per breach: the issue stays open until the count is 50 or below | Created (metric monitor 11097739). It emails through the high-priority alert below. |
 | Send a notification for high priority issues | Sentry's default for new projects | Sentry default | Kept |
+| Uptime | Sentry calls `GET https://campus-connect-cmps271.vercel.app/api/health` every minute, environment `production`. A 503 (any check in `outage`) or no answer is a failure. | Sentry default | Created by hand ("Uptime check for campus-connect-cmps271.vercel.app/api/health"). Emails the organization owner. |
+
+The uptime monitor needs no app code. `/api/health` needs no sign-in, does not redirect and answers `Cache-Control: no-store`. It is not wrapped in `trackApiRequest`, so checks add no `app_logs` rows and do not count in `/admin/availability`. Each check runs one database read and one Gemini model lookup (no tokens).
 
 "New production issue" filters on the event's environment because Sentry only accepts an environment in the alert itself once an event has arrived from it.
 
@@ -121,6 +124,7 @@ Both attach fake private values that the scrubber must remove. The route answers
 
 - **Ad-blockers.** Ad-blockers and browser privacy shields often block requests to `sentry.io`, so some browser errors never reach Sentry. They are still recorded in `/admin/errors` through `/api/log`. A tunnel route would work around this, but it adds a public forwarding endpoint, so it is off.
 - **The build warning** `ACTION REQUIRED: export onRouterTransitionStart` is expected. It is for browser navigation tracing, which is deliberately off.
+- **Gemini counts as down.** `/api/health` answers 503 when any check is an `outage`, the AI check included, so the uptime monitor reports the site down when only Gemini is unreachable, even though login, the feed, events and courses still work. A missing `GEMINI_API_KEY` is only `degraded` and still answers 200.
 - **Pre-fix test events.** The first test events, from releases `e3c4410` and `d7d14c6`, kept the fake test query string and an encoded fake email. The scrubber was fixed in `783638e`. They hold only the built-in fake values; delete issue CAMPUSCONNECT-1 once the evidence is no longer needed.
 
 ## Verification record (28 Nov 2026, preview, release 783638e)
