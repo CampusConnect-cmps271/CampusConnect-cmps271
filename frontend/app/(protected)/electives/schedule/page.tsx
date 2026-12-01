@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AppShell } from "@/components/AppShell";
+import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/modules/navigation/client";
 import { requireUser } from "@/modules/auth";
 import { getScheduleCourse, ScheduleElectiveForm } from "@/modules/electives";
 import { listMyPlans, NewPlanForm, OFFICIAL_TERMS, resisSemesterName } from "@/modules/planner";
@@ -15,8 +16,10 @@ export default async function ScheduleElectivePage({searchParams}: {searchParams
   const plans = await listMyPlans();
   const matching = plans.filter(plan => plan.semester?.id === course.semester_id);
   const terms = OFFICIAL_TERMS.filter(term => resisSemesterName(term.term) === course.semester_name && !plans.some(plan => plan.term === term.term));
-  return <AppShell><main id="main-content" className={styles.page}>
-    <Link href="/electives/preferences">← Back to electives</Link>
+  return <div className={styles.root} data-warm-page data-back-bubble><main id="main-content" className={styles.page}>
+    <BackLink href="/electives/preferences" aria-label="Back to electives" title="Back to electives" className={styles.backBubble}>
+      <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+    </BackLink>
     <h1>Add elective to your schedule</h1>
     <h2>{course.code} · {course.name}</h2>
     <p>{course.semester_name}</p>
@@ -27,5 +30,5 @@ export default async function ScheduleElectivePage({searchParams}: {searchParams
         : <p><Link href="/planner">Open the semester planner</Link> to link a plan to this semester’s AUB schedule, then return here.</p>}
     </>}
     <p><Link href="/planner">View my plans and calendars</Link></p>
-  </main></AppShell>;
+  </main></div>;
 }
