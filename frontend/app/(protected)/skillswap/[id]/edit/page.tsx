@@ -1,6 +1,8 @@
 import { AppShell } from "@/components/AppShell";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/modules/navigation/client";
+import styles from "@/modules/skillswap/skillswap.module.css";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/modules/auth";
 import { getSkillSwapForEdit, SkillSwapForm, updateSkillSwapPost } from "@/modules/skillswap";
@@ -8,8 +10,6 @@ import { getSkillSwapForEdit, SkillSwapForm, updateSkillSwapPost } from "@/modul
 export const metadata: Metadata = {
   title: "Edit skill swap · CampusConnect",
 };
-
-const BACK = "inline-flex min-h-11 items-center self-start rounded-md text-sm font-semibold text-[var(--maroon)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--maroon)]";
 
 export default async function EditSkillSwapPage({ params }: PageProps<"/skillswap/[id]/edit">) {
   await requireUser();
@@ -22,12 +22,12 @@ export default async function EditSkillSwapPage({ params }: PageProps<"/skillswa
 
   return (
     <AppShell>
+      <div className={styles.root} data-back-bubble>
+      <BackLink href={`/posts/${swap.postId}`} aria-label="Back to post" title="Back to post" className={styles.backBubble}>
+        <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+      </BackLink>
       <main id="main-content" className="flex-1 px-4 py-6 sm:py-10">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-          <Link href={`/posts/${swap.postId}`} className={BACK}>
-            <span aria-hidden="true">←</span> Back to post
-          </Link>
-
           <h1 className="text-2xl font-bold text-[var(--ink)]">Edit skill swap</h1>
 
           <SkillSwapForm
@@ -45,6 +45,7 @@ export default async function EditSkillSwapPage({ params }: PageProps<"/skillswa
           />
         </div>
       </main>
+      </div>
     </AppShell>
   );
 }

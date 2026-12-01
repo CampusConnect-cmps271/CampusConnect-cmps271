@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/modules/navigation/client";
+import styles from "@/modules/skillswap/skillswap.module.css";
 import { BoardLiveRegion, SkillSwapSearch } from "@/modules/skillswap";
 
 /**
@@ -12,6 +15,10 @@ import { BoardLiveRegion, SkillSwapSearch } from "@/modules/skillswap";
 export default function SkillSwapBoardLayout({ children }: LayoutProps<"/skillswap">) {
   return (
     <AppShell>
+      <div className={styles.root} data-back-bubble>
+      <BackLink href="/home" aria-label="Back to home" title="Back to home" className={styles.backBubble}>
+        <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+      </BackLink>
       <main id="main-content" className="flex-1 px-4 py-6 sm:px-8 sm:py-8 lg:px-12">
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -37,6 +44,7 @@ export default function SkillSwapBoardLayout({ children }: LayoutProps<"/skillsw
           {children}
         </div>
       </main>
+      </div>
     </AppShell>
   );
 }

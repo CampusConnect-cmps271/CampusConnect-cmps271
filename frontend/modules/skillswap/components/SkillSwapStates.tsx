@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { BackLink } from "@/modules/navigation/client";
+import styles from "../skillswap.module.css";
 import { logClient } from "@/modules/logging/client";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./styles";
 
@@ -53,15 +56,20 @@ export function SkillSwapErrorState({ error, retry, event, title, back, framed =
     </section>
   );
 
-  return framed ? <Page>{card}</Page> : card;
+  return framed ? <Page back={back}>{card}</Page> : card;
 }
 
-function Page({ children }: { children: ReactNode }) {
+function Page({ children, back }: { children: ReactNode; back: { href: string; label: string } }) {
   return (
     <AppShell>
-      <main id="main-content" className="flex-1 px-4 py-10">
-        {children}
-      </main>
+      <div className={styles.root} data-back-bubble>
+        <BackLink href={back.href} aria-label={back.label} title={back.label} className={styles.backBubble}>
+          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+        </BackLink>
+        <main id="main-content" className="flex-1 px-4 py-10">
+          {children}
+        </main>
+      </div>
     </AppShell>
   );
 }
