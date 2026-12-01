@@ -6,11 +6,11 @@ This document defines the proposed SCRUM-315 reliability target and a repeatable
 
 - **Target:** 99.9% availability per calendar month for the core web/API journeys below.
 - **Core journeys:** login page reachability, authenticated feed, events, courses and communities.
-- **Measurement:** an authorized external runner performs read-only checks every 5 minutes from outside the deployment. Store timestamp, status, latency and journey name for every attempt.
+- **Measurement:** the Sentry uptime monitor calls `GET /api/health` on production every minute from outside the deployment, and Sentry keeps each check's time, status and duration. It covers the app, the database and Gemini, not each core journey; the synthetic runner below checks journeys on staging. Details are in [SENTRY.md](SENTRY.md) → Alerts.
 - **Available:** HTTP 1xx–3xx expected by the journey and expected successful authenticated responses.
 - **Reported separately:** HTTP 4xx, authentication failures and 429 rate limits. These are actionable product/client signals but are not automatically site outages.
 - **Unavailable:** timeout/network failure, unexpected HTTP 5xx, or a failed required health probe.
-- **Exclusions:** approved maintenance announced before the window, test-runner failure proven independent of CampusConnect, and optional AI degradation when non-AI core journeys remain usable. Exclusions require an audit note; they are never silently deleted.
+- **Exclusions:** approved maintenance announced before the window, test-runner failure proven independent of CampusConnect, and optional AI degradation when non-AI core journeys remain usable. The uptime monitor counts a Gemini-only outage as down (`/api/health` answers 503), so those minutes need this exclusion. Exclusions require an audit note; they are never silently deleted.
 - **Error budget:** 0.1% of the calendar month: 40.32 minutes in 28 days, 41.76 in 29 days, 43.20 in 30 days, or 44.64 in 31 days.
 
 Request-based `/admin/availability` data complements the external probes but cannot prove continuous uptime when there is no traffic. `/admin/health` shows component reachability at a point in time. `/admin/performance` supplies p50/p95 latency context. Keep these signals distinct.
@@ -32,11 +32,8 @@ Without `SYNTHETIC_COOKIE`, the login reachability check runs and authenticated 
 
 ## Alert policy
 
-- Page on two consecutive failed probes for the same required service (a sustained 5xx/timeout condition).
-- Escalate immediately if a degraded incident becomes an outage.
-- Suppress duplicate notifications during the configured cooldown.
-- Send a recovery event after an active incident returns to operational.
-- The app evaluator and its tests validate transitions, but serverless process memory is not durable. The 5-minute external runner/monitor must persist incident state for production SLO evidence. The existing daily Vercel cron is a supplementary component check, not the SLO monitor.
+- **Primary:** the Sentry uptime monitor (every minute, production). When `/api/health` fails, Sentry's uptime alert emails the organization owner. Sentry keeps the incident state, so no app code is involved.
+- **Supplementary, not configured:** the in-app evaluator (`modules/monitoring/alerts.ts`: two consecutive failures, cooldown, recovery event) and its `MONITORING_ALERT_WEBHOOK_URL` webhook. It keeps its consecutive-failure count in serverless memory, and its only caller is the daily Vercel cron (`/api/cron/health`, 09:00 UTC), so two failures never land in the same running server and it cannot fire. The webhook URL is not set on Vercel, and neither is `CRON_SECRET`, so the cron call is refused. The code and its tests stay as they are.
 
 ## Repeatable staging recovery drill
 

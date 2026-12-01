@@ -285,8 +285,9 @@ shows 24-hour, 7-day, and 14-day windows and never queries logs from the browser
 
 Optional Sentry monitoring adds grouped errors with readable stack traces,
 sampled server spans and email alerts, alongside these logs rather than in
-place of them. It is off unless `NEXT_PUBLIC_SENTRY_DSN` is set. Variables,
-privacy controls, alerts, triage and how to turn it off are in
+place of them. It is off unless `NEXT_PUBLIC_SENTRY_DSN` is set. A Sentry uptime
+monitor checks `/api/health` on production every minute. Variables, privacy
+controls, alerts, the uptime monitor, triage and how to turn it off are in
 [docs/SENTRY.md](docs/SENTRY.md).
 
 ### Supabase clients
