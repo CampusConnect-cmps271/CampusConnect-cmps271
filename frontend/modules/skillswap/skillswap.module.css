@@ -1,6 +1,10 @@
 /* SkillSwap: the board, the new-swap form and the cards, from the SkillSwap designs.
    Controls are 44px tall for touch; the rest follows the compact scale of the other pages. */
 .root { flex: 1; background: transparent; color: #2B1720; font-family: var(--font-jakarta), var(--font-plex-arabic), sans-serif; font-size: 15px; line-height: normal; }
+.root { --font-heading: var(--font-fraunces), serif; --font-body: var(--font-jakarta), var(--font-plex-arabic), sans-serif; }
+.root h1, .root h2, .root h3 { font-family: var(--font-fraunces), serif; font-weight: 600; line-height: 1.15; }
+.root h2, .root h3 { font-size: 18px; }
+.root button, .root input, .root select, .root textarea { font-family: inherit; }
 .page { max-width: 860px; margin: 0 auto; padding: 36px 20px 32px; display: flex; flex-direction: column; gap: 14px; }
 .narrow { max-width: 760px; }
 
