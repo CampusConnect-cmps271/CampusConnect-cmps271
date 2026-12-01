@@ -48,3 +48,22 @@ test("unknown club has a distinct not-found page", async ({ page }) => {
   await login(page); await page.goto("/clubs/does-not-exist");
   await expect(page.getByRole("heading", { name: "Club not found" })).toBeVisible();
 });
+
+test.describe("in a dark colour scheme", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("signed out, the club directory still asks for a sign-in", async ({ page }) => {
+    await page.goto("/clubs");
+    await expect(page).toHaveURL(/\/login(\?|$)/);
+  });
+
+  test("signed in, club pages keep the light app background and the header", async ({ page }) => {
+    await login(page);
+    for (const [path, heading] of [["/clubs", "Campus clubs"], ["/clubs/robotics-club", "Robotics Club"]]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+      await expect(page.locator("[data-app-header]")).toBeVisible();
+      expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(255, 249, 246)");
+    }
+  });
+});
