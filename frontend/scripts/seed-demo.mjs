@@ -4,8 +4,10 @@
  * their roles, a handful of sample posts across the categories, two
  * SkillSwap posts that match each other, a Spring 2027 semester plan for
  * the student (SCRUM-67), a Fall 2026 plan with real sections and an
- * overlapping item this week on its calendar (SCRUM-244), and communities
- * with members, followers and posts (SCRUM-236).
+ * overlapping item this week on its calendar (SCRUM-244), communities
+ * with members, followers and posts (SCRUM-236), and three verified "(demo)"
+ * clubs and four upcoming "(demo)" events organised by the administrator, one
+ * of them saved by the student.
  *
  * Usage:
  *   npm run seed:demo                local Supabase, from .env.local
@@ -245,6 +247,67 @@ const COMMUNITIES = [
       { author: "admin", category: "General", title: "What should we build next?", body: "Tell us which feature would help you most this semester." },
       { author: "student", category: "General", title: "Communities are live", body: "You can now start a community for a course or an interest." },
     ],
+  },
+];
+
+// Demo clubs, verified by the demo administrator, so the club directory has
+// something to show. Names say "(demo)". No contact details are invented.
+const CLUBS = [
+  {
+    slug: "demo-robotics-club",
+    name: "Robotics Club (demo)",
+    category: "Technology",
+    description: "Students who design, build and program robots together, from first projects to competition entries. Lab nights every week.",
+  },
+  {
+    slug: "demo-debate-society",
+    name: "Debate Society (demo)",
+    category: "Academic",
+    description: "Weekly practice debates on campus and current affairs. Beginners welcome: we pair new speakers with experienced ones.",
+  },
+  {
+    slug: "demo-outdoors-club",
+    name: "Outdoors Club (demo)",
+    category: "Sports & Recreation",
+    description: "Hikes, cleanups and weekend trips around Lebanon, planned by students for students.",
+  },
+];
+
+// Upcoming published events organised by the demo administrator, dated from
+// the day the seed runs (Beirut time) so they are always upcoming. Titles say
+// "(demo)". Categories are the app's event categories.
+const EVENTS = [
+  {
+    title: "Robotics lab night (demo)",
+    club: "Robotics Club (demo)",
+    category: "Clubs & Events",
+    location: "Bechtel Engineering Building",
+    inDays: 3, from: 17, to: 19,
+    description: "See this year's projects, try the robot arm and meet the team. No experience needed.",
+  },
+  {
+    title: "Debate night: AI on campus (demo)",
+    club: "Debate Society (demo)",
+    category: "Clubs & Events",
+    location: "West Hall",
+    inDays: 6, from: 18, to: 20,
+    description: "Two teams argue whether AI tools belong in coursework. Audience vote at the end.",
+  },
+  {
+    title: "Weekend hike (demo)",
+    club: "Outdoors Club (demo)",
+    category: "Campus Life",
+    location: "Main Gate (meeting point)",
+    inDays: 9, from: 8, to: 14,
+    description: "A morning hike with lunch on the trail. Bring water and good shoes.",
+  },
+  {
+    title: "Finals study session (demo)",
+    club: null,
+    category: "Academics",
+    location: "Nicely Hall",
+    inDays: 13, from: 17, to: 20,
+    description: "A quiet group study evening before finals. Tutors from several majors will be around to help.",
   },
 ];
 
@@ -632,6 +695,15 @@ function beirutToday() {
 }
 
 const addDays = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/** The instant at `hour`:00 Beirut time on a YYYY-MM-DD date, as an ISO string. */
+function beirutTime(date, hour) {
+  const wall = new Date(`${date}T${String(hour).padStart(2, "0")}:00:00Z`);
+  const offset = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Beirut", timeZoneName: "longOffset" })
+    .formatToParts(wall).find((part) => part.type === "timeZoneName").value;
+  const [, sign, hours, minutes] = offset.match(/^GMT([+-])(\d{2}):(\d{2})$/);
+  return new Date(wall.getTime() - (sign === "+" ? 1 : -1) * (Number(hours) * 60 + Number(minutes)) * 60_000).toISOString();
+}
 const isoWeekday = (date) => ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
 
 /**
@@ -750,6 +822,90 @@ async function seedDemoPlan(asStudent, demo) {
       : `skipped   SCRUM-243 sections for ${demo.term} (no section tables or active import)`,
   );
   return { id: plan.id, sectionMeetings };
+}
+
+// Demo clubs and upcoming events (CLUBS, EVENTS), written with the service
+// role: the app has no way to create a club, and the events belong to the demo
+// administrator, who can edit or cancel them in the app. Clubs are matched by
+// slug and events by organiser and title, so a re-run adds none. A demo event
+// whose start has passed moves to new upcoming dates; a cancelled one is left
+// alone, as the database keeps cancelled events final. This runs before the
+// planner so the demo student can save one of these events below.
+{
+  const admin = ACCOUNTS.find((account) => account.key === "admin");
+
+  if (await tableExists("clubs")) {
+    let added = 0;
+    let reverified = 0;
+    for (const club of CLUBS) {
+      const { data: existing, error: findError } = await supabase
+        .from("clubs").select("id, verification_status").eq("slug", club.slug).maybeSingle();
+      if (findError) fail(`could not look up the demo club ${club.slug}: ${findError.message}`);
+      const now = new Date().toISOString();
+      const review = {
+        verification_status: "verified",
+        verification_reason: null,
+        verification_requested_at: now,
+        verification_reviewed_at: now,
+        verification_reviewed_by: admin.id,
+      };
+      if (!existing) {
+        const { error } = await supabase.from("clubs").insert({ ...club, ...review });
+        if (error) fail(`could not create the demo club ${club.slug}: ${error.message}`);
+        added += 1;
+      } else if (existing.verification_status !== "verified") {
+        const { error } = await supabase.from("clubs").update(review).eq("id", existing.id);
+        if (error) fail(`could not verify the demo club ${club.slug}: ${error.message}`);
+        reverified += 1;
+      }
+    }
+    summary.push(`clubs     ${added} demo clubs added, ${reverified} verified again, ${CLUBS.length - added - reverified} already there`);
+  } else {
+    summary.push("skipped   demo clubs (clubs table missing)");
+  }
+
+  if (await tableExists("events")) {
+    const today = beirutToday();
+    let added = 0;
+    let moved = 0;
+    const cancelled = [];
+    for (const event of EVENTS) {
+      const date = addDays(today, event.inDays);
+      const times = { starts_at: beirutTime(date, event.from), ends_at: beirutTime(date, event.to) };
+      const { data: existing, error: findError } = await supabase
+        .from("events").select("id, status, starts_at")
+        .eq("organizer_id", admin.id).eq("title", event.title)
+        .order("created_at", { ascending: true }).limit(1);
+      if (findError) fail(`could not look up the demo event "${event.title}": ${findError.message}`);
+      const [row] = existing;
+      if (!row) {
+        const { error } = await supabase.from("events").insert({
+          organizer_id: admin.id,
+          title: event.title,
+          description: event.description,
+          location: event.location,
+          category: event.category,
+          club_name: event.club,
+          status: "published",
+          ...times,
+        });
+        if (error) fail(`could not create the demo event "${event.title}": ${error.message}`);
+        added += 1;
+      } else if (row.status === "cancelled") {
+        cancelled.push(event.title);
+      } else if (row.status !== "published" || Date.parse(row.starts_at) <= Date.now()) {
+        const { error } = await supabase.from("events").update({ status: "published", ...times }).eq("id", row.id);
+        if (error) fail(`could not move the demo event "${event.title}": ${error.message}`);
+        moved += 1;
+      }
+    }
+    summary.push(
+      `events    ${added} demo events added, ${moved} moved to upcoming dates, ${EVENTS.length - added - moved - cancelled.length} already upcoming` +
+        (cancelled.length ? `; left cancelled: ${cancelled.join(", ")}` : ""),
+    );
+  } else {
+    summary.push("skipped   demo events (events table missing)");
+  }
 }
 
 {
