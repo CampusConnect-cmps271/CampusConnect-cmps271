@@ -1,4 +1,3 @@
-import { AppShell } from "@/components/AppShell";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import { BackLink } from "@/modules/navigation/client";
@@ -16,8 +15,7 @@ export default async function NewSkillSwapPage({ searchParams }: PageProps<"/ski
   const initialValues = prefillSkillSwapForm(await searchParams);
 
   return (
-    <AppShell>
-      <div className={styles.root} data-back-bubble>
+    <div className={styles.root} data-warm-page data-back-bubble>
       <BackLink href="/skillswap" aria-label="SkillSwap board" title="SkillSwap board" className={styles.backBubble}>
         <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
       </BackLink>
@@ -40,7 +38,6 @@ export default async function NewSkillSwapPage({ searchParams }: PageProps<"/ski
           />
         </div>
       </main>
-      </div>
-    </AppShell>
+    </div>
   );
 }
