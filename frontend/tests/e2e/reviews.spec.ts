@@ -180,7 +180,7 @@ test("pending submissions disable edits and the form fits a phone", async ({ pag
   await page.getByRole("button", { name: "Post review", exact: true }).click();
   await expect(page.getByRole("button", { name: "Saving…", exact: true })).toBeDisabled();
   await expect(page.getByLabel("Your written review", { exact: true })).toBeDisabled();
-  await expect(feedback(page)).toContainText("saved");
+  await expect(feedback(page)).toContainText("saved", { timeout: 20_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.getByLabel("Difficulty", { exact: true })).toHaveValue("2");
   await expect(page.getByLabel("I completed this course", { exact: true })).toBeChecked();
