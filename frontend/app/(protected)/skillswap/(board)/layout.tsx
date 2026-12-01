@@ -23,8 +23,8 @@ export default function SkillSwapBoardLayout({ children }: LayoutProps<"/skillsw
         <div className="flex w-full flex-col gap-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold text-[var(--ink)]">SkillSwap</h1>
-              <p className="mt-1 text-sm text-[var(--ink-soft)]">
+              <h1 className={styles.heading}>SkillSwap</h1>
+              <p className={styles.lead}>
                 Find a student who can teach what you want to learn, and offer something back.
               </p>
             </div>

@@ -40,10 +40,10 @@ export function SkillSwapErrorState({ error, retry, event, title, back, framed =
       aria-labelledby="skillswap-error-heading"
       className="mx-auto flex w-full max-w-xl flex-col gap-3 rounded-xl border border-[var(--border)] bg-white p-6 text-center shadow-[var(--shadow-sm)]"
     >
-      <Heading id="skillswap-error-heading" className="text-xl font-bold text-[var(--ink)]">
+      <Heading id="skillswap-error-heading" className={styles.heading}>
         {title}
       </Heading>
-      <p className="text-sm text-[var(--ink-soft)]">This is usually temporary. Your skill swaps are safe.</p>
+      <p className={styles.lead}>This is usually temporary. Your skill swaps are safe.</p>
       {error.digest ? <p className="text-xs text-[var(--ink-soft)]">Error code: {error.digest}</p> : null}
       <div className="flex flex-wrap justify-center gap-3">
         <button type="button" onClick={() => retry()} className={PRIMARY_BUTTON}>

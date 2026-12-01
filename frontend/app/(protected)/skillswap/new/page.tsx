@@ -24,8 +24,8 @@ export default async function NewSkillSwapPage({ searchParams }: PageProps<"/ski
       <main id="main-content" className="flex-1 px-4 py-6 sm:py-10">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[var(--ink)]">Offer a skill swap</h1>
-            <p className="mt-1 text-sm text-[var(--ink-soft)]">
+            <h1 className={styles.heading}>Offer a skill swap</h1>
+            <p className={styles.lead}>
               Say what you can teach and what you&apos;d like to learn. Students who are a good fit
               can message you to arrange it.
             </p>

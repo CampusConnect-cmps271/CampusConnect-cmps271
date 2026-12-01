@@ -28,7 +28,7 @@ export default async function EditSkillSwapPage({ params }: PageProps<"/skillswa
       </BackLink>
       <main id="main-content" className="flex-1 px-4 py-6 sm:py-10">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-          <h1 className="text-2xl font-bold text-[var(--ink)]">Edit skill swap</h1>
+          <h1 className={styles.heading}>Edit skill swap</h1>
 
           <SkillSwapForm
             action={updateSkillSwapPost.bind(null, swap.postId)}
